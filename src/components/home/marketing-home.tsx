@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Landmark, PieChart, Sunrise, type LucideIcon } from "lucide-react";
 import { PublicChrome } from "@/components/layout/public-chrome";
 import { buttonVariants } from "@/components/ui/button";
 import { SIGNUP_PATH } from "@/lib/routes";
@@ -9,20 +10,27 @@ const EYEBROW = "Budget · Invest · Retire";
 const BENEFIT =
   "See money you can still assign, follow what you own, and know when you can stop working.";
 
-const FEATURES = [
+const FEATURES: readonly {
+  title: string;
+  body: string;
+  icon: LucideIcon;
+}[] = [
   {
     title: "Budget",
     body: "Money left after the bills you enter.",
+    icon: Landmark,
   },
   {
     title: "Invest",
     body: "Follow the holdings you already own.",
+    icon: PieChart,
   },
   {
     title: "Retire",
     body: "See when you can stop working, with every assumption visible.",
+    icon: Sunrise,
   },
-] as const;
+];
 
 function HeroArt() {
   return (
@@ -71,8 +79,11 @@ export function MarketingHomePage() {
         <h2 className="sr-only">Budget, Invest, and Retire</h2>
         <ul className="grid gap-4 sm:grid-cols-3">
           {FEATURES.map((item) => (
-            <li key={item.title} className="surface-card px-5 py-5 sm:px-6 sm:py-6">
-              <h3 className="text-lg font-semibold tracking-tight">{item.title}</h3>
+            <li key={item.title} className="surface-card px-5 py-6 sm:px-6 sm:py-7">
+              <span className="desk-empty-icon">
+                <item.icon className="size-4" aria-hidden />
+              </span>
+              <h3 className="type-h4">{item.title}</h3>
               <p className="mt-2 text-base leading-relaxed text-[var(--fg-muted)]">{item.body}</p>
             </li>
           ))}
