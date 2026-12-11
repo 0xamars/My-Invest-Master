@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges" role="img" aria-label="Rise">
+  <title>Rise</title>
+  <rect width="16" height="16" rx="3" fill="#C42B18"/>
+  <polygon points="8,1 14,7 2,7" fill="#F6A31A"/>
+  <rect x="2" y="10" width="12" height="4" fill="#F6A31A"/>
+</svg>

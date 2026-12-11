@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges" role="img" aria-label="Ess">
+  <title>Ess</title>
+  <rect width="16" height="16" rx="3" fill="#C42B18"/>
+  <rect x="2" y="2" width="12" height="3" fill="#F6A31A"/>
+  <rect x="2" y="5" width="4" height="2" fill="#F6A31A"/>
+  <rect x="10" y="9" width="4" height="2" fill="#F6A31A"/>
+  <rect x="2" y="11" width="12" height="3" fill="#F6A31A"/>
+</svg>
