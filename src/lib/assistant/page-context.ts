@@ -54,7 +54,7 @@ export function resolveAssistantPage(pathname: string): AssistantPageInfo {
       path: pathname,
       title: "Invest",
       description:
-        "Invest checkup: concentration, mix, allocation drift, and performance for the Primary book.",
+        "Invest hub: portfolio, watchlist, options, and Discover. Educational, not advice.",
     };
   }
   if (
@@ -71,18 +71,15 @@ export function resolveAssistantPage(pathname: string): AssistantPageInfo {
     };
   }
   if (
-    pathname === "/invest/early-opp" ||
-    pathname.startsWith("/invest/early-opp/") ||
-    pathname === "/invest/assess" ||
-    pathname.startsWith("/invest/assess/")
+    pathname === "/invest/discover" ||
+    pathname.startsWith("/invest/discover/")
   ) {
     return {
       id: "invest",
       path: pathname,
-      title: pathname.includes("early-opp") ? "Early Opp" : "Assess",
-      description: pathname.includes("early-opp")
-        ? "16-step Early Opportunity framework — a decision aid, not advice."
-        : "One-note assessment and annual cash-and-earnings tape.",
+      title: "Discover",
+      description:
+        "A company rating that summarizes loaded figures, plus Overview, Opportunity, and Risk. Educational, not advice.",
     };
   }
   if (

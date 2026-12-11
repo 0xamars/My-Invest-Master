@@ -461,6 +461,10 @@ assert(
 );
 
 const tiles = investHubTiles();
+assert(
+  tiles.map((tile) => tile.title).join(",") === "Portfolio,Watchlist,Options,Discover",
+  "the hub keeps Portfolio, Watchlist, Options, and Discover",
+);
 assert(tiles.some((tile) => tile.title === "Portfolio"), "the hub links to Portfolio");
 assert(tiles.some((tile) => tile.title === "Watchlist"), "the hub links to Watchlist");
 for (const tile of tiles) {

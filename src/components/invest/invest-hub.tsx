@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { HomeOverviewFigures } from "@/components/home/home-overview-card";
-import { PageLoading } from "@/components/layout/page-loading";
 import { RetirePageHeader } from "@/components/retirement/retire-ui";
 import { TickerLookup } from "@/components/ticker/ticker-lookup";
 import { Button } from "@/components/ui/button";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
 import { useHomeInvestFigures } from "@/hooks/use-home-invest-figures";
-import { investPortfolioPath } from "@/lib/chrome/nav";
+import { INVEST_PATH, investPortfolioPath } from "@/lib/chrome/nav";
 import { investHubTiles, type InvestHubTile } from "@/lib/invest/hub";
 import {
   INVEST_EMPTY_HUB,
+  HOME_OVERVIEW_BUTTON,
   homeInvestOverviewCard,
   type HomeOverviewCardModel,
 } from "@/lib/journey/home-overview-cards";
@@ -108,19 +108,33 @@ export function InvestHubView({
   );
 }
 
+function pendingHoldingsCard(): HomeOverviewCardModel {
+  return {
+    id: "invest",
+    title: "Invest",
+    primary: null,
+    secondary: [],
+    empty: null,
+    pending: "Loading your holdings.",
+    note: null,
+    disclaimer: null,
+    button: { label: HOME_OVERVIEW_BUTTON.invest, href: INVEST_PATH },
+  };
+}
+
 export function InvestHub() {
   const { primaryPortfolio, isLoaded } = usePortfolioPlans();
-  const { invest, formatWorth } = useHomeInvestFigures(primaryPortfolio);
-  const portfolioId = primaryPortfolio?.id ?? null;
+  const { invest, formatWorth } = useHomeInvestFigures(
+    isLoaded ? primaryPortfolio : null,
+  );
+  const portfolioId = isLoaded ? (primaryPortfolio?.id ?? null) : null;
   const addHref = portfolioId
     ? investPortfolioPath(portfolioId)
     : investPortfolioPath();
-  const summary = homeInvestOverviewCard(invest, formatWorth, addHref);
+  const summary = isLoaded
+    ? homeInvestOverviewCard(invest, formatWorth, addHref)
+    : pendingHoldingsCard();
   const tiles = investHubTiles(portfolioId);
-
-  if (!isLoaded) {
-    return <PageLoading label="Loading Invest" layout="cards" />;
-  }
 
   return <InvestHubView summary={summary} tiles={tiles} />;
 }

@@ -90,4 +90,4 @@ Sign in as `admin@investsalsa.com` after that email is confirmed. That is the de
 
 ## 11. Typecheck and units
 
-`npx tsc --noEmit` and the journey / invest / ticker / budget / retire / early-opp / admin unit scripts pass. Admin units: `npm run test:admin`.
+`npx tsc --noEmit` and the journey / invest / ticker / budget / retire / discover / admin unit scripts pass. Admin units: `npm run test:admin`. Discover units: `npm run test:discover`.
