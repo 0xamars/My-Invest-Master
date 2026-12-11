@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { HeatPreviewScript } from "@/components/brand/heat-preview-script";
+import { Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/layout/app-shell";
 import {
@@ -12,13 +11,7 @@ import {
 } from "@/lib/brand/assets";
 import { heatFontVariables } from "@/lib/brand/fonts";
 import "./globals.css";
-import "./heat-brand.css";
 import "./design-system.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -30,40 +23,38 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  return {
-    metadataBase: new URL("https://investsalsa.com"),
+export const metadata: Metadata = {
+  metadataBase: new URL("https://investsalsa.com"),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  icons: {
+    icon: [
+      { url: BRAND.favicon, type: "image/svg+xml" },
+      { url: "/favicon.ico?v=paso", sizes: "any" },
+    ],
+    apple: [{ url: BRAND.appleIcon, sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    icons: {
-      icon: [
-        { url: "/brand/heat-mark.svg", type: "image/svg+xml" },
-        { url: "/favicon.ico", sizes: "any" },
-      ],
-      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
-    },
-    openGraph: {
-      title: SITE_TITLE,
-      description: SITE_DESCRIPTION,
-      images: [
-        {
-          url: BRAND.ogImage,
-          width: BRAND_SIZE.ogImage.width,
-          height: BRAND_SIZE.ogImage.height,
-          alt: OG_IMAGE_ALT,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: SITE_TITLE,
-      description: SITE_DESCRIPTION,
-      images: [BRAND.ogImage],
-    },
-  };
-}
+    images: [
+      {
+        url: BRAND.ogImage,
+        width: BRAND_SIZE.ogImage.width,
+        height: BRAND_SIZE.ogImage.height,
+        alt: OG_IMAGE_ALT,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [BRAND.ogImage],
+  },
+};
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -71,12 +62,10 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      data-brand="heat"
-      className={`dark ${geistSans.variable} ${geistMono.variable} ${heatFontVariables} h-full antialiased`}
+      className={`dark ${geistMono.variable} ${heatFontVariables} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full font-sans">
-        <HeatPreviewScript />
         <Providers>
           <AppShell>{children}</AppShell>
         </Providers>

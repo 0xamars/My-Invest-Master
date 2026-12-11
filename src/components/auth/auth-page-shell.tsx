@@ -1,12 +1,12 @@
-import { BrandWordmark } from "@/components/layout/brand-logo";
+import { BrandWordmark, PasoMark } from "@/components/layout/brand-logo";
 import { PublicFooter, PublicHeader } from "@/components/layout/public-chrome";
 
 function AuthPanelMark() {
   return (
-    <BrandWordmark
-      className="h-14 w-auto max-w-[18rem] sm:h-[4.5rem] md:h-[4.5rem]"
-      priority
-    />
+    <span className="inline-flex items-center gap-3">
+      <PasoMark className="size-14" labelled={false} />
+      <BrandWordmark className="h-14 w-auto max-w-[18rem] sm:h-[4.5rem] md:h-[4.5rem]" />
+    </span>
   );
 }
 
