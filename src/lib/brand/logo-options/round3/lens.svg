@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Lens">
+  <title>Lens</title>
+  <defs>
+    <clipPath id="heat-lens-tomato">
+      <circle cx="12.2" cy="15.2" r="9.6"/>
+    </clipPath>
+  </defs>
+  <circle cx="12.2" cy="15.2" r="9.6" fill="#C42B18"/>
+  <circle cx="19.8" cy="17.2" r="9.2" fill="#F6A31A"/>
+  <g clip-path="url(#heat-lens-tomato)">
+    <circle cx="19.8" cy="17.2" r="9.2" fill="#BD1B02"/>
+  </g>
+</svg>
