@@ -1,7 +1,8 @@
 "use client";
 
 import { MotionValue } from "@/components/ui/motion-value";
-import { formatBudgetMoney } from "@/lib/budget/format";
+import { formatBudgetMoney, formatBudgetMoneySigned } from "@/lib/budget/format";
+import { numberToneClass } from "@/lib/format/numbers";
 import type { AgeOfMoneyResult } from "@/lib/budget/age-of-money";
 import type { MonthBudgetSummary } from "@/lib/budget/calculations";
 import { Button } from "@/components/ui/button";
@@ -27,12 +28,7 @@ export function BudgetSummaryStats({
   onAssignLeftover,
 }: BudgetSummaryStatsProps) {
   const ready = summary.readyToAssign;
-  const readyTone =
-    ready > 0
-      ? "text-[var(--brand-green-text)]"
-      : ready < 0
-        ? "text-[var(--fg-danger-text)]"
-        : "text-foreground";
+  const readyTone = numberToneClass(ready);
 
   const secondary = monthClosed
     ? "Carried into the next month"
@@ -57,7 +53,7 @@ export function BudgetSummaryStats({
       >
         <div className="min-w-0 flex-1">
           <MotionValue
-            value={formatBudgetMoney(ready, currency)}
+            value={formatBudgetMoneySigned(ready, currency)}
             className={cn(
               "money-hero mt-1",
               readyTone,
