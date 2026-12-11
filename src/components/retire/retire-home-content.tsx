@@ -11,6 +11,7 @@ import {
   RetirePageHeader,
   RetirePanel,
 } from "@/components/retirement/retire-ui";
+import { RetirementPlanProjectionsChart } from "@/components/retirement/retirement-plan-projections-chart";
 import { RetirementVerdictHero } from "@/components/retirement/retirement-verdict-hero";
 import { RetirementWhatIf } from "@/components/retirement/retirement-what-if";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,9 @@ import {
   bookPresenceFromPortfolio,
   pickFreedomLever,
 } from "@/lib/retirement/freedom-path";
+import { retirementPlanReady } from "@/lib/retirement/inputs";
 import { normalizeRetirementPlan } from "@/lib/retirement/normalize";
+import { projectionsForSavedPlan } from "@/lib/retirement/plan-chart";
 import {
   compareRetirementScenarios,
   type RetirementScenarioId,
@@ -171,6 +174,16 @@ export function RetireHomeContent() {
             <p className="text-xs text-muted-foreground">
               Spending is an assumption until you save a plan.
             </p>
+          ) : null}
+
+          {latest && retirementPlanReady(latest) ? (
+            <RetirementPlanProjectionsChart
+              projections={projectionsForSavedPlan(latest)}
+              assets={latest.assets}
+              currency={latest.currency}
+              rates={rates}
+              retirementYear={latest.retirementYear}
+            />
           ) : null}
 
           {whatIfs.length > 0 ? (

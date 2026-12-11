@@ -163,7 +163,27 @@
 }
 
 .page-shell {
-  max-width: 72rem;
+  max-width: 90rem;
+}
+
+.budget-colhead {
+  position: sticky;
+  top: 4rem;
+  z-index: 2;
+  background: var(--card);
+}
+
+.budget-category-row {
+  transition: background-color 200ms ease;
+}
+
+.budget-category-row:hover {
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+.budget-category-row:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 .desk-app .page-title {

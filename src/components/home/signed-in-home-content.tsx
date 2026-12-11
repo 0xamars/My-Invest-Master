@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Landmark, PieChart, Sunrise, type LucideIcon } from "lucide-react";
 import { HomeChecklist } from "@/components/home/home-checklist";
+import { HomeDashboard } from "@/components/home/home-dashboard";
 import { SignedInHomeOverview } from "@/components/home/signed-in-home-overview";
 import { EmptyArt } from "@/components/journey/empty-art";
 import { PageLoading } from "@/components/layout/page-loading";
@@ -12,7 +13,9 @@ import { useBudgetPlans } from "@/contexts/budget-plans-context";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
 import { useAuth } from "@/hooks/use-auth";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useFxRate } from "@/hooks/use-fx-rate";
+import { usePortfolioPrices } from "@/hooks/use-portfolio-prices";
 import { useRetirementPlansStorage } from "@/hooks/use-retirement-plans-storage";
 import { useUserPlan } from "@/hooks/use-user-preferences";
 import {
@@ -63,6 +66,10 @@ export function SignedInHomeContent() {
   const { plans: retirePlans, isLoaded: retireLoaded } =
     useRetirementPlansStorage();
   const { rates } = useFxRate();
+  const { currency } = useDisplayCurrency();
+  const { prices, loadingSymbols } = usePortfolioPrices(
+    primaryPortfolio?.holdings ?? [],
+  );
   const [lastOpenedId, setLastOpenedId] = useState<string | null>(null);
   const [rememberedReady, setRememberedReady] = useState(false);
 
@@ -136,11 +143,22 @@ export function SignedInHomeContent() {
     return (
       <PageLoading
         label="Loading Home"
-        layout="cards"
-        cards={["Budget", "Invest", "Retire"]}
+        layout="dashboard"
       />
     );
   }
+
+  const dashboard = (
+    <HomeDashboard
+      budget={selectedBudgetPlan}
+      portfolio={primaryPortfolio}
+      retire={latestRetire}
+      prices={prices}
+      loadingSymbols={loadingSymbols}
+      currency={currency}
+      rates={rates}
+    />
+  );
 
   const homeHeader = (
     <header className="page-header">
@@ -163,6 +181,7 @@ export function SignedInHomeContent() {
         checklist={checklist}
         latestRetire={latestRetire}
       />
+        {dashboard}
       </div>
     );
   }
@@ -212,6 +231,7 @@ export function SignedInHomeContent() {
           );
         })}
       </div>
+      {dashboard}
     </div>
   );
 }

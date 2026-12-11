@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { StockPriceCard } from "@/components/invest/stock-price-card";
 import { TickerLookup } from "@/components/ticker/ticker-lookup";
 import { TickerFutureSection } from "@/components/ticker/ticker-future-section";
 import { TickerNowSection } from "@/components/ticker/ticker-now-section";
@@ -89,6 +90,8 @@ export function TickerReadView({
         </p>
         <CacheLine snapshot={snapshot} />
       </section>
+
+      <StockPriceCard symbol={snapshot.symbol} />
 
       {collapsed ? (
         <RetirePanel className="px-5 py-5">
