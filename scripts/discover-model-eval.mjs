@@ -67,7 +67,7 @@ function runInner() {
     );
     const timer = setTimeout(() => {
       child.kill("SIGTERM");
-    }, 10 * 60 * 1000);
+    }, 18 * 60 * 1000);
     const flushOut = pipeRedacted(child.stdout, (text) => process.stdout.write(text));
     const flushErr = pipeRedacted(child.stderr, (text) => process.stderr.write(text));
     let settled = false;

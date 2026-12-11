@@ -1,4 +1,5 @@
 import { complete, isAiConfigured } from "@/lib/ai";
+import { AiRequestError } from "@/lib/ai/types";
 import { getNarrativeTimeoutMs, resolveAiFeature } from "@/lib/ai/config";
 import { logAiEvent, logAiFallback } from "@/lib/ai/log";
 import {
@@ -145,23 +146,34 @@ async function callBundle(
   timeoutMs: number,
 ): Promise<AnalysisNarrativeBundle | null> {
   if (timeoutMs < 1500) return null;
-  const result = await complete({
-    feature: "analysis.narrative_bundle",
-    system,
-    timeoutMs,
-    messages: [
-      {
-        role: "user",
-        content: buildNarrativeUserMessage(toNarrativePromptSnapshot(ctx)),
-      },
-    ],
-  });
-  await recordNarrativeGenerationSpend({
-    model: result.model,
-    symbol: ctx.symbol,
-    usage: result.usage,
-  });
-  return parseNarrativeBundle(result.text);
+  try {
+    const result = await complete({
+      feature: "analysis.narrative_bundle",
+      system,
+      timeoutMs,
+      messages: [
+        {
+          role: "user",
+          content: buildNarrativeUserMessage(toNarrativePromptSnapshot(ctx)),
+        },
+      ],
+    });
+    await recordNarrativeGenerationSpend({
+      model: result.model,
+      symbol: ctx.symbol,
+      usage: result.usage,
+    });
+    return parseNarrativeBundle(result.text);
+  } catch (error) {
+    if (error instanceof AiRequestError && error.usage) {
+      await recordNarrativeGenerationSpend({
+        model: resolveAiFeature("analysis.narrative_bundle").config.model,
+        symbol: ctx.symbol,
+        usage: error.usage,
+      });
+    }
+    throw error;
+  }
 }
 
 function isTimeoutError(error: unknown): boolean {

@@ -27,9 +27,14 @@ import {
 } from "../src/lib/invest/discover-budget.ts";
 import { DISCOVER_EVAL_MODELS } from "../src/lib/ai/model-prices.ts";
 import {
+  DISCOVER_EVAL_MAX_TOKENS,
   DISCOVER_EVAL_SPEND_CAP_USD,
+  DISCOVER_EVAL_TICKERS,
+  discoverEvalSummaries,
   estimateDiscoverEvalCallUsd,
 } from "../src/lib/invest/discover-model-eval.ts";
+import { readAssistantText } from "../src/lib/ai/message-text.ts";
+import { narrativeReasoningForModel } from "../src/lib/ai/narrative-request.ts";
 import {
   DISCOVER_EVAL_BRANCH,
   redactDiscoverEvalText,
@@ -409,6 +414,86 @@ for (const model of DISCOVER_EVAL_MODELS) {
 }
 assert(evalEstimate < 1, `one eval pass stays under $1 (estimate ${evalEstimate})`);
 assert(DISCOVER_EVAL_SPEND_CAP_USD < 1, "the eval cap itself is under $1");
+assert(DISCOVER_EVAL_MAX_TOKENS === 1500, "the eval allows about 1500 tokens for the full JSON");
+assert(
+  DISCOVER_EVAL_TICKERS.join(",") === "NVDA,CRDO,IONQ",
+  "the eval runs NVDA, CRDO, and IONQ",
+);
+assert(
+  narrativeReasoningForModel("anthropic/claude-haiku-5.5").effort === "none",
+  "Haiku 5.5 can turn reasoning off",
+);
+assert(
+  narrativeReasoningForModel("openai/gpt-6-luna").effort === "none",
+  "GPT-6 Luna can turn reasoning off",
+);
+assert(
+  narrativeReasoningForModel("anthropic/claude-sonnet-5").effort === "none",
+  "Sonnet 5 can turn reasoning off",
+);
+assert(
+  narrativeReasoningForModel("x-ai/grok-4.6").effort === "low" &&
+    narrativeReasoningForModel("google/gemini-3.8-flash").effort === "low",
+  "mandatory reasoning models use the lowest accepted effort",
+);
+assert(
+  narrativeReasoningForModel("example/unknown").effort === "low",
+  "an unknown model does not send effort none",
+);
+const parts = readAssistantText([
+  { type: "reasoning", text: "hidden" },
+  { type: "text", text: "{\"ok\":true}" },
+]);
+assert(parts.text === "{\"ok\":true}" && parts.shape === "array", "text parts are the answer");
+assert(readAssistantText("  hi ").text === "hi", "a string answer is trimmed");
+assert(readAssistantText(null).shape === "empty", "a missing answer is empty");
+
+const summaries = discoverEvalSummaries([
+  {
+    model: "x-ai/grok-4.6",
+    ok: true,
+    promptTokens: 100,
+    completionTokens: 40,
+    costUsd: 0.002,
+    latencyMs: 1000,
+    finishReason: "stop",
+  },
+  {
+    model: "x-ai/grok-4.6",
+    ok: true,
+    promptTokens: 300,
+    completionTokens: 60,
+    costUsd: 0.004,
+    latencyMs: 3000,
+    finishReason: "length",
+  },
+  {
+    model: "x-ai/grok-4.6",
+    ok: false,
+    promptTokens: null,
+    completionTokens: null,
+    costUsd: null,
+    latencyMs: 500,
+    finishReason: "timeout",
+  },
+]);
+const grok = summaries.find((row) => row.model === "x-ai/grok-4.6");
+assert(grok?.ok === 2 && grok.of === 3, "the summary counts successful write-ups out of 3");
+assert(grok?.avg_prompt_tokens === 200, "average prompt tokens use the successful write-ups");
+assert(grok?.avg_completion_tokens === 50, "average completion tokens use the successful write-ups");
+assert(grok?.avg_cost === 0.003, "average cost is per successful write-up");
+assert(grok?.avg_latency_ms === 2000, "average latency uses the successful write-ups");
+assert(
+  grok?.finish_reasons.join(",") === "length,timeout",
+  "the summary lists finish reasons other than stop",
+);
+
+const aiClient = readFileSync(join(process.cwd(), "src/lib/ai/client.ts"), "utf8");
+assert(
+  aiClient.includes("narrativeOpenRouterOptions"),
+  "narrative generation uses the same reasoning and JSON request as the eval",
+);
+assert(provider.includes("response_format"), "narrative requests can ask for a JSON object");
 assert(
   DISCOVER_EVAL_MODELS.includes("google/gemini-3.8-flash"),
   "the eval uses the current Gemini Flash id",

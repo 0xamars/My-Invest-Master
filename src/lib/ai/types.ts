@@ -30,12 +30,20 @@ export type AiUsage = {
   completionTokens: number | null;
   /** OpenRouter `usage.cost` in USD, when the response included it. */
   costUsd: number | null;
+  reasoningTokens: number | null;
 };
 
 export const EMPTY_AI_USAGE: AiUsage = {
   promptTokens: null,
   completionTokens: null,
   costUsd: null,
+  reasoningTokens: null,
+};
+
+export type AiErrorDetails = {
+  finishReason?: string | null;
+  usage?: AiUsage | null;
+  contentShape?: string | null;
 };
 
 export type AiCompletion = {
@@ -57,10 +65,16 @@ export class AiNotConfiguredError extends Error {
 
 export class AiRequestError extends Error {
   readonly status?: number;
+  readonly finishReason: string | null;
+  readonly usage: AiUsage | null;
+  readonly contentShape: string | null;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, details?: AiErrorDetails) {
     super(message);
     this.name = "AiRequestError";
     this.status = status;
+    this.finishReason = details?.finishReason ?? null;
+    this.usage = details?.usage ?? null;
+    this.contentShape = details?.contentShape ?? null;
   }
 }
