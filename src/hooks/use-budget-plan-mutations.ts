@@ -64,6 +64,7 @@ import type {
   BudgetCategoryGroup,
   BudgetClearedState,
   BudgetCurrency,
+  BudgetGroupPurpose,
   BudgetPlan,
   BudgetScheduledTransaction,
   BudgetTransaction,
@@ -496,12 +497,20 @@ export function useBudgetPlanMutations(planId: string) {
   );
 
   const updateCategoryGroup = useCallback(
-    (groupId: string, name: string) => {
+    (groupId: string, name: string, purpose?: BudgetGroupPurpose | null) => {
       commitPlan((current) => ({
         ...current,
-        categoryGroups: current.categoryGroups.map((group) =>
-          group.id === groupId ? { ...group, name: name.trim() } : group,
-        ),
+        categoryGroups: current.categoryGroups.map((group) => {
+          if (group.id !== groupId) return group;
+          const next = { ...group, name: name.trim() };
+          if (purpose === undefined) return next;
+          if (purpose === null) {
+            delete next.purpose;
+            return next;
+          }
+          next.purpose = purpose;
+          return next;
+        }),
       }));
     },
     [commitPlan],

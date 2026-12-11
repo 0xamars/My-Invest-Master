@@ -23,6 +23,7 @@ import { isUserPlan, type UserPlan } from "@/types/plan";
 import type { PortfolioHolding, UserPortfolio } from "@/types/portfolio";
 import { createEmptyPortfolio } from "@/types/portfolio";
 import { parseStoredTargetAllocation } from "@/lib/portfolio/allocation-targets";
+import { withHoldingTarget } from "@/lib/portfolio/holding-targets";
 import { parseStoredLeverage } from "@/lib/portfolio/leverage";
 import { normalizeRetirementPlan } from "@/lib/retirement/normalize";
 import type { RetirementPlan } from "@/types/retirement";
@@ -96,7 +97,9 @@ function normalizePortfolio(raw: unknown): UserPortfolio | null {
     name: data.name.trim() || "My Portfolio",
     isPrimary: Boolean(data.isPrimary),
     holdings: Array.isArray(data.holdings)
-      ? (data.holdings as PortfolioHolding[])
+      ? (data.holdings as PortfolioHolding[]).map((holding) =>
+          withHoldingTarget(holding),
+        )
       : [],
     ...(targetAllocation ? { targetAllocation } : {}),
     leverage: parseStoredLeverage(data.leverage),

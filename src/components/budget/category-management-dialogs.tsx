@@ -19,13 +19,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { BudgetCategory, BudgetCategoryGroup } from "@/types/budget";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
+import {
+  BUDGET_GROUP_PURPOSE_LABELS,
+  BUDGET_GROUP_PURPOSES,
+} from "@/lib/budget/group-purpose";
+import type {
+  BudgetCategory,
+  BudgetCategoryGroup,
+  BudgetGroupPurpose,
+} from "@/types/budget";
 
 interface EditCategoryGroupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   group: BudgetCategoryGroup | null;
-  onSave: (name: string) => void;
+  onSave: (name: string, purpose?: BudgetGroupPurpose | null) => void;
 }
 
 export function EditCategoryGroupDialog({
@@ -34,15 +43,24 @@ export function EditCategoryGroupDialog({
   group,
   onSave,
 }: EditCategoryGroupDialogProps) {
+  const showPurpose = useFeatureFlag("home_overview_v2") === true;
   const [name, setName] = useState("");
+  const [purpose, setPurpose] = useState<BudgetGroupPurpose | "none">("none");
 
   useEffect(() => {
-    if (open && group) setName(group.name);
+    if (open && group) {
+      setName(group.name);
+      setPurpose(group.purpose ?? "none");
+    }
   }, [open, group]);
 
   function handleSubmit() {
     if (!name.trim()) return;
-    onSave(name);
+    if (showPurpose) {
+      onSave(name, purpose === "none" ? null : purpose);
+    } else {
+      onSave(name);
+    }
     onOpenChange(false);
   }
 
@@ -64,6 +82,39 @@ export function EditCategoryGroupDialog({
             }}
           />
         </div>
+        {showPurpose ? (
+          <div className="space-y-1.5 py-1">
+            <Label htmlFor="edit-group-purpose">This group is for</Label>
+            <Select
+              value={purpose}
+              onValueChange={(value) => {
+                if (
+                  value === "none" ||
+                  value === "bills" ||
+                  value === "savings" ||
+                  value === "invest"
+                ) {
+                  setPurpose(value);
+                }
+              }}
+            >
+              <SelectTrigger id="edit-group-purpose" className="w-full">
+                <SelectValue placeholder="None" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                {BUDGET_GROUP_PURPOSES.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {BUDGET_GROUP_PURPOSE_LABELS[item]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Home uses this tag for bills, savings, and invest. None leaves the group out of those totals.
+            </p>
+          </div>
+        ) : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel

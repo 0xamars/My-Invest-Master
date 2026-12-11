@@ -56,6 +56,11 @@ export interface PortfolioHolding {
   manualCurrentPrice?: number;
   /** Native currency for cash holdings */
   cashCurrency?: DisplayCurrency;
+  /**
+   * Share of this portfolio the user wants in this holding, as a percent.
+   * Missing on older holdings. Not a recommendation.
+   */
+  targetPercent?: number;
 }
 
 export interface PortfolioHoldingWithPrices extends PortfolioHolding {
@@ -95,6 +100,8 @@ export interface UpdateHoldingInput {
   name?: string;
   sector?: string;
   cashCurrency?: DisplayCurrency;
+  /** Set a target share. Null clears a saved target. Omit to leave it alone. */
+  targetPercent?: number | null;
 }
 
 export interface PriceRequestAsset {

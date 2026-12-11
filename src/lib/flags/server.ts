@@ -33,11 +33,15 @@ export async function resolvePublicFlags(userId: string | null): Promise<
 > {
   const overrides = userId ? await readFlagOverrides(userId) : new Map();
   const retireEnv = envEnablesFlag("retire_no_login_planner");
+  const homeEnv = envEnablesFlag("home_overview_v2");
   const bankOverride = overrides.has("bank_connect")
     ? (overrides.get("bank_connect") ?? null)
     : null;
   const retireOverride = overrides.has("retire_no_login_planner")
     ? (overrides.get("retire_no_login_planner") ?? null)
+    : null;
+  const homeOverride = overrides.has("home_overview_v2")
+    ? (overrides.get("home_overview_v2") ?? null)
     : null;
 
   return {
@@ -46,6 +50,11 @@ export async function resolvePublicFlags(userId: string | null): Promise<
       "retire_no_login_planner",
       retireEnv,
       retireOverride,
+    ),
+    home_overview_v2: resolveFeatureFlag(
+      "home_overview_v2",
+      homeEnv,
+      homeOverride,
     ),
     fmp_display: await isFmpDisplayAllowed(),
   };

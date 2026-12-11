@@ -11,6 +11,9 @@ function clientEnvDefault(flag: FeatureFlagId): boolean {
   if (flag === "retire_no_login_planner") {
     return parseEnvFlag(process.env.NEXT_PUBLIC_RETIRE_NO_LOGIN_PLANNER_ENABLED);
   }
+  if (flag === "home_overview_v2") {
+    return parseEnvFlag(process.env.NEXT_PUBLIC_HOME_OVERVIEW_V2_ENABLED);
+  }
   return false;
 }
 

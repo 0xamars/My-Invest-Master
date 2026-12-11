@@ -3,13 +3,14 @@ import { parseEnvFlag } from "@/lib/flags/env";
 /**
  * Product flags. Environment variables are the default for every account.
  * A row in feature_flag_overrides replaces that default for one account.
- * Adding a flag here also requires the check constraint in
- * supabase/migrations/019_admin_and_flags.sql.
+ * Adding a flag here also requires the check constraint. The latest
+ * list is in supabase/migrations/021_home_overview_v2_flag.sql.
  */
 export const FEATURE_FLAG_IDS = [
   "bank_connect",
   "fmp_display",
   "retire_no_login_planner",
+  "home_overview_v2",
 ] as const;
 
 export type FeatureFlagId = (typeof FEATURE_FLAG_IDS)[number];
@@ -47,6 +48,14 @@ export const FEATURE_FLAGS: readonly FeatureFlagDefinition[] = [
     description:
       "Reserved for a public Retire planner. That page is not published. Turning this on does not add a public page.",
     env: "NEXT_PUBLIC_RETIRE_NO_LOGIN_PLANNER_ENABLED",
+    kind: "default",
+  },
+  {
+    id: "home_overview_v2",
+    label: "Home overview",
+    description:
+      "Shows the three-part Home and the plainer portfolio table for this account. Off for everyone unless this is on for the account, or the server setting is on.",
+    env: "NEXT_PUBLIC_HOME_OVERVIEW_V2_ENABLED",
     kind: "default",
   },
 ];

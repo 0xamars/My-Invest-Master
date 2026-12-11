@@ -433,8 +433,8 @@ export function BudgetContent() {
         open={editGroupOpen}
         onOpenChange={setEditGroupOpen}
         group={editingGroup ?? null}
-        onSave={(name) => {
-          if (editGroupId) updateCategoryGroup(editGroupId, name);
+        onSave={(name, purpose) => {
+          if (editGroupId) updateCategoryGroup(editGroupId, name, purpose);
         }}
       />
 

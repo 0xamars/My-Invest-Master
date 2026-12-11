@@ -394,7 +394,18 @@ export function usePortfolioPlansStorage() {
         prev.map((holding) => {
           if (holding.id !== id) return holding;
 
-          const updated: PortfolioHolding = { ...holding, ...input };
+          const { targetPercent, ...rest } = input;
+          const updated: PortfolioHolding = { ...holding, ...rest };
+
+          if (targetPercent === null) {
+            delete updated.targetPercent;
+          } else if (
+            typeof targetPercent === "number" &&
+            Number.isFinite(targetPercent) &&
+            targetPercent >= 0
+          ) {
+            updated.targetPercent = targetPercent;
+          }
 
           if (holding.type === "cash" && input.cashCurrency !== undefined) {
             updated.cashCurrency = input.cashCurrency;
