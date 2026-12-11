@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { investDiscoverPath } from "@/lib/chrome/nav";
 import { investTickerPath, normalizeTickerSymbol } from "@/lib/ticker/symbol";
 import { cn } from "@/lib/utils";
 import type { AssetCatalogItem } from "@/types/portfolio";
@@ -32,9 +33,12 @@ async function resolveSymbol(raw: string): Promise<string | null> {
 export function TickerLookup({
   className,
   placeholder = "Name or ticker",
+  destination = "ticker",
 }: {
   className?: string;
   placeholder?: string;
+  /** `discover` opens the company rating. The default opens the ticker read. */
+  destination?: "ticker" | "discover";
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -56,7 +60,9 @@ export function TickerLookup({
       setError("Enter a public name or ticker.");
       return;
     }
-    router.push(investTickerPath(symbol));
+    const href =
+      destination === "discover" ? investDiscoverPath(symbol) : investTickerPath(symbol);
+    router.push(href);
   }
 
   return (

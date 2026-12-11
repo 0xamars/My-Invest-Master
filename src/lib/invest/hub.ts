@@ -1,7 +1,5 @@
 import {
-  INVEST_ASSESS_PATH,
-  INVEST_CHECKUP_PATH,
-  INVEST_EARLY_OPP_PATH,
+  INVEST_DISCOVER_PATH,
   INVEST_OPTIONS_PATH,
   INVEST_PORTFOLIO_PATH,
   INVEST_WATCHLIST_PATH,
@@ -31,24 +29,14 @@ export function investHubTiles(portfolioId?: string | null): InvestHubTile[] {
       description: "Names you follow, in one list.",
     },
     {
-      title: "Assess",
-      href: INVEST_ASSESS_PATH,
-      description: "A yearly tape and one note on a public company.",
-    },
-    {
-      title: "Early Opp",
-      href: INVEST_EARLY_OPP_PATH,
-      description: "Sixteen steps, from the trend through timing.",
-    },
-    {
       title: "Options",
       href: INVEST_OPTIONS_PATH,
       description: "Option contracts kept next to the portfolio.",
     },
     {
-      title: "Checkup",
-      href: INVEST_CHECKUP_PATH,
-      description: "Search a name and see last prices in one list.",
+      title: "Discover",
+      href: INVEST_DISCOVER_PATH,
+      description: "A rating summary for one public company.",
     },
   ];
 }

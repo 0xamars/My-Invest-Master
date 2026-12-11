@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { InvestShelf, PageLoading } from "@/components/layout/page-loading";
 import { InvestToolsNav } from "@/components/layout/invest-tools-nav";
@@ -20,13 +19,11 @@ import { Button } from "@/components/ui/button";
 import { InvestHub } from "@/components/invest/invest-hub";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
 import { useBookTickerQuotes } from "@/hooks/use-book-ticker-quotes";
-import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useMoneyProfile } from "@/hooks/use-money-profile";
 import { explainAddHoldingFields } from "@/lib/journey/density";
 import { INVEST_EMPTY_BOOK } from "@/lib/journey/empty-states";
 import { bookDayMovePoints } from "@/lib/invest/sparkline";
-import { INVEST_EARLY_OPP_PATH } from "@/lib/chrome/nav";
 import { shouldOfferFirstBookWizard } from "@/lib/journey/first-run";
 import {
   buildBookRows,
@@ -38,9 +35,12 @@ import { isHoldingVisible } from "@/lib/portfolio/transactions";
 import type { DisplayCurrency } from "@/types/currency";
 import type { AddTransactionInput } from "@/types/portfolio";
 
-export function InvestHomeContent() {
-  const overview = useFeatureFlag("home_overview_v2");
-  if (overview === true) return <InvestHub />;
+/**
+ * `overview` is resolved on the server. A null client flag must not paint
+ * the book first — that was the 16-step flash.
+ */
+export function InvestHomeContent({ overview }: { overview: boolean }) {
+  if (overview) return <InvestHub />;
   return <InvestCheckupContent />;
 }
 
@@ -112,7 +112,7 @@ export function InvestCheckupContent() {
 
   return (
     <div className="desk-stack">
-      <InvestToolsNav />
+      <InvestToolsNav overview={false} />
       <RetirePageHeader
         title="Invest"
         description="Your investments. Search a name or ticker."
@@ -133,19 +133,6 @@ export function InvestCheckupContent() {
       />
 
       <TickerLookup />
-
-      <Link href={INVEST_EARLY_OPP_PATH} className="block">
-        <RetirePanel className="px-4 py-3 transition-colors hover:bg-muted/20 sm:px-5">
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-            Decision aid
-          </p>
-          <h2 className="mt-1 text-sm font-semibold">16-step framework</h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Early Opp — secular trend, financials, moat, then timing. Search a
-            ticker and see pass, soft, fail, or unknown on each step.
-          </p>
-        </RetirePanel>
-      </Link>
 
       {offerFirstBook ? (
         <>

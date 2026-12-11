@@ -9,6 +9,15 @@ export const INVEST_LEGACY_REDIRECTS = [
   { source: "/market", destination: "/invest", permanent: false },
   { source: "/holdings", destination: "/invest/portfolio", permanent: true },
   { source: "/analysis", destination: "/invest", permanent: false },
+  { source: "/invest/checkup", destination: "/invest", permanent: false },
+  { source: "/invest/assess", destination: "/invest", permanent: false },
+  { source: "/invest/assess/:path*", destination: "/invest", permanent: false },
+  { source: "/invest/early-opp", destination: "/invest", permanent: false },
+  {
+    source: "/invest/early-opp/:path*",
+    destination: "/invest",
+    permanent: false,
+  },
   { source: "/signin", destination: "/login", permanent: false },
   { source: "/pricing", destination: "/", permanent: false },
   { source: "/portfolio", destination: "/invest/portfolio", permanent: false },
@@ -42,6 +51,15 @@ export function destinationForLegacyInvestPath(
   pathname: string,
 ): string | null {
   if (pathname === "/analysis") {
+    return "/invest";
+  }
+  if (
+    pathname === "/invest/checkup" ||
+    pathname === "/invest/assess" ||
+    pathname.startsWith("/invest/assess/") ||
+    pathname === "/invest/early-opp" ||
+    pathname.startsWith("/invest/early-opp/")
+  ) {
     return "/invest";
   }
   if (pathname === "/market" || pathname === "/markets") {

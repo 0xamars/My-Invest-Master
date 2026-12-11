@@ -12,9 +12,9 @@ import {
 } from "../src/lib/invest/leftover.ts";
 import {
   INVEST_CHILD_NAV,
-  INVEST_EARLY_OPP_PATH,
+  INVEST_DISCOVER_PATH,
   PRIMARY_NAV_TITLES,
-  investEarlyOppPath,
+  investDiscoverPath,
   SIGNED_IN_FOOTER_NAV,
   SIGNED_IN_PRIMARY_NAV,
   investPortfolioPath,
@@ -670,8 +670,8 @@ assert(
 );
 assert(
   INVEST_CHILD_NAV.map((item) => item.href).join(",") ===
-    "/invest/assess,/invest/early-opp,/invest/portfolio,/invest/watchlist,/invest/options",
-  "Invest children include Assess, Early Opp, book, queue, and options under /invest",
+    "/invest/portfolio,/invest/watchlist,/invest/options,/invest/discover",
+  "Invest children are Portfolio, Watchlist, Options, and Discover",
 );
 assert(
   !INVEST_CHILD_NAV.some((item) => item.href === "/market" || item.href === "/analysis"),
@@ -712,12 +712,24 @@ assert(
 assert(isInvestPath("/invest/options") === true, "options under Invest is Invest");
 assert(investPortfolioPath("abc") === "/invest/portfolio/abc", "book path is nested");
 assert(resolvePageTitle("/invest/options") === "Options", "options title");
-assert(INVEST_EARLY_OPP_PATH === "/invest/early-opp", "early opp path constant");
-assert(investEarlyOppPath("nvda") === "/invest/early-opp/NVDA", "early opp symbol path");
-assert(resolvePageTitle("/invest/early-opp") === "Early Opp", "early opp title");
+assert(INVEST_DISCOVER_PATH === "/invest/discover", "discover path constant");
+assert(investDiscoverPath("exmpl") === "/invest/discover/EXMPL", "discover symbol path");
+assert(resolvePageTitle("/invest/discover") === "Discover", "discover title");
 assert(
-  resolvePageTitle("/invest/early-opp/NVDA") === "NVDA · Early Opp",
-  "early opp symbol title",
+  resolvePageTitle("/invest/discover/EXMPL") === "EXMPL · Discover",
+  "discover symbol title",
+);
+assert(
+  destinationForLegacyInvestPath("/invest/checkup") === "/invest",
+  "checkup folds into the hub",
+);
+assert(
+  destinationForLegacyInvestPath("/invest/assess/MSFT") === "/invest",
+  "assess folds into the hub",
+);
+assert(
+  destinationForLegacyInvestPath("/invest/early-opp/NVDA") === "/invest",
+  "early opp folds into the hub",
 );
 assert(resolvePageTitle("/") === "InvestSalsa", "marketing title");
 assert(isPortfolioDetailPath("/invest/portfolio/abc") === true, "nested book is a detail path");
