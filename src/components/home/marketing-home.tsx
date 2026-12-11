@@ -7,12 +7,12 @@ import { SIGNUP_PATH } from "@/lib/routes";
 const EYEBROW = "Budget · Invest · Retire";
 
 const BENEFIT =
-  "See your leftover cash, follow what you own, and know when you can stop working.";
+  "See money you can still assign, follow what you own, and know when you can stop working.";
 
 const FEATURES = [
   {
     title: "Budget",
-    body: "Leftover cash after the bills you enter.",
+    body: "Money left after the bills you enter.",
   },
   {
     title: "Invest",
@@ -29,7 +29,7 @@ function HeroArt() {
     <figure className="mx-auto w-full overflow-hidden rounded-[var(--radius)] lg:mx-0">
       <Image
         src="/brand/marketing/hero-freedom.png"
-        alt="Illustration of financial freedom — a clear path toward the horizon"
+        alt="Illustration of a clear path toward the horizon"
         width={1280}
         height={720}
         unoptimized
@@ -82,7 +82,7 @@ export function MarketingHomePage() {
       <section className="flex flex-1 flex-col justify-center border-t border-border bg-card">
         <div className="mx-auto w-full max-w-5xl px-6 py-16 sm:px-8 sm:py-20">
           <h2 className="type-h2 max-w-xl text-balance">
-            Leftover cash, what you own, and when you can stop working.
+            Money you can still assign, what you own, and when you can stop working.
           </h2>
           <div className="mt-8">
             <Link

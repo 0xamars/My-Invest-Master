@@ -34,6 +34,8 @@ import type {
   CategoryBudgetStatus,
 } from "@/lib/budget/calculations";
 import { isCreditCardPaymentsGroup } from "@/lib/budget/credit-card-payments";
+import { BUDGET_GROUP_PURPOSE_LABELS } from "@/lib/budget/group-purpose";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { formatBudgetMoney, formatBudgetMoneySigned } from "@/lib/budget/format";
 import { GOAL_TYPE_LABELS } from "@/lib/budget/goals";
 import { cn } from "@/lib/utils";
@@ -203,6 +205,7 @@ export function BudgetCategoryList({
   onEditCategory,
   onDeleteCategory,
 }: BudgetCategoryListProps) {
+  const showPurpose = useFeatureFlag("home_overview_v2") === true;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftAmount, setDraftAmount] = useState("");
 
@@ -329,6 +332,13 @@ export function BudgetCategoryList({
                   {paymentGroup ? (
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       Funded card spend moves money here. Unfunded charges and a starting balance owed stay as debt until you assign money here. Paying the card is a transfer.
+                    </p>
+                  ) : null}
+                  {showPurpose && !paymentGroup ? (
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {group.purpose
+                        ? BUDGET_GROUP_PURPOSE_LABELS[group.purpose]
+                        : "No tag"}
                     </p>
                   ) : null}
                   {rollup.fill != null ? (

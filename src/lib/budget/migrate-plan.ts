@@ -11,10 +11,12 @@ import {
   isDateKey,
 } from "@/lib/budget/loans";
 import { keptOffBudgetTransferCategory } from "@/lib/budget/on-budget";
+import { normalizeGroupPurpose } from "@/lib/budget/group-purpose";
 import { normalizePayeeRules } from "@/lib/budget/payee-rules";
 import {
   createDefaultAccount,
   type BudgetAccount,
+  type BudgetCategoryGroup,
   type BudgetClearedState,
   type BudgetCurrency,
   type BudgetPlan,
@@ -333,6 +335,19 @@ function normalizeGoals(goals: LegacyGoal[] | undefined): CategoryGoal[] {
     }));
 }
 
+function normalizeCategoryGroups(
+  groups: BudgetCategoryGroup[] | undefined,
+): BudgetCategoryGroup[] {
+  if (!Array.isArray(groups)) return [];
+  return groups.map((group) => {
+    const purpose = normalizeGroupPurpose(group.purpose);
+    const next: BudgetCategoryGroup = { ...group };
+    if (purpose) next.purpose = purpose;
+    else delete next.purpose;
+    return next;
+  });
+}
+
 /** Ensure accounts exist and all transactions are linked with cleared status. */
 export function normalizeBudgetPlan(plan: BudgetPlan): BudgetPlan {
   const legacy = plan as LegacyPlan;
@@ -420,6 +435,7 @@ export function normalizeBudgetPlan(plan: BudgetPlan): BudgetPlan {
 
   return ensureCreditCardPaymentCategories({
     ...plan,
+    categoryGroups: normalizeCategoryGroups(plan.categoryGroups),
     accounts,
     transactions,
     scheduledTransactions,

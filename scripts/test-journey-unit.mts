@@ -1408,12 +1408,16 @@ assert(
 );
 assert(
   marketingSrc.includes(
-    "See your leftover cash, follow what you own, and know when you can stop working.",
+    "See money you can still assign, follow what you own, and know when you can stop working.",
   ),
   "marketing benefit line is the whole-app outcome",
 );
 assert(
-  marketingSrc.includes("Leftover cash after the bills you enter.") &&
+  !/leftover/i.test(marketingSrc),
+  "marketing homepage does not say leftover",
+);
+assert(
+  marketingSrc.includes("Money left after the bills you enter.") &&
     marketingSrc.includes("Follow the holdings you already own.") &&
     marketingSrc.includes(
       "See when you can stop working, with every assumption visible.",
@@ -1428,7 +1432,7 @@ assert(
 );
 assert(
   marketingSrc.includes(
-    'alt="Illustration of financial freedom — a clear path toward the horizon"',
+    'alt="Illustration of a clear path toward the horizon"',
   ) &&
     marketingSrc.includes("/brand/marketing/hero-freedom.png") &&
     marketingSrc.includes("unoptimized") &&
@@ -1546,8 +1550,9 @@ assert(
 );
 assert(
   brandSrc.includes(
-    "See your leftover cash, follow what you own, and know when you can stop working.",
+    "See money you can still assign, follow what you own, and know when you can stop working.",
   ) &&
+    !/leftover/i.test(brandSrc) &&
     brandSrc.includes("Educational, not advice.") &&
     !/canad|\bCAD\b|RRSP|TFSA|RRIF|clawback|meltdown|draw from first|lifetime tax/i.test(
       brandSrc,

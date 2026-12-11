@@ -11,6 +11,7 @@ import { DeleteHoldingDialog } from "@/components/portfolio/delete-holding-dialo
 import { EditHoldingDialog } from "@/components/portfolio/edit-holding-dialog";
 import { CurrencyToggle } from "@/components/portfolio/currency-toggle";
 import { LeveragePanel } from "@/components/portfolio/leverage-panel";
+import { PortfolioOverviewTable } from "@/components/portfolio/portfolio-overview-table";
 import { PortfolioTable } from "@/components/portfolio/portfolio-table";
 import { InvestRiskChip, LeverageUtilChip } from "@/components/invest/risk-chip";
 import { TargetMixPanel } from "@/components/invest/target-mix-panel";
@@ -26,7 +27,9 @@ import {
 } from "@/components/retirement/retire-ui";
 import { Button } from "@/components/ui/button";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
+import { useBelowHigh } from "@/hooks/use-below-high";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { useFxRate } from "@/hooks/use-fx-rate";
 import { usePortfolioPrices } from "@/hooks/use-portfolio-prices";
 import { useMoneyProfile } from "@/hooks/use-money-profile";
@@ -83,6 +86,7 @@ export function PortfolioContent() {
     setActivePortfolioId,
     renamePortfolio,
   } = usePortfolioPlans();
+  const overview = useFeatureFlag("home_overview_v2") === true;
   const { plan, isLoaded: isPlanLoaded } = useUserPlan();
   const { profile } = useMoneyProfile();
   const explainFields = explainAddHoldingFields(profile);
@@ -100,6 +104,14 @@ export function PortfolioContent() {
     error,
     refetch,
   } = usePortfolioPrices(holdings);
+  const stockSymbols = useMemo(
+    () =>
+      holdings
+        .filter((holding) => holding.type === "stock")
+        .map((holding) => holding.symbol),
+    [holdings],
+  );
+  const belowHighBySymbol = useBelowHigh(stockSymbols, overview);
 
   const targetPortfolio = portfolios.find(
     (portfolio) => portfolio.id === portfolioId,
@@ -337,22 +349,42 @@ export function PortfolioContent() {
                 </p>
               </div>
               <div className="px-2 pb-2 sm:px-3 sm:pb-3">
-                <PortfolioTable
-                  holdings={enrichedHoldings}
-                  isLoading={isLoading}
-                  currency={currency}
-                  rates={rates}
-                  expandedHoldingId={expandedHoldingId}
-                  dayChanges={changes}
-                  onToggleExpand={(holding) =>
-                    setExpandedHoldingId((current) =>
-                      current === holding.id ? null : holding.id,
-                    )
-                  }
-                  onEdit={(holding) => setEditingHolding(holding)}
-                  onDelete={(holding) => setDeletingHolding(holding)}
-                  onAdd={() => setDialogOpen(true)}
-                />
+                {overview ? (
+                  <PortfolioOverviewTable
+                    holdings={enrichedHoldings}
+                    isLoading={isLoading}
+                    currency={currency}
+                    rates={rates}
+                    expandedHoldingId={expandedHoldingId}
+                    dayChanges={changes}
+                    belowHighBySymbol={belowHighBySymbol}
+                    onToggleExpand={(holding) =>
+                      setExpandedHoldingId((current) =>
+                        current === holding.id ? null : holding.id,
+                      )
+                    }
+                    onEdit={(holding) => setEditingHolding(holding)}
+                    onDelete={(holding) => setDeletingHolding(holding)}
+                    onAdd={() => setDialogOpen(true)}
+                  />
+                ) : (
+                  <PortfolioTable
+                    holdings={enrichedHoldings}
+                    isLoading={isLoading}
+                    currency={currency}
+                    rates={rates}
+                    expandedHoldingId={expandedHoldingId}
+                    dayChanges={changes}
+                    onToggleExpand={(holding) =>
+                      setExpandedHoldingId((current) =>
+                        current === holding.id ? null : holding.id,
+                      )
+                    }
+                    onEdit={(holding) => setEditingHolding(holding)}
+                    onDelete={(holding) => setDeletingHolding(holding)}
+                    onAdd={() => setDialogOpen(true)}
+                  />
+                )}
               </div>
             </RetirePanel>
           ) : null}
@@ -366,20 +398,38 @@ export function PortfolioContent() {
                 </p>
               </div>
               <div className="px-2 pb-2 sm:px-3 sm:pb-3">
-                <PortfolioTable
-                  holdings={enrichedArchived}
-                  currency={currency}
-                  rates={rates}
-                  expandedHoldingId={expandedHoldingId}
-                  dayChanges={changes}
-                  onToggleExpand={(holding) =>
-                    setExpandedHoldingId((current) =>
-                      current === holding.id ? null : holding.id,
-                    )
-                  }
-                  onEdit={(holding) => setEditingHolding(holding)}
-                  onDelete={(holding) => setDeletingHolding(holding)}
-                />
+                {overview ? (
+                  <PortfolioOverviewTable
+                    holdings={enrichedArchived}
+                    currency={currency}
+                    rates={rates}
+                    expandedHoldingId={expandedHoldingId}
+                    dayChanges={changes}
+                    belowHighBySymbol={belowHighBySymbol}
+                    onToggleExpand={(holding) =>
+                      setExpandedHoldingId((current) =>
+                        current === holding.id ? null : holding.id,
+                      )
+                    }
+                    onEdit={(holding) => setEditingHolding(holding)}
+                    onDelete={(holding) => setDeletingHolding(holding)}
+                  />
+                ) : (
+                  <PortfolioTable
+                    holdings={enrichedArchived}
+                    currency={currency}
+                    rates={rates}
+                    expandedHoldingId={expandedHoldingId}
+                    dayChanges={changes}
+                    onToggleExpand={(holding) =>
+                      setExpandedHoldingId((current) =>
+                        current === holding.id ? null : holding.id,
+                      )
+                    }
+                    onEdit={(holding) => setEditingHolding(holding)}
+                    onDelete={(holding) => setDeletingHolding(holding)}
+                  />
+                )}
               </div>
             </RetirePanel>
           ) : null}
@@ -404,6 +454,7 @@ export function PortfolioContent() {
           />
 
           <EditHoldingDialog
+            showTarget={overview}
             holding={editingHolding}
             open={editingHolding !== null}
             onOpenChange={(open) => {

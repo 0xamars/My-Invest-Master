@@ -2,6 +2,7 @@ import {
   computeMonthSummary,
   getCurrentMonthKey,
 } from "@/lib/budget/calculations";
+import { getPortfolioDayChange } from "@/lib/portfolio/day-change";
 import { leftoverMetricLabel } from "@/lib/journey/command-center";
 import type { LeftoverPresence } from "@/lib/invest/leftover";
 import { pickOpenablePlan } from "@/lib/invest/leftover";
@@ -11,13 +12,23 @@ import {
   RETIRE_PATH,
   budgetPlanPath,
 } from "@/lib/chrome/nav";
-import { bindFreedomPathPlan, type BookPresence } from "@/lib/retirement/freedom-path";
+import {
+  bindFreedomPathPlan,
+  formatFreedomDate,
+  type BookPresence,
+} from "@/lib/retirement/freedom-path";
 import { computeRetirementDashboard } from "@/lib/retirement/dashboard";
 import type { FxRates } from "@/types/currency";
 import { createEmptyPlan, type RetirementPlan } from "@/types/retirement";
 import type { BudgetPlan } from "@/types/budget";
-import type { PortfolioHolding } from "@/types/portfolio";
+import type {
+  PortfolioHolding,
+  PortfolioHoldingWithPrices,
+} from "@/types/portfolio";
 import { getCashCurrency } from "@/types/portfolio";
+import {
+  missingRetirementInputs,
+} from "@/lib/retirement/inputs";
 
 export const HOME_EMPTY = {
   metric: "Not set up",
@@ -231,6 +242,147 @@ export function signedInHomeAssignedFromPlans(
   return {
     assigned: computeMonthSummary(plan, monthKey).totalAssigned,
     planId: plan.id,
+  };
+}
+
+function holdingLabel(holding: PortfolioHolding): string {
+  if (holding.type === "cash") return holding.name || "Cash";
+  return holding.symbol || holding.name;
+}
+
+export type HomeInvestFigures = {
+  status: "empty" | "loading" | "market" | "cost";
+  worth: number | null;
+  worthCaption: "Worth today" | "Cost basis";
+  change: { change: number; changePercent: number } | null;
+  biggest: string | null;
+  biggestCaption: "Biggest holding" | "Biggest by amount invested";
+};
+
+/**
+ * Worth today from live quotes. If a price is missing after quotes finish,
+ * the total falls back to cost basis and is labelled that way.
+ * Today's change is omitted unless every visible holding has a price.
+ */
+export function homeInvestFigures(
+  holdings: readonly PortfolioHoldingWithPrices[],
+  changes: Record<string, { change: number; changePercent: number }>,
+  quotesLoading: boolean,
+): HomeInvestFigures {
+  const visible = holdings.filter((holding) => holding.quantity > 0);
+  const empty: HomeInvestFigures = {
+    status: "empty",
+    worth: null,
+    worthCaption: "Worth today",
+    change: null,
+    biggest: null,
+    biggestCaption: "Biggest holding",
+  };
+  if (visible.length === 0) return empty;
+
+  const missingPrice = visible.some((holding) => holding.currentValue == null);
+  if (missingPrice && quotesLoading) {
+    return { ...empty, status: "loading" };
+  }
+
+  if (missingPrice) {
+    const worth = visible.reduce(
+      (sum, holding) =>
+        sum + (Number.isFinite(holding.costValue) ? holding.costValue : 0),
+      0,
+    );
+    const top = [...visible].sort((a, b) => b.costValue - a.costValue)[0];
+    return {
+      status: "cost",
+      worth,
+      worthCaption: "Cost basis",
+      change: null,
+      biggest: top && top.costValue > 0 ? holdingLabel(top) : null,
+      biggestCaption: "Biggest by amount invested",
+    };
+  }
+
+  const worth = visible.reduce(
+    (sum, holding) => sum + (holding.currentValue ?? 0),
+    0,
+  );
+  const top = [...visible].sort(
+    (a, b) => (b.currentValue ?? 0) - (a.currentValue ?? 0),
+  )[0];
+  return {
+    status: "market",
+    worth,
+    worthCaption: "Worth today",
+    change: getPortfolioDayChange(visible, changes, worth),
+    biggest: top && (top.currentValue ?? 0) > 0 ? holdingLabel(top) : null,
+    biggestCaption: "Biggest holding",
+  };
+}
+
+export type HomeRetireOverview = {
+  percent: string | null;
+  date: string | null;
+  /** What to add. Null when both numbers can be shown. Never "Unknown". */
+  prompt: string | null;
+};
+
+/**
+ * Percent of the target and the projected year from the saved Retire plan.
+ * Names the missing input instead of a blank or an unknown label.
+ */
+export function homeRetireOverview(
+  plan: RetirementPlan | null,
+  currentYear?: number,
+): HomeRetireOverview {
+  if (!plan) {
+    return {
+      percent: null,
+      date: null,
+      prompt: "Add a Retire plan to see this",
+    };
+  }
+
+  const missing = missingRetirementInputs(plan);
+  if (missing.includes("age") && missing.includes("spending")) {
+    return {
+      percent: null,
+      date: null,
+      prompt: "Add your age and yearly spending to see this",
+    };
+  }
+  if (missing.includes("age")) {
+    return { percent: null, date: null, prompt: "Add your age to see this" };
+  }
+  if (missing.includes("spending")) {
+    return {
+      percent: null,
+      date: null,
+      prompt: "Add yearly spending to see this",
+    };
+  }
+
+  const dashboard = computeRetirementDashboard(plan, { currentYear });
+  if (
+    dashboard.projectedNestEggToday == null ||
+    dashboard.targetNestEgg == null ||
+    dashboard.targetNestEgg <= 0
+  ) {
+    return {
+      percent: null,
+      date: null,
+      prompt: "Add investments to see this",
+    };
+  }
+
+  const ratio = dashboard.projectedNestEggToday / dashboard.targetNestEgg;
+  const year = currentYear ?? new Date().getFullYear();
+  return {
+    percent: formatHomeShare(ratio),
+    date: formatFreedomDate(
+      dashboard.freedomYear == null ? null : { year: dashboard.freedomYear },
+      year,
+    ),
+    prompt: null,
   };
 }
 

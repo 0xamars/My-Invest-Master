@@ -44,6 +44,8 @@ interface EditHoldingDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (id: string, input: UpdateHoldingInput) => void;
+  /** Target share field. Off leaves saved targets untouched. */
+  showTarget?: boolean;
 }
 
 export function EditHoldingDialog({
@@ -51,12 +53,14 @@ export function EditHoldingDialog({
   open,
   onOpenChange,
   onSave,
+  showTarget = false,
 }: EditHoldingDialogProps) {
   const [manualCurrentPrice, setManualCurrentPrice] = useState("");
   const [customName, setCustomName] = useState("");
   const [cashCurrency, setCashCurrency] = useState<DisplayCurrency>("USD");
   const [sectorChoice, setSectorChoice] = useState("Other");
   const [customSector, setCustomSector] = useState("");
+  const [targetPercent, setTargetPercent] = useState("");
 
   const resolvedSector = resolveSectorChoice(sectorChoice, customSector);
 
@@ -69,13 +73,26 @@ export function EditHoldingDialog({
     const sectorFields = toSectorChoiceValue(holding.sector);
     setSectorChoice(sectorFields.choice);
     setCustomSector(sectorFields.customValue);
+    setTargetPercent(
+      holding.targetPercent != null ? String(holding.targetPercent) : "",
+    );
   }, [holding, open]);
 
   if (!holding) return null;
 
+  const targetPatch = (): Pick<UpdateHoldingInput, "targetPercent"> => {
+    if (!showTarget) return {};
+    const trimmed = targetPercent.trim();
+    if (!trimmed) return { targetPercent: null };
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed < 0) return {};
+    return { targetPercent: parsed };
+  };
+
   const handleSave = () => {
+    const target = targetPatch();
     if (holding.type === "cash") {
-      onSave(holding.id, { cashCurrency });
+      onSave(holding.id, { cashCurrency, ...target });
       onOpenChange(false);
       return;
     }
@@ -88,6 +105,7 @@ export function EditHoldingDialog({
         name: customName.trim() || holding.symbol,
         sector: resolvedSector ?? holding.sector,
         manualCurrentPrice: parsedCurrent,
+        ...target,
       });
       onOpenChange(false);
       return;
@@ -95,6 +113,7 @@ export function EditHoldingDialog({
 
     onSave(holding.id, {
       sector: resolvedSector ?? holding.sector,
+      ...target,
     });
     onOpenChange(false);
   };
@@ -217,6 +236,25 @@ export function EditHoldingDialog({
               </div>
             </div>
           )}
+
+          {showTarget ? (
+            <div className="space-y-2">
+              <Label htmlFor="edit-target-percent">Target %</Label>
+              <Input
+                id="edit-target-percent"
+                type="number"
+                min="0"
+                step="any"
+                inputMode="decimal"
+                value={targetPercent}
+                onChange={(event) => setTargetPercent(event.target.value)}
+                placeholder="Share you want in this holding"
+              />
+              <p className="text-xs text-muted-foreground">
+                The share of this portfolio you want here. Saving is allowed when the targets do not add up to 100%.
+              </p>
+            </div>
+          ) : null}
 
           {isLivePricedAsset(holding.type) && (
             <p className="rounded-lg border border-dashed border-border/70 bg-muted/20 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">

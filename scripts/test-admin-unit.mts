@@ -107,6 +107,14 @@ assert(
   "the public Retire planner stays off by default",
 );
 assert(
+  resolveFeatureFlag("home_overview_v2", false, null) === false,
+  "home overview stays off when the server setting is off",
+);
+assert(
+  resolveFeatureFlag("home_overview_v2", false, true) === true,
+  "an override can turn home overview on for one account",
+);
+assert(
   resolveFeatureFlag("fmp_display", true, null) === false,
   "market data has no extra grant without an override",
 );
@@ -311,6 +319,11 @@ function walk(dir: string): string[] {
 }
 
 const migration = readFileSync("supabase/migrations/019_admin_and_flags.sql", "utf8");
+const homeFlagMigration = readFileSync(
+  "supabase/migrations/021_home_overview_v2_flag.sql",
+  "utf8",
+);
+const flagSql = `${migration}\n${homeFlagMigration}`;
 for (const table of ["app_admins", "feature_flag_overrides", "admin_audit_log"]) {
   assert(
     migration.includes(`alter table public.${table} enable row level security`),
@@ -323,8 +336,16 @@ for (const table of ["app_admins", "feature_flag_overrides", "admin_audit_log"])
 }
 assert(!/create policy/i.test(migration), "admin tables have no browser policies");
 for (const flag of FEATURE_FLAG_IDS) {
-  assert(migration.includes(`'${flag}'`), `migration allows the ${flag} flag`);
+  assert(flagSql.includes(`'${flag}'`), `migrations allow the ${flag} flag`);
 }
+assert(
+  homeFlagMigration.includes("'home_overview_v2'"),
+  "the new migration allows the home overview flag",
+);
+assert(
+  !/create table/i.test(homeFlagMigration),
+  "the home overview migration adds no table",
+);
 assert(
   migration.includes("revoke all on function public.admin_lookup_user_by_email(text)"),
   "email lookup is not executable by the browser",

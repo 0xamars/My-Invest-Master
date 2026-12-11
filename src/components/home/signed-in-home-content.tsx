@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { HomeChecklist } from "@/components/home/home-checklist";
+import { SignedInHomeOverview } from "@/components/home/signed-in-home-overview";
 import { EmptyArt } from "@/components/journey/empty-art";
 import { PageLoading } from "@/components/layout/page-loading";
 import { MotionValue } from "@/components/ui/motion-value";
 import { useBudgetPlans } from "@/contexts/budget-plans-context";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
 import { useAuth } from "@/hooks/use-auth";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { useFxRate } from "@/hooks/use-fx-rate";
 import { useRetirementPlansStorage } from "@/hooks/use-retirement-plans-storage";
 import { useUserPlan } from "@/hooks/use-user-preferences";
@@ -42,6 +44,7 @@ function HomeSpark({ value }: { value: number | null }) {
 }
 
 export function SignedInHomeContent() {
+  const overview = useFeatureFlag("home_overview_v2");
   const { user } = useAuth();
   const budget = useBudgetPlans();
   const { plan: tier, isLoaded: tierLoaded } = useUserPlan();
@@ -128,6 +131,17 @@ export function SignedInHomeContent() {
         label="Loading Home"
         layout="cards"
         cards={["Budget", "Invest", "Retire"]}
+      />
+    );
+  }
+
+  if (overview === true) {
+    return (
+      <SignedInHomeOverview
+        selectedBudgetPlan={selectedBudgetPlan}
+        primaryPortfolio={primaryPortfolio}
+        checklist={checklist}
+        latestRetire={latestRetire}
       />
     );
   }

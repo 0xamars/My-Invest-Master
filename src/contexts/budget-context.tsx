@@ -15,6 +15,7 @@ import type {
   BudgetCategoryGroup,
   BudgetClearedState,
   BudgetCurrency,
+  BudgetGroupPurpose,
   BudgetPlan,
   BudgetTransaction,
   CategoryGoalType,
@@ -46,7 +47,11 @@ interface BudgetContextValue {
   deleteTransaction: (transactionId: string) => void;
   addCategoryGroup: (name: string) => void;
   addCategory: (groupId: string, name: string) => void;
-  updateCategoryGroup: (groupId: string, name: string) => void;
+  updateCategoryGroup: (
+    groupId: string,
+    name: string,
+    purpose?: BudgetGroupPurpose | null,
+  ) => void;
   moveCategoryGroup: (groupId: string, direction: "up" | "down") => void;
   moveCategory: (categoryId: string, direction: "up" | "down") => void;
   deleteCategoryGroup: (

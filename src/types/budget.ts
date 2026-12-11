@@ -51,12 +51,20 @@ export interface BudgetAccount {
 
 export type BudgetCategoryGroupKind = "user" | "credit-card-payments";
 
+/** What the available money in a category group is for. Missing on older plans. */
+export type BudgetGroupPurpose = "bills" | "savings" | "invest";
+
 export interface BudgetCategoryGroup {
   id: string;
   name: string;
   sortOrder: number;
   /** System group that holds one payment category per credit-card / LOC account. */
   kind?: BudgetCategoryGroupKind;
+  /**
+   * Bills, savings, or invest. Missing or omitted means no tag.
+   * Older plans load without this field.
+   */
+  purpose?: BudgetGroupPurpose;
 }
 
 export interface BudgetCategory {

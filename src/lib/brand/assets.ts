@@ -14,8 +14,8 @@ export const BRAND_SIZE = {
 export const SITE_TITLE = "InvestSalsa: Budget, Invest, Retire";
 
 export const SITE_DESCRIPTION =
-  "See your leftover cash, follow what you own, and know when you can stop working. Budget, Invest, and Retire in one place. Educational, not advice.";
+  "See money you can still assign, follow what you own, and know when you can stop working. Budget, Invest, and Retire in one place. Educational, not advice.";
 
 /** Social image alt. Headline plus the Budget, Invest, and Retire line. */
 export const OG_IMAGE_ALT =
-  "InvestSalsa. Budget, Invest, and Retire: leftover cash, the holdings you own, and when you can stop working.";
+  "InvestSalsa. Budget, Invest, and Retire: money you can still assign, the holdings you own, and when you can stop working.";
