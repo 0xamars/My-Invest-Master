@@ -13,6 +13,9 @@ export type FmpQuote = {
   dayHigh: number | null;
   week52Low: number | null;
   week52High: number | null;
+  /** Moving averages from the quote. Absent on older cached rows. */
+  priceAvg50?: number | null;
+  priceAvg200?: number | null;
   currency: string | null;
 };
 
@@ -41,6 +44,8 @@ export function mapFmpQuoteRow(
     dayHigh: num(row.dayHigh),
     week52Low: num(row.yearLow) ?? num(row.week52Low),
     week52High: num(row.yearHigh) ?? num(row.week52High),
+    priceAvg50: num(row.priceAvg50),
+    priceAvg200: num(row.priceAvg200),
     currency: str(row.currency),
   };
 }

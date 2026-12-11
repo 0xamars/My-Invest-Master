@@ -3,7 +3,10 @@ import {
   PLAID_ITEM_EXPORT_COLUMNS,
   type AccountExportRows,
 } from "@/lib/account/export";
-import { preferencesCloudWrite } from "@/lib/account/preferences-write";
+import {
+  preferencesCloudWrite,
+  watchlistViewCloudWrite,
+} from "@/lib/account/preferences-write";
 import { createClient } from "@/lib/supabase/client";
 import {
   BudgetPlanConflictError,
@@ -14,6 +17,7 @@ import {
 import type { BudgetData, BudgetPlan } from "@/types/budget";
 import { createDefaultAccount } from "@/types/budget";
 import { normalizeBudgetPlan } from "@/lib/budget/migrate-plan";
+import type { Json } from "@/types/database";
 import type { DisplayCurrency } from "@/types/currency";
 import type { MoneyProfile } from "@/types/money-profile";
 import { isMissingMoneyProfileTable } from "@/lib/journey/landing";
@@ -341,6 +345,49 @@ export async function savePreferencesToCloud(
   );
 
   if (error) throw error;
+}
+
+function missingWatchlistViewColumn(error: { message?: string; code?: string }): boolean {
+  const message = error.message?.toLowerCase() ?? "";
+  return error.code === "42703" || message.includes("watchlist_view");
+}
+
+export async function loadWatchlistViewFromCloud(
+  userId: string,
+): Promise<unknown | null> {
+  await waitForSupabaseSession();
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("user_preferences")
+    .select("watchlist_view")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    if (missingWatchlistViewColumn(error)) return null;
+    throw error;
+  }
+  return data?.watchlist_view ?? null;
+}
+
+export async function saveWatchlistViewToCloud(
+  userId: string,
+  view: { groups: Record<string, boolean> },
+): Promise<void> {
+  await waitForSupabaseSession();
+  const supabase = getClient();
+  const { error } = await supabase.from("user_preferences").upsert(
+    watchlistViewCloudWrite({
+      userId,
+      watchlistView: view as Json,
+      updatedAt: new Date().toISOString(),
+    }),
+    { onConflict: "user_id" },
+  );
+  if (error) {
+    if (missingWatchlistViewColumn(error)) return;
+    throw error;
+  }
 }
 
 export async function loadMoneyProfileFromCloud(

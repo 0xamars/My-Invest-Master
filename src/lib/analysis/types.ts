@@ -30,6 +30,8 @@ export type AnalysisQuote = {
   dayHigh: number | null;
   week52Low: number | null;
   week52High: number | null;
+  priceAvg50?: number | null;
+  priceAvg200?: number | null;
   currency: string;
   fetchedAt: string;
   /** Brief company description from FMP profile when available. */

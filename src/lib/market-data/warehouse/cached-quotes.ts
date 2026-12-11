@@ -102,6 +102,8 @@ function quoteFromStored(row: store.StoredQuoteRow): FmpQuote | null {
     dayHigh: num(raw.dayHigh),
     week52Low: num(raw.week52Low) ?? num(raw.yearLow),
     week52High: num(raw.week52High) ?? num(raw.yearHigh),
+    priceAvg50: num(raw.priceAvg50),
+    priceAvg200: num(raw.priceAvg200),
     currency: str(raw.currency),
   };
 }

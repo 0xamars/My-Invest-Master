@@ -18,6 +18,7 @@ import {
   RetirePanel,
 } from "@/components/retirement/retire-ui";
 import { AddWatchlistTickerDialog } from "@/components/watchlist/add-watchlist-ticker-dialog";
+import { WatchlistCompare } from "@/components/watchlist/watchlist-compare";
 import { WatchlistTable } from "@/components/watchlist/watchlist-table";
 import { Button } from "@/components/ui/button";
 import { InlineTitle } from "@/components/ui/inline-title";
@@ -30,8 +31,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useWatchlistPlans } from "@/contexts/watchlist-plans-context";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { useUserPlan } from "@/hooks/use-user-preferences";
 import { useWatchlistPrices } from "@/hooks/use-watchlist-prices";
+import { COMPARE_EMPTY_TITLE } from "@/lib/watchlist/criteria";
 import { INVEST_PATH, INVEST_WATCHLIST_PATH, investWatchlistPath } from "@/lib/chrome/nav";
 import { canOpenWatchlistOnPlan } from "@/lib/plans/free-access";
 import type { WatchlistItemWithPrices } from "@/types/watchlist";
@@ -52,6 +55,7 @@ export function WatchlistContent({ listId }: WatchlistContentProps) {
     syncError,
   } = useWatchlistPlans();
   const { primaryPortfolio } = usePortfolioPlans();
+  const overview = useFeatureFlag("home_overview_v2") === true;
   const { plan: userPlan, prefsLoadSucceeded } = useUserPlan();
   const effectivePlan = prefsLoadSucceeded ? userPlan : "free";
 
@@ -60,7 +64,7 @@ export function WatchlistContent({ listId }: WatchlistContentProps) {
 
   const [addOpen, setAddOpen] = useState(false);
 
-  const items = watchlist?.items ?? [];
+  const items = useMemo(() => watchlist?.items ?? [], [watchlist]);
   const {
     prices,
     changes,
@@ -69,7 +73,7 @@ export function WatchlistContent({ listId }: WatchlistContentProps) {
     error: priceError,
     loadingSymbols,
     refresh,
-  } = useWatchlistPrices(items);
+  } = useWatchlistPrices(items, { enabled: !overview });
 
   const enrichedItems: WatchlistItemWithPrices[] = useMemo(
     () =>
@@ -151,7 +155,11 @@ export function WatchlistContent({ listId }: WatchlistContentProps) {
                   "Watchlist"
                 )
               }
-              description="Queue only — symbol, last price, and whether the name is already in your portfolio. Adding here does not unlock research."
+              description={
+                overview
+                  ? "Compare companies on this list. Figures are for learning and are not a recommendation."
+                  : "Queue only — symbol, last price, and whether the name is already in your portfolio. Adding here does not unlock research."
+              }
             />
           </div>
 
@@ -178,18 +186,20 @@ export function WatchlistContent({ listId }: WatchlistContentProps) {
               </Select>
             )}
 
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => void refresh()}
-              disabled={isRefreshing || items.length === 0}
-            >
-              <RefreshCw
-                className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
-              />
-              Refresh
-            </Button>
+            {!overview && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={() => void refresh()}
+                disabled={isRefreshing || items.length === 0}
+              >
+                <RefreshCw
+                  className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+                />
+                Refresh
+              </Button>
+            )}
 
             <Button className="gap-2" onClick={() => setAddOpen(true)}>
               <Plus className="size-4" />
@@ -205,7 +215,7 @@ export function WatchlistContent({ listId }: WatchlistContentProps) {
           </div>
         )}
 
-        {priceError && (
+        {!overview && priceError && (
           <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             <AlertCircle className="size-4 shrink-0" />
             {priceError}
@@ -221,8 +231,12 @@ export function WatchlistContent({ listId }: WatchlistContentProps) {
           <RetirePanel>
             <RetireEmptyState
               icon={<Eye className="size-5" />}
-              title="No tickers yet"
-              description="Add stocks or crypto to the queue. This list is not your portfolio and does not open research."
+              title={overview ? COMPARE_EMPTY_TITLE : "No tickers yet"}
+              description={
+                overview
+                  ? "Stocks and crypto you add can be compared here. This list is not your portfolio."
+                  : "Add stocks or crypto to the queue. This list is not your portfolio and does not open research."
+              }
               actions={
                 <Button className="gap-2" onClick={() => setAddOpen(true)}>
                   <Plus className="size-4" />
@@ -232,12 +246,20 @@ export function WatchlistContent({ listId }: WatchlistContentProps) {
             />
           </RetirePanel>
         ) : (
-          <WatchlistTable
-            items={enrichedItems}
-            isLoading={isLoading}
-            heldKeys={heldKeys}
-            onRemove={(item) => removeTicker(listId, item.id)}
-          />
+          overview ? (
+            <WatchlistCompare
+              items={items}
+              heldKeys={heldKeys}
+              onRemove={(item) => removeTicker(listId, item.id)}
+            />
+          ) : (
+            <WatchlistTable
+              items={enrichedItems}
+              isLoading={isLoading}
+              heldKeys={heldKeys}
+              onRemove={(item) => removeTicker(listId, item.id)}
+            />
+          )
         )}
 
         <AddWatchlistTickerDialog
