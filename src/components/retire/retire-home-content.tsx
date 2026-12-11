@@ -50,6 +50,18 @@ function savingLineIsFlat(plan: RetirementPlan): boolean {
   );
 }
 
+function projectionNote(plan: RetirementPlan): string {
+  if (savingLineIsFlat(plan)) {
+    return "No contributions are entered, and the return on these assets is under 0.5% a year, so the balance stays flat until spending starts.";
+  }
+  const hasContribution =
+    plan.annualContribution > 0 ||
+    plan.assets.some((asset) => asset.annualContribution > 0);
+  return hasContribution
+    ? "The line includes the return entered on each fund and the contributions entered on the plan."
+    : "The line grows at the return entered on each fund. No annual contribution is set.";
+}
+
 export function RetireHomeContent() {
   const budget = useBudgetPlans();
   const { primaryPortfolio, isLoaded: portfoliosLoaded } = usePortfolioPlans();
@@ -191,20 +203,16 @@ export function RetireHomeContent() {
             </p>
           ) : null}
 
-          {retirementPlanReady(displayed) ? (
+          {latest && retirementPlanReady(latest) ? (
             <>
               <RetirementPlanProjectionsChart
-                projections={projectionsForSavedPlan(displayed)}
-                assets={displayed.assets}
-                currency={displayed.currency}
+                projections={projectionsForSavedPlan(latest)}
+                assets={latest.assets}
+                currency={latest.currency}
                 rates={rates}
-                retirementYear={displayed.retirementYear}
+                retirementYear={latest.retirementYear}
               />
-              {savingLineIsFlat(displayed) ? (
-                <p className="text-sm text-muted-foreground">
-                  No contributions are entered, and the return on these assets is under 0.5% a year, so the balance stays flat until spending starts.
-                </p>
-              ) : null}
+              <p className="text-sm text-muted-foreground">{projectionNote(latest)}</p>
             </>
           ) : null}
 
