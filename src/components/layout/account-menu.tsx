@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { isBrandThemeId } from "@/lib/brand/themes";
 import Link from "next/link";
 import { LogOut, Settings } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -15,9 +16,18 @@ export function AccountMenu() {
   const { user, isLoading, signOut } = useAuth();
   const goToMarketingHome = useGoToMarketingHome();
   const [open, setOpen] = useState(false);
+  const [exampleAccount, setExampleAccount] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const params = new URLSearchParams(window.location.search);
+    setExampleAccount(
+      params.get("example") === "1" && isBrandThemeId(params.get("brand")),
+    );
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -47,6 +57,17 @@ export function AccountMenu() {
         className="size-10 animate-pulse rounded-full border border-border bg-muted"
         aria-hidden
       />
+    );
+  }
+
+  if (!user && exampleAccount) {
+    return (
+      <span
+        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-muted text-sm font-semibold text-foreground"
+        aria-label="Example account"
+      >
+        E
+      </span>
     );
   }
 

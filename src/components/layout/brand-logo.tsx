@@ -1,3 +1,4 @@
+import { ThemeMarks, ThemeWordmarks } from "@/components/brand/theme-logos";
 import { MarketingHomeLink } from "@/components/layout/marketing-home-link";
 import { BRAND } from "@/lib/brand/assets";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,14 @@ export function SalsaMark({
   );
 }
 
+function ThemeIconSlot() {
+  return (
+    <span className="brand-theme-marks">
+      <ThemeMarks variant="icon" />
+    </span>
+  );
+}
+
 /** @deprecated Use SalsaMark. Kept so existing imports keep working. */
 export function CometMark(props: {
   className?: string;
@@ -45,7 +54,7 @@ export function CometMark(props: {
   return <SalsaMark {...props} />;
 }
 
-/** Full InvestSalsa wordmark. Paths only — no webfont. */
+/** Current wordmark. A development brand direction swaps in its own SVG. */
 export function BrandWordmark({
   className,
   priority = false,
@@ -54,19 +63,22 @@ export function BrandWordmark({
   priority?: boolean;
 }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={BRAND.wordmark}
-      alt="InvestSalsa"
-      width={456}
-      height={100}
-      decoding="async"
-      fetchPriority={priority ? "high" : "auto"}
-      className={cn(
-        "brand-wordmark-svg h-9 w-auto shrink-0 object-contain md:h-11",
-        className,
-      )}
-    />
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={BRAND.wordmark}
+        alt="InvestSalsa"
+        width={456}
+        height={100}
+        decoding="async"
+        fetchPriority={priority ? "high" : "auto"}
+        className={cn(
+          "brand-wordmark-svg brand-wordmark-current h-9 w-auto shrink-0 object-contain md:h-11",
+          className,
+        )}
+      />
+      <ThemeWordmarks />
+    </>
   );
 }
 
@@ -88,7 +100,12 @@ export function BrandLogo({
 
   switch (variant) {
     case "icon":
-      content = <SalsaMark className={className} priority={priority} />;
+      content = (
+        <span className="inline-flex items-center">
+          <SalsaMark className={className} priority={priority} />
+          <ThemeIconSlot />
+        </span>
+      );
       break;
 
     case "hero":
@@ -102,7 +119,10 @@ export function BrandLogo({
 
     default:
       content = (
-        <div className={cn("flex min-w-0 items-center", className)}>
+        <div className={cn("brand-lockup flex min-w-0 items-center", className)}>
+          <span className="brand-theme-marks">
+            <ThemeMarks />
+          </span>
           <BrandWordmark priority={priority} />
         </div>
       );

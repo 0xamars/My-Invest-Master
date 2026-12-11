@@ -472,6 +472,15 @@
     color: inherit;
   }
 
+  /* Exploration marks stay hidden unless a development theme turns them on. */
+  .brand-theme-marks,
+  .brand-theme-wordmarks,
+  .brand-icon-theme,
+  .brand-wordmark-theme,
+  .brand-mark {
+    display: none;
+  }
+
   .brand-text-invest {
     color: var(--brand-green-text);
   }

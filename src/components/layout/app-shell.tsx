@@ -46,6 +46,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const isMarketingPublic = pathname === "/";
   const isLegalPublic = pathname === PRIVACY_PATH || pathname === TERMS_PATH;
   const isPublicChrome = isAuthPublic || isMarketingPublic || isLegalPublic;
+  const isBrandBoard =
+    process.env.NODE_ENV === "development" && pathname === "/dev/brand";
+
+  if (isBrandBoard) {
+    return <div className="min-h-svh w-full bg-background">{children}</div>;
+  }
 
   if (isPublicChrome) {
     return <div className="relative min-h-svh w-full bg-background">{children}</div>;
