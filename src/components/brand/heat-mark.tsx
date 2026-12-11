@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Placeholder Heat mark. Swap this component when a logo is chosen.
+ * Paso: two mango steps in a tomato tile.
  * The favicon at /brand/heat-mark.svg is the same drawing.
+ * Shown only when Heat is on (html[data-brand="heat"]).
  */
 export function HeatMark({ className }: { className?: string }) {
   return (
@@ -12,20 +13,9 @@ export function HeatMark({ className }: { className?: string }) {
       role="img"
       aria-label="InvestSalsa"
     >
-      <rect width="32" height="32" rx="8" fill="var(--primary)" />
-      <text
-        x="16"
-        y="22"
-        textAnchor="middle"
-        fill="var(--primary-foreground)"
-        style={{
-          fontFamily: "var(--font-heat-sans), ui-sans-serif, sans-serif",
-          fontWeight: 700,
-          fontSize: 18,
-        }}
-      >
-        S
-      </text>
+      <rect width="32" height="32" rx="8" fill="#C42B18" />
+      <rect x="3" y="18" width="16" height="10" rx="3" fill="#FFC04A" />
+      <rect x="13" y="4" width="16" height="10" rx="3" fill="#FFC04A" />
     </svg>
   );
 }
