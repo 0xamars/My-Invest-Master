@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Paso">
+  <title>Paso</title>
+  <rect x="2" y="2" width="28" height="28" rx="8" fill="#C42B18"/>
+  <rect x="6" y="16" width="13" height="8" rx="2.5" fill="#FFC04A"/>
+  <rect x="13" y="8" width="13" height="8" rx="2.5" fill="#FFC04A"/>
+</svg>
