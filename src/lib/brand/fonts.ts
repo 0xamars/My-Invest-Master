@@ -1,4 +1,5 @@
-import { DM_Sans, Fraunces, Instrument_Sans, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
+import { DM_Sans, Instrument_Sans, Space_Grotesk } from "next/font/google";
 
 /** Exploration faces. preload is off so the production default stays on Geist. */
 const spaceGrotesk = Space_Grotesk({
@@ -17,11 +18,16 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
-const fraunces = Fraunces({
+/**
+ * Fraunces italic is self-hosted. next/font's Google loader throws while
+ * parsing this face during `next build` (the file URL does not end in a
+ * known extension). SIL Open Font License: ./files/Fraunces-OFL.txt
+ */
+const fraunces = localFont({
+  src: "./files/fraunces-italic-600.woff2",
   variable: "--font-brand-b-display",
   weight: "600",
   style: "italic",
-  subsets: ["latin"],
   preload: false,
   display: "swap",
   adjustFontFallback: false,
