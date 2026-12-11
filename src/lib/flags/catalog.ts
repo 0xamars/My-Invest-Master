@@ -54,7 +54,7 @@ export const FEATURE_FLAGS: readonly FeatureFlagDefinition[] = [
     id: "home_overview_v2",
     label: "Home overview",
     description:
-      "Shows the three-part Home, the plainer portfolio table, and watchlist comparison for this account. Off for everyone unless this is on for the account, or the server setting is on.",
+      "Shows the three-part Home, the Invest hub, the plainer portfolio table, and watchlist comparison for this account. Off for everyone unless this is on for the account, or the server setting is on.",
     env: "NEXT_PUBLIC_HOME_OVERVIEW_V2_ENABLED",
     kind: "default",
   },

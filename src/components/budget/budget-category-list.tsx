@@ -34,7 +34,10 @@ import type {
   CategoryBudgetStatus,
 } from "@/lib/budget/calculations";
 import { isCreditCardPaymentsGroup } from "@/lib/budget/credit-card-payments";
-import { BUDGET_GROUP_PURPOSE_LABELS } from "@/lib/budget/group-purpose";
+import {
+  BUDGET_GROUPS_ANCHOR,
+  BUDGET_GROUP_PURPOSE_LABELS,
+} from "@/lib/budget/group-purpose";
 import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { formatBudgetMoney, formatBudgetMoneySigned } from "@/lib/budget/format";
 import { GOAL_TYPE_LABELS } from "@/lib/budget/goals";
@@ -252,7 +255,12 @@ export function BudgetCategoryList({
     <BudgetPanel>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-5">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight">Envelopes</h2>
+          <h2
+            id={BUDGET_GROUPS_ANCHOR}
+            className="scroll-mt-20 text-sm font-semibold tracking-tight"
+          >
+            Envelopes
+          </h2>
           <p className="text-xs text-muted-foreground">
             {monthClosed
               ? "This month is closed. Envelope balances already carried forward."

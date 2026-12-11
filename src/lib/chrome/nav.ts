@@ -15,6 +15,8 @@ export const INVEST_PORTFOLIO_PATH = "/invest/portfolio";
 export const INVEST_WATCHLIST_PATH = "/invest/watchlist";
 export const INVEST_OPTIONS_PATH = "/invest/options";
 export const INVEST_EARLY_OPP_PATH = "/invest/early-opp";
+/** Book and ticker search. The Invest hub links here when Home overview is on. */
+export const INVEST_CHECKUP_PATH = "/invest/checkup";
 
 /** Signed-in primary chrome — three products. Home is not a pillar. Settings is the account menu. */
 export const SIGNED_IN_PRIMARY_NAV = [
@@ -253,6 +255,7 @@ export function resolvePageTitle(
     "/home": "Home",
     "/money-profile": "Home",
     "/invest": "Invest",
+    "/invest/checkup": "Checkup",
     "/invest/assess": "Assess",
     "/invest/early-opp": "Early Opp",
     "/invest/options": "Options",

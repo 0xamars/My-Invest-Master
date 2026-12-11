@@ -13,6 +13,9 @@ import type {
 
 export const BUDGET_GROUP_PURPOSES = ["bills", "savings", "invest"] as const;
 
+/** Hash target on a budget plan, where a group tag is set. */
+export const BUDGET_GROUPS_ANCHOR = "budget-groups";
+
 export const BUDGET_GROUP_PURPOSE_LABELS: Record<BudgetGroupPurpose, string> = {
   bills: "Bills",
   savings: "Savings",
