@@ -98,15 +98,18 @@ export interface Database {
           user_id: string;
           display_currency: DisplayCurrency;
           plan: UserPlan;
+          watchlist_view: Json;
           updated_at: string;
         };
         Insert: {
           user_id: string;
           display_currency?: DisplayCurrency;
+          watchlist_view?: Json;
           updated_at?: string;
         };
         Update: {
           display_currency?: DisplayCurrency;
+          watchlist_view?: Json;
           updated_at?: string;
         };
         Relationships: [];

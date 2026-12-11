@@ -17,6 +17,7 @@
     "smoke:early-opp": "npx --yes tsx --tsconfig tsconfig.json scripts/smoke-early-opp.mts",
     "test:journey": "npx --yes tsx --tsconfig tsconfig.json scripts/test-journey-unit.mts",
     "test:home": "npx --yes tsx --tsconfig tsconfig.json scripts/test-home-overview-unit.mts",
+    "test:watchlist": "npx --yes tsx --tsconfig tsconfig.json scripts/test-watchlist-compare-unit.mts",
     "test:admin": "npx --yes tsx --tsconfig tsconfig.json scripts/test-admin-unit.mts",
     "test:ticker": "npx --yes tsx --tsconfig tsconfig.json scripts/test-ticker-unit.mts && npx --yes tsx --tsconfig tsconfig.json scripts/test-ticker-score-unit.mts"
   },

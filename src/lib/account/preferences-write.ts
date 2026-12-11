@@ -1,4 +1,5 @@
 import type { DisplayCurrency } from "@/types/currency";
+import type { Json } from "@/types/database";
 
 /**
  * Columns a signed-in user may write on user_preferences.
@@ -17,6 +18,23 @@ export function preferencesCloudWrite(input: {
   return {
     user_id: input.userId,
     display_currency: input.displayCurrency,
+    updated_at: input.updatedAt,
+  };
+}
+
+/** Column list for the watchlist toggle upsert. `plan` stays omitted. */
+export function watchlistViewCloudWrite(input: {
+  userId: string;
+  watchlistView: Json;
+  updatedAt: string;
+}): {
+  user_id: string;
+  watchlist_view: Json;
+  updated_at: string;
+} {
+  return {
+    user_id: input.userId,
+    watchlist_view: input.watchlistView,
     updated_at: input.updatedAt,
   };
 }

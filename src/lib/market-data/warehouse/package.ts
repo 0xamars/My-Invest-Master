@@ -735,6 +735,8 @@ async function buildAnalysisPackage(
         dayHigh: q.dayHigh,
         week52Low: q.week52Low,
         week52High: q.week52High,
+        priceAvg50: q.priceAvg50 ?? null,
+        priceAvg200: q.priceAvg200 ?? null,
         currency: q.currency ?? "USD",
         fetchedAt: new Date().toISOString(),
         description: profileLoad.value?.description ?? null,

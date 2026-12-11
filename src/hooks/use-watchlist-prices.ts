@@ -16,7 +16,11 @@ function toPriceRequest(item: WatchlistItem): PriceRequestAsset {
   };
 }
 
-export function useWatchlistPrices(items: WatchlistItem[]) {
+export function useWatchlistPrices(
+  items: WatchlistItem[],
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled !== false;
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [changes, setChanges] = useState<
     Record<string, { change: number; changePercent: number }>
@@ -89,21 +93,22 @@ export function useWatchlistPrices(items: WatchlistItem[]) {
   );
 
   useEffect(() => {
+    if (!enabled) return;
     hasFetched.current = false;
     setPrices({});
     setChanges({});
     void loadPrices(false);
-  }, [assetsKey, loadPrices]);
+  }, [assetsKey, enabled, loadPrices]);
 
   useEffect(() => {
-    if (assets.length === 0) return;
+    if (!enabled || assets.length === 0) return;
 
     const timer = window.setInterval(() => {
       void loadPrices(true);
     }, REFRESH_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [assets.length, loadPrices]);
+  }, [assets.length, enabled, loadPrices]);
 
   return {
     prices,

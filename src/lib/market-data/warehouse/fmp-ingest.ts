@@ -162,6 +162,42 @@ async function safeFirst(
   return row;
 }
 
+/** Period changes from FMP stable `/stock-price-change` (quote change). */
+export async function fmpFetchQuoteChange(symbol: string): Promise<JsonRow | null> {
+  return safeFirst("/stock-price-change", { symbol });
+}
+
+function estimatesHaveEps(rows: JsonRow[]): boolean {
+  return rows.some(
+    (row) =>
+      row.epsAvg != null ||
+      row.estimatedEpsAvg != null ||
+      row.estimatedEps != null,
+  );
+}
+
+/**
+ * Next fiscal years. Prefer `/financial-estimates`, then `/analyst-estimates`.
+ * Rows are tagged annual so the shared estimates cache can read them.
+ */
+export async function fmpFetchFinancialEstimatesAnnual(
+  symbol: string,
+): Promise<JsonRow[]> {
+  const financial = await safeRows(
+    "/financial-estimates",
+    { symbol, period: "annual", limit: 8 },
+    3600,
+  );
+  const rows = estimatesHaveEps(financial)
+    ? financial
+    : await safeRows(
+        "/analyst-estimates",
+        { symbol, period: "annual", limit: 8 },
+        3600,
+      );
+  return rows.map((row) => ({ ...row, __period: "annual" }));
+}
+
 export async function fmpFetchPriceTargetConsensus(symbol: string) {
   return safeFirst("/price-target-consensus", { symbol });
 }
