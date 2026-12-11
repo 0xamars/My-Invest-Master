@@ -173,6 +173,11 @@
   background: var(--card);
 }
 
+.budget-panel.holdings-scroll {
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
 .budget-category-row {
   transition: background-color 200ms ease;
 }

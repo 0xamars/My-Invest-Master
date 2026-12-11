@@ -29,7 +29,7 @@ import {
   buildSignedInHomeCards,
   signedInHomeAssignedFromPlans,
 } from "@/lib/journey/signed-in-home";
-import { bookPresenceFromPortfolio } from "@/lib/retirement/freedom-path";
+import { bindFreedomPathPlan, bookPresenceFromPortfolio } from "@/lib/retirement/freedom-path";
 import { cn } from "@/lib/utils";
 
 const PILLAR_ICON: Record<"budget" | "invest" | "retire", LucideIcon> = {
@@ -110,6 +110,10 @@ export function SignedInHomeContent() {
       null,
     [retirePlans],
   );
+  const retirePath = useMemo(() => {
+    if (!latestRetire) return null;
+    return bindFreedomPathPlan(latestRetire, leftover, book, prices, rates);
+  }, [latestRetire, leftover, book, prices, rates]);
   const checklist = useMemo(
     () =>
       buildHomeChecklist({
@@ -126,10 +130,10 @@ export function SignedInHomeContent() {
         book,
         assigned: assigned.assigned,
         budgetPlanId: selectedBudgetPlan?.id ?? null,
-        assumptions: latestRetire,
+        assumptions: retirePath ?? latestRetire,
         rates,
       }),
-    [leftover, book, assigned, selectedBudgetPlan, latestRetire, rates],
+    [leftover, book, assigned, selectedBudgetPlan, latestRetire, retirePath, rates],
   );
 
   const ready =
@@ -152,7 +156,7 @@ export function SignedInHomeContent() {
     <HomeDashboard
       budget={selectedBudgetPlan}
       portfolio={primaryPortfolio}
-      retire={latestRetire}
+      retire={retirePath ?? latestRetire}
       prices={prices}
       loadingSymbols={loadingSymbols}
       currency={currency}
@@ -179,7 +183,7 @@ export function SignedInHomeContent() {
         selectedBudgetPlan={selectedBudgetPlan}
         primaryPortfolio={primaryPortfolio}
         checklist={checklist}
-        latestRetire={latestRetire}
+        latestRetire={retirePath ?? latestRetire}
       />
         {dashboard}
       </div>

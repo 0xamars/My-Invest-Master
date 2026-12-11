@@ -349,7 +349,7 @@ export function PortfolioContent() {
           />
 
           {!showEmptyHint ? (
-            <RetirePanel>
+            <RetirePanel className="holdings-scroll">
               <div className="border-b border-border/60 px-5 py-4">
                 <h2 className="text-sm font-semibold">Holdings</h2>
                 <p className="mt-1 text-xs text-muted-foreground">

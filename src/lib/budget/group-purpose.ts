@@ -51,8 +51,24 @@ export type BudgetPurposeTotals = {
   invest: number | null;
   /** User groups that still have no purpose. System payment groups are ignored. */
   untaggedGroupCount: number;
+  /** Largest envelopes by available money. Empty when there is no plan. */
+  topEnvelopes: { name: string; available: number }[];
   href: string;
 };
+
+function topEnvelopes(
+  plan: BudgetPlan,
+  monthKey: string,
+): { name: string; available: number }[] {
+  return plan.categories
+    .map((category) => ({
+      name: category.name,
+      available: getCategoryAvailable(plan, category.id, monthKey),
+    }))
+    .filter((row) => row.available !== 0)
+    .sort((a, b) => Math.abs(b.available) - Math.abs(a.available))
+    .slice(0, 2);
+}
 
 function sumPurpose(
   plan: BudgetPlan,
@@ -89,6 +105,7 @@ export function budgetPurposeTotals(
       savings: null,
       invest: null,
       untaggedGroupCount: 0,
+      topEnvelopes: [],
       href: BUDGET_PATH,
     };
   }
@@ -103,6 +120,7 @@ export function budgetPurposeTotals(
   const tagged = userGroups.some((group) => isBudgetGroupPurpose(group.purpose));
   const readyToAssign = computeMonthSummary(plan, monthKey).readyToAssign;
   const href = budgetPlanPath(plan.id);
+  const envelopes = topEnvelopes(plan, monthKey);
 
   if (!tagged) {
     return {
@@ -113,6 +131,7 @@ export function budgetPurposeTotals(
       savings: null,
       invest: null,
       untaggedGroupCount,
+      topEnvelopes: envelopes,
       href,
     };
   }
@@ -125,6 +144,7 @@ export function budgetPurposeTotals(
     savings: sumPurpose(plan, monthKey, "savings"),
     invest: sumPurpose(plan, monthKey, "invest"),
     untaggedGroupCount,
+    topEnvelopes: envelopes,
     href,
   };
 }

@@ -19,6 +19,8 @@ import { buildAllocationChartData } from "@/lib/portfolio/allocation-chart";
 import { enrichHoldings } from "@/lib/portfolio/calculations";
 import { formatDisplayMoney } from "@/lib/portfolio/format";
 import { computeRetirementDashboard } from "@/lib/retirement/dashboard";
+import { formatHomeShare } from "@/lib/journey/signed-in-home";
+import { formatProjectionMoney } from "@/lib/retirement/format";
 import { numberTone } from "@/lib/format/numbers";
 import { getMonthKey } from "@/types/budget";
 import type { BudgetPlan } from "@/types/budget";
@@ -67,8 +69,10 @@ export function HomeDashboard({
     [retire],
   );
   const progress =
-    retireDash?.targetNestEgg && retireDash.targetNestEgg > 0 && retireDash.currentPortfolio > 0
-      ? Math.max(0, Math.min(1, retireDash.currentPortfolio / retireDash.targetNestEgg))
+    retireDash?.projectedNestEggToday != null &&
+    retireDash.targetNestEgg != null &&
+    retireDash.targetNestEgg > 0
+      ? retireDash.projectedNestEggToday / retireDash.targetNestEgg
       : null;
 
   const ready = summary?.readyToAssign ?? null;
@@ -156,6 +160,25 @@ export function HomeDashboard({
               </PieChart>
             </ChartContainer>
           )}
+          {allocation.length > 0 ? (
+            <ul className="mt-3 grid gap-1 text-sm">
+              {allocation.map((slice) => (
+                <li key={slice.id} className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ background: slice.fill }}
+                      aria-hidden
+                    />
+                    <span className="truncate">{slice.label}</span>
+                  </span>
+                  <span className="num text-muted-foreground">
+                    {slice.portfolioPercent.toFixed(1)}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
 
         <div className="budget-panel px-5 py-5">
@@ -169,12 +192,17 @@ export function HomeDashboard({
           ) : (
             <ProgressRing
               ratio={progress}
-              label={
-                retireDash?.targetNestEgg != null
-                  ? formatDisplayMoney(retireDash.currentPortfolio, currency, rates)
+              label={formatHomeShare(progress)}
+              amount={
+                retireDash?.projectedNestEggToday != null
+                  ? formatProjectionMoney(
+                      retireDash.projectedNestEggToday,
+                      retire?.currency ?? currency,
+                      rates,
+                    )
                   : ""
               }
-              caption="Of the target from your inputs"
+              caption="Of the target, in today's dollars. Same share as the Retire card."
             />
           )}
         </div>
@@ -186,15 +214,18 @@ export function HomeDashboard({
 function ProgressRing({
   ratio,
   label,
+  amount,
   caption,
 }: {
   ratio: number;
   label: string;
+  amount: string;
   caption: string;
 }) {
+  const shown = Math.max(0, Math.min(1, ratio));
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
-  const dash = circumference * ratio;
+  const dash = circumference * shown;
   return (
     <div className="mt-4 flex items-center gap-5">
       <svg viewBox="0 0 140 140" className="size-32" aria-hidden>
@@ -212,8 +243,8 @@ function ProgressRing({
         />
       </svg>
       <div>
-        <p className="money-hero money-hero--card num">{Math.round(ratio * 100)}%</p>
-        <p className="type-small mt-1 text-foreground">{label}</p>
+        <p className="money-hero money-hero--card num">{label}</p>
+        <p className="type-small mt-1 text-foreground">{amount}</p>
         <p className="type-caption mt-1 text-muted-foreground">{caption}</p>
       </div>
     </div>

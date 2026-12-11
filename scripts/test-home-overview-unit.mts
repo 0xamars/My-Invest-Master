@@ -322,25 +322,22 @@ const cardKeys = (card: HomeOverviewCardModel) => Object.keys(card).sort().join(
 
 const untaggedCard = homeBudgetOverviewCard(untaggedTotals);
 assertOverviewCopy(untaggedCard);
-assert(untaggedCard.empty != null, "untagged budget is an empty state");
+assert(untaggedCard.empty == null, "untagged budget still shows Ready to Assign");
+assert(untaggedCard.primary?.label === "Ready to Assign", "untagged budget leads with Ready to Assign");
 assert(
-  untaggedCard.empty!.message.includes("Bills") &&
-    untaggedCard.empty!.message.includes("Savings") &&
-    untaggedCard.empty!.message.includes("Ready to Assign"),
-  "untagged budget says what the card will show",
+  untaggedCard.primary?.value ===
+    formatBudgetMoney(untaggedTotals.readyToAssign ?? 0, untaggedTotals.currency),
+  "untagged Ready to Assign is the plan total",
 );
-assert(untaggedCard.empty!.action.label === "Tag budget groups", "untagged budget asks to tag groups");
 assert(
-  untaggedCard.empty!.action.href.includes("#budget-groups"),
+  untaggedCard.note?.actionLabel === "Tag budget groups",
+  "untagged budget still asks to tag groups",
+);
+assert(
+  untaggedCard.note?.href.includes("#budget-groups"),
   "tag groups lands on the envelope list",
 );
 assert(untaggedCard.button.label === HOME_OVERVIEW_BUTTON.budget, "budget button says Open Budget");
-assert(
-  !cardText(untaggedCard).includes(
-    formatBudgetMoney(untaggedTotals.readyToAssign ?? 0, untaggedTotals.currency),
-  ) && !cardText(untaggedCard).includes("0.00"),
-  "untagged budget does not show Ready to Assign as money",
-);
 
 const missingCard = homeBudgetOverviewCard(budgetPurposeTotals(null, "2026-01"));
 assertOverviewCopy(missingCard);

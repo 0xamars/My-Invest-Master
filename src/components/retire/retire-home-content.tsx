@@ -37,6 +37,19 @@ import {
 } from "@/lib/retirement/scenarios";
 import { createEmptyPlan, type RetirementPlan } from "@/types/retirement";
 
+function savingLineIsFlat(plan: RetirementPlan): boolean {
+  if (!retirementPlanReady(plan)) return false;
+  const saving = projectionsForSavedPlan(plan).filter(
+    (row) => row.year < plan.retirementYear,
+  );
+  if (saving.length < 2) return false;
+  return !saving.some(
+    (row) =>
+      row.contribution > 1 ||
+      row.assetAppreciation > row.openingBalance * 0.005,
+  );
+}
+
 export function RetireHomeContent() {
   const budget = useBudgetPlans();
   const { primaryPortfolio, isLoaded: portfoliosLoaded } = usePortfolioPlans();
@@ -149,6 +162,8 @@ export function RetireHomeContent() {
             leftover={leftover}
             book={book}
             lever={lever}
+            portfolioLabel="Holdings and Ready to Assign"
+            portfolioHint={`${displayed.currency}, plan currency. Home Worth today is holdings only, in your display currency.`}
             href={
               basePath.assumptions
                 ? `/retire/plans/${basePath.assumptions.id}`
@@ -176,14 +191,21 @@ export function RetireHomeContent() {
             </p>
           ) : null}
 
-          {latest && retirementPlanReady(latest) ? (
-            <RetirementPlanProjectionsChart
-              projections={projectionsForSavedPlan(latest)}
-              assets={latest.assets}
-              currency={latest.currency}
-              rates={rates}
-              retirementYear={latest.retirementYear}
-            />
+          {retirementPlanReady(displayed) ? (
+            <>
+              <RetirementPlanProjectionsChart
+                projections={projectionsForSavedPlan(displayed)}
+                assets={displayed.assets}
+                currency={displayed.currency}
+                rates={rates}
+                retirementYear={displayed.retirementYear}
+              />
+              {savingLineIsFlat(displayed) ? (
+                <p className="text-sm text-muted-foreground">
+                  No contributions are entered, and the return on these assets is under 0.5% a year, so the balance stays flat until spending starts.
+                </p>
+              ) : null}
+            </>
           ) : null}
 
           {whatIfs.length > 0 ? (
