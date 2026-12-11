@@ -1,4 +1,5 @@
 import { DiscoverSearchPanel } from "@/components/invest/discover-search";
+import { DiscoverStocksSection } from "@/components/invest/discover-stocks";
 import { InvestToolsNav } from "@/components/layout/invest-tools-nav";
 import { RetirePageHeader } from "@/components/retirement/retire-ui";
 import {
@@ -38,7 +39,7 @@ export function DiscoverCompanyView({
         description={`${symbol}. Educational, not advice.`}
       />
 
-      <DiscoverSearchPanel />
+      {overview ? <DiscoverStocksSection /> : <DiscoverSearchPanel />}
 
       <section
         className="budget-panel px-5 py-5"
