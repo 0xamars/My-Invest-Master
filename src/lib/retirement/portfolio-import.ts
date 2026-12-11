@@ -12,7 +12,7 @@ export function portfolioHoldingToPlanAsset(
   unitPrice: number,
 ): RetirementPlanAsset {
   return {
-    id: crypto.randomUUID(),
+    id: holding.id,
     symbol: holding.symbol,
     name: holding.name,
     type: holding.type,

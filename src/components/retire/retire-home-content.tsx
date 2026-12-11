@@ -37,6 +37,31 @@ import {
 } from "@/lib/retirement/scenarios";
 import { createEmptyPlan, type RetirementPlan } from "@/types/retirement";
 
+function savingLineIsFlat(plan: RetirementPlan): boolean {
+  if (!retirementPlanReady(plan)) return false;
+  const saving = projectionsForSavedPlan(plan).filter(
+    (row) => row.year < plan.retirementYear,
+  );
+  if (saving.length < 2) return false;
+  return !saving.some(
+    (row) =>
+      row.contribution > 1 ||
+      row.assetAppreciation > row.openingBalance * 0.005,
+  );
+}
+
+function projectionNote(plan: RetirementPlan): string {
+  if (savingLineIsFlat(plan)) {
+    return "No contributions are entered, and the return on these assets is under 0.5% a year, so the balance stays flat until spending starts.";
+  }
+  const hasContribution =
+    plan.annualContribution > 0 ||
+    plan.assets.some((asset) => asset.annualContribution > 0);
+  return hasContribution
+    ? "The line includes the return entered on each fund and the contributions entered on the plan."
+    : "The line grows at the return entered on each fund. No annual contribution is set.";
+}
+
 export function RetireHomeContent() {
   const budget = useBudgetPlans();
   const { primaryPortfolio, isLoaded: portfoliosLoaded } = usePortfolioPlans();
@@ -149,6 +174,8 @@ export function RetireHomeContent() {
             leftover={leftover}
             book={book}
             lever={lever}
+            portfolioLabel="Holdings and Ready to Assign"
+            portfolioHint={`${displayed.currency}, plan currency. Home Worth today is holdings only, in your display currency.`}
             href={
               basePath.assumptions
                 ? `/retire/plans/${basePath.assumptions.id}`
@@ -177,13 +204,16 @@ export function RetireHomeContent() {
           ) : null}
 
           {latest && retirementPlanReady(latest) ? (
-            <RetirementPlanProjectionsChart
-              projections={projectionsForSavedPlan(latest)}
-              assets={latest.assets}
-              currency={latest.currency}
-              rates={rates}
-              retirementYear={latest.retirementYear}
-            />
+            <>
+              <RetirementPlanProjectionsChart
+                projections={projectionsForSavedPlan(latest)}
+                assets={latest.assets}
+                currency={latest.currency}
+                rates={rates}
+                retirementYear={latest.retirementYear}
+              />
+              <p className="text-sm text-muted-foreground">{projectionNote(latest)}</p>
+            </>
           ) : null}
 
           {whatIfs.length > 0 ? (

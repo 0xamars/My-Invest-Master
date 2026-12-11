@@ -144,16 +144,41 @@ export function homeBudgetOverviewCard(
     });
   }
   if (purpose.status === "untagged") {
-    return emptyCard({
+    const primary = moneyFigure(
+      "Ready to Assign",
+      purpose.readyToAssign,
+      purpose.currency,
+    );
+    if (!primary) {
+      return emptyCard({
+        id: "budget",
+        title: "Budget",
+        button,
+        message: BUDGET_EMPTY_UNTAGGED,
+        action: {
+          label: "Tag budget groups",
+          href: budgetGroupsHref(purpose.href),
+        },
+      });
+    }
+    return {
       id: "budget",
       title: "Budget",
-      button,
-      message: BUDGET_EMPTY_UNTAGGED,
-      action: {
-        label: "Tag budget groups",
+      primary,
+      secondary: purpose.topEnvelopes
+        .map((row) => moneyFigure(row.name, row.available, purpose.currency))
+        .filter((item): item is HomeOverviewFigure => item != null)
+        .slice(0, 2),
+      empty: null,
+      pending: null,
+      note: {
+        text: "Groups are not tagged yet, so Bills and Savings are not split out.",
+        actionLabel: "Tag budget groups",
         href: budgetGroupsHref(purpose.href),
       },
-    });
+      disclaimer: null,
+      button,
+    };
   }
 
   const primary = moneyFigure(

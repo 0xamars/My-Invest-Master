@@ -278,7 +278,7 @@ export function PortfolioOverviewTable({
         />
       </div>
 
-      <div className="hidden md:block">
+      <div className="hidden w-full overflow-x-auto md:block">
         <ScrollArea className="w-full">
           <Table className="min-w-[1180px]">
             <TableHeader>

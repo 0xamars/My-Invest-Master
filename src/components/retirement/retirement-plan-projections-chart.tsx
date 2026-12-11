@@ -350,7 +350,7 @@ export function RetirementPlanProjectionsChart({
           data-projection-close={lastClose}
           data-projection-revision={chartRevision}
           className={cn(
-            "aspect-[16/9] h-[300px] w-full sm:h-[440px]",
+            "projection-chart aspect-[16/9] h-[300px] min-h-[300px] w-full sm:h-[440px]",
             "[&_.recharts-cartesian-grid_horizontal_line]:opacity-50",
             "[&_.recharts-reference-line-line]:opacity-95",
           )}

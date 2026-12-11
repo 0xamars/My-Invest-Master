@@ -35,6 +35,7 @@ export function RetirementVerdictHero({
   book,
   lever,
   portfolioLabel = "Portfolio",
+  portfolioHint,
   emptyTitle = "Your budget or investments are missing",
   emptyDescription = "Retire uses Ready to Assign plus your investments.",
   currentYear = new Date().getFullYear(),
@@ -49,6 +50,7 @@ export function RetirementVerdictHero({
   book?: BookPresence;
   lever?: FreedomLever;
   portfolioLabel?: string;
+  portfolioHint?: string;
   emptyTitle?: string;
   emptyDescription?: string;
   currentYear?: number;
@@ -180,6 +182,7 @@ export function RetirementVerdictHero({
           />
           <Metric
             label={portfolioLabel}
+            hint={portfolioHint}
             value={
               dashboard.verdict === "empty" && dashboard.currentPortfolio <= 0
                 ? "—"
