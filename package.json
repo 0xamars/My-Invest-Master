@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/log-openrouter-usage.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test:fundamentals": "npx --yes tsx --tsconfig tsconfig.json scripts/test-insurance-fs-unit.mts && npx --yes tsx --tsconfig tsconfig.json scripts/test-sbc-events-unit.mts && npx --yes tsx --tsconfig tsconfig.json scripts/test-forecast-unit.mts && npx --yes tsx --tsconfig tsconfig.json scripts/run-fundamental-regression.mts",
