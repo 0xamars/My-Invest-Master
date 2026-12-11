@@ -2,16 +2,22 @@ import { cn } from "@/lib/utils";
 
 /**
  * Paso: two mango steps in a tomato tile.
- * The favicon at /brand/heat-mark.svg is the same drawing.
- * Shown only when Heat is on (html[data-brand="heat"]).
+ * The same drawing is the favicon at /brand/paso-mark.svg.
  */
-export function HeatMark({ className }: { className?: string }) {
+export function HeatMark({
+  className,
+  labelled = true,
+}: {
+  className?: string;
+  labelled?: boolean;
+}) {
   return (
     <svg
       viewBox="0 0 32 32"
       className={cn("heat-mark size-8 shrink-0", className)}
-      role="img"
-      aria-label="InvestSalsa"
+      role={labelled ? "img" : undefined}
+      aria-label={labelled ? "InvestSalsa" : undefined}
+      aria-hidden={labelled ? undefined : true}
     >
       <rect width="32" height="32" rx="8" fill="#C42B18" />
       <rect x="3" y="18" width="16" height="10" rx="3" fill="#FFC04A" />

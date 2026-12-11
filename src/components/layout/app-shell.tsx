@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { HeaderAccountBoundary } from "@/components/layout/header-account-boundary";
 import { BrandHomeLink } from "@/components/layout/brand-home-link";
-import { BrandLogo } from "@/components/layout/brand-logo";
+import { BrandLogo, PasoMark } from "@/components/layout/brand-logo";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SignedInHeaderNav } from "@/components/layout/signed-in-header-nav";
 import { BudgetPlansProvider } from "@/contexts/budget-plans-context";
@@ -59,7 +59,10 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       </main>
       <footer className="relative hidden border-t border-border px-6 py-4 text-xs text-muted-foreground md:block lg:px-8">
         <div className="page-shell flex flex-wrap items-center justify-between gap-3">
-          <p>Not investment advice.</p>
+          <p className="inline-flex items-center gap-2">
+            <PasoMark className="size-4" />
+            <span>Not investment advice.</span>
+          </p>
           <div className="flex gap-4">
             <Link href={TERMS_PATH} className="hover:text-foreground">
               Terms

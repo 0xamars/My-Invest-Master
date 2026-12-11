@@ -1,10 +1,10 @@
-/** Wordmark, small S mark, and social image. */
+/** Paso mark and the Heat social image. */
 export const BRAND = {
-  wordmark: "/brand/logo-wordmark.svg",
-  logoMark: "/brand/logo-mark.svg",
-  favicon: "/favicon.svg",
-  appIcon: "/brand/app-icon.png",
-  ogImage: "/og.png",
+  mark: "/brand/paso-mark.svg",
+  favicon: "/brand/paso-mark.svg?v=2",
+  appIcon: "/brand/paso-app-192.png?v=2",
+  appleIcon: "/brand/paso-apple.png?v=2",
+  ogImage: "/brand/og-heat.png",
 } as const;
 
 export const BRAND_SIZE = {

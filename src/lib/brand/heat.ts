@@ -1,11 +1,7 @@
-/** Data attribute that turns on the Heat palette. Absent means the current brand. */
-export const HEAT_BRAND = "heat" as const;
-
-export type HeatBrand = typeof HEAT_BRAND;
-
 /**
- * Light and dark tokens from the Heat direction.
+ * Light and dark tokens for the Heat palette.
  * Text, muted, and button text meet WCAG AA on background, surface, and primary.
+ * These values are the default theme in globals.css.
  */
 export const HEAT_LIGHT = {
   background: "#FBF6F1",
@@ -40,24 +36,6 @@ export const HEAT_DARK = {
   danger: "#FF9A9A",
   warning: "#FFC56A",
 } as const;
-
-export function heatDataBrand(enabled: boolean): HeatBrand | undefined {
-  return enabled ? HEAT_BRAND : undefined;
-}
-
-/**
- * Development preview. `?brand=heat` or `?brand=b` forces Heat.
- * `?brand=off` forces the current brand. Production ignores the query.
- */
-export function devHeatPreview(
-  nodeEnv: string | undefined,
-  query: string | null | undefined,
-): HeatBrand | "off" | null {
-  if (nodeEnv !== "development") return null;
-  if (query === "heat" || query === "b") return HEAT_BRAND;
-  if (query === "off" || query === "current") return "off";
-  return null;
-}
 
 function channel(value: number): number {
   const ratio = value / 255;

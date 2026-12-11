@@ -2,6 +2,5 @@ export {
   BrandLogo,
   BrandWordmark,
   BrandTagline,
-  SalsaMark,
-  CometMark,
+  PasoMark,
 } from "@/components/layout/brand-logo";

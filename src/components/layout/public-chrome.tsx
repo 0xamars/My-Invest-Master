@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BrandLogo } from "@/components/layout/brand-logo";
+import { BrandLogo, PasoMark } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -66,7 +66,10 @@ function PublicFooter({ innerClassName }: { innerClassName?: string }) {
           innerClassName,
         )}
       >
-        <span>© {new Date().getFullYear()} InvestSalsa</span>
+        <span className="inline-flex items-center gap-2">
+          <PasoMark className="size-4" labelled={false} />
+          <span>© {new Date().getFullYear()} InvestSalsa</span>
+        </span>
         <span aria-hidden="true">·</span>
         <Link href={TERMS_PATH} className="hover:text-foreground">
           Terms
