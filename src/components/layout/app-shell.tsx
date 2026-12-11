@@ -20,7 +20,7 @@ import {
 
 function AppShellHeader() {
   return (
-    <header className="portal-header portal-header--app sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 px-4 sm:px-5 lg:px-7">
+    <header className="portal-header portal-header--app sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 px-4 sm:px-6 lg:px-8">
       <BrandHomeLink className="flex shrink-0 items-center">
         <BrandLogo variant="sidebar" priority />
       </BrandHomeLink>
@@ -54,7 +54,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   return (
     <div className="desk-app relative flex min-h-svh flex-col bg-background">
       <AppShellHeader />
-      <main className="relative flex flex-1 flex-col px-4 py-4 pb-24 sm:px-5 lg:px-7 lg:py-5 md:pb-8">
+      <main className="relative flex flex-1 flex-col px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 md:pb-10">
         <div className="page-shell">{children}</div>
       </main>
       <footer className="relative hidden border-t border-border px-6 py-4 text-xs text-muted-foreground md:block lg:px-8">

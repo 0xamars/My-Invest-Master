@@ -1,36 +1,22 @@
 import type { DisplayCurrency, FxRates } from "@/types/currency";
-import { DEFAULT_FX_RATES, getCurrencySymbol } from "@/types/currency";
+import { DEFAULT_FX_RATES } from "@/types/currency";
 import type { AssetType } from "@/types/portfolio";
+import {
+  currencyLocale,
+  formatCompactValue,
+  formatMoney,
+  formatSignedPercent,
+} from "@/lib/format/numbers";
 import {
   convertFromUsd,
   convertToUsd,
 } from "@/lib/portfolio/prices/fx";
 
-function currencyLocale(currency: DisplayCurrency): string {
-  if (currency === "CAD") return "en-CA";
-  if (currency === "INR") return "en-IN";
-  if (currency === "GBP") return "en-GB";
-  if (currency === "EUR") return "en-IE";
-  if (currency === "JPY") return "ja-JP";
-  if (currency === "CNY") return "zh-CN";
-  if (currency === "AUD") return "en-AU";
-  if (currency === "CHF") return "de-CH";
-  if (currency === "KRW") return "ko-KR";
-  if (currency === "BRL") return "pt-BR";
-  if (currency === "MXN") return "es-MX";
-  return "en-US";
-}
-
 export function formatCurrency(
   value: number,
   currency: DisplayCurrency = "USD",
 ): string {
-  return new Intl.NumberFormat(currencyLocale(currency), {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  return formatMoney(value, currency);
 }
 
 export function formatDisplayMoney(
@@ -48,32 +34,12 @@ export function formatCompactMoney(
   rates: FxRates = DEFAULT_FX_RATES,
 ): string {
   const value = convertFromUsd(usdValue, currency, rates);
-  const abs = Math.abs(value);
-  const sign = value < 0 ? "-" : "";
-  const prefix = getCurrencySymbol(currency);
-
-  if (abs >= 1_000_000_000_000) {
-    return `${sign}${prefix}${(abs / 1_000_000_000_000).toFixed(1)}T`;
-  }
-  if (abs >= 1_000_000_000) {
-    return `${sign}${prefix}${(abs / 1_000_000_000).toFixed(1)}B`;
-  }
-  if (abs >= 1_000_000) {
-    const decimals = abs >= 10_000_000 ? 0 : 1;
-    return `${sign}${prefix}${(abs / 1_000_000).toFixed(decimals)}M`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}${prefix}${(abs / 1_000).toFixed(0)}K`;
-  }
-  if (abs >= 100) {
-    return `${sign}${prefix}${abs.toFixed(0)}`;
-  }
-  return formatDisplayMoney(usdValue, currency, rates);
+  if (Math.abs(value) < 100) return formatDisplayMoney(usdValue, currency, rates);
+  return formatCompactValue(value, currency);
 }
 
 export function formatPercent(value: number): string {
-  const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(2)}%`;
+  return formatSignedPercent(value);
 }
 
 export function formatQuantity(value: number, type: AssetType): string {

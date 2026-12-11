@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Loader2,
+  PieChart,
   Plus,
   Star,
   Trash2,
@@ -18,6 +19,7 @@ import {
 } from "@/components/budget/budget-ui";
 import { PageLoading } from "@/components/layout/page-loading";
 import { Button } from "@/components/ui/button";
+import { Kpi } from "@/components/ui/kpi";
 import { PillarBackLink } from "@/components/layout/pillar-back-link";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
 import { INVEST_PATH, investPortfolioPath } from "@/lib/chrome/nav";
@@ -160,10 +162,12 @@ export function PortfolioPlansListContent() {
                     onClick={() => portfolio && openPortfolio(portfolio)}
                     className="mt-4 block w-full text-left"
                   >
-                    <p className="budget-metric-label">Holdings</p>
-                    <p className="mt-1 text-[1.65rem] font-semibold tracking-tight tabular-nums">
-                      {summary.holdingCount}
-                    </p>
+                    <Kpi
+                      label="Holdings"
+                      value={String(summary.holdingCount)}
+                      icon={<PieChart className="size-4" aria-hidden />}
+                      className="border-0 bg-transparent p-0 shadow-none"
+                    />
                   </button>
                   <p className="mt-4 text-[11px] text-muted-foreground">
                     Updated {formatUpdatedAt(summary.updatedAt)}

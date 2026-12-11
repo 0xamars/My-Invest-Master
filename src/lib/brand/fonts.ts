@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 /**
  * Heat faces, self-hosted. next/font's Google loader throws during
  * `next build` when a file URL does not end in a known extension.
- * preload is off so accounts without Heat do not download these faces.
+ * Heat is the only theme, so these faces preload.
  * Licenses: ./files/DMSans-OFL.txt and ./files/Fraunces-OFL.txt
  */
 const dmSans = localFont({
@@ -11,7 +11,7 @@ const dmSans = localFont({
   variable: "--font-heat-sans",
   weight: "400 700",
   display: "swap",
-  preload: false,
+  preload: true,
   adjustFontFallback: false,
 });
 
@@ -21,7 +21,7 @@ const fraunces = localFont({
   weight: "600",
   style: "italic",
   display: "swap",
-  preload: false,
+  preload: true,
   adjustFontFallback: false,
 });
 

@@ -1,3 +1,4 @@
+import { formatMoney } from "@/lib/format/numbers";
 import type { BudgetCurrency } from "@/types/budget";
 
 export function resolveBudgetCurrency(
@@ -10,13 +11,7 @@ export function formatBudgetMoney(
   value: number,
   currency: BudgetCurrency | string = "USD",
 ): string {
-  const abs = Math.abs(value);
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: resolveBudgetCurrency(currency),
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(abs);
+  return formatMoney(Math.abs(value), resolveBudgetCurrency(currency));
 }
 
 export function formatBudgetMoneySigned(

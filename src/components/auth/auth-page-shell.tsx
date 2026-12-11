@@ -19,7 +19,7 @@ export function AuthPageShell({
 }) {
   return (
     <div className="marketing-home relative min-h-svh bg-background text-foreground lg:grid lg:grid-cols-[minmax(16rem,28rem)_minmax(0,1fr)]">
-      <div className="relative hidden min-h-svh items-center justify-center bg-card lg:flex">
+      <div className="auth-aside relative hidden min-h-svh items-center justify-center lg:flex">
         <AuthPanelMark />
       </div>
 

@@ -16,6 +16,7 @@ import { PortfolioTable } from "@/components/portfolio/portfolio-table";
 import { InvestRiskChip, LeverageUtilChip } from "@/components/invest/risk-chip";
 import { TargetMixPanel } from "@/components/invest/target-mix-panel";
 import { FreeResourceOpenGuard } from "@/components/plans/free-resource-open-guard";
+import { PortfolioAllocationChart } from "@/components/analytics/portfolio-allocation-chart";
 import { PageLoading } from "@/components/layout/page-loading";
 import { PillarBackLink } from "@/components/layout/pillar-back-link";
 import { InlineTitle } from "@/components/ui/inline-title";
@@ -321,6 +322,7 @@ export function PortfolioContent() {
               />
             </RetirePanel>
           ) : (
+            <>
             <BookHero
               checkup={checkup}
               dayChange={dayChange}
@@ -329,6 +331,13 @@ export function PortfolioContent() {
               rates={rates}
               isLoading={totals.hasLoadingPrices || isLoading}
             />
+            <PortfolioAllocationChart
+              holdings={enrichedHoldings}
+              currency={currency}
+              rates={rates}
+              compact
+            />
+            </>
           )}
 
           <LeveragePanel

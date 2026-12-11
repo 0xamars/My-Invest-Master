@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Landmark, PieChart, Sunrise, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   homeOverviewFigureRows,
@@ -37,6 +38,12 @@ export function HomeOverviewFigures({ card }: { card: HomeOverviewCardModel }) {
   );
 }
 
+const PILLAR_ICON: Record<HomeOverviewCardModel["id"], LucideIcon> = {
+  budget: Landmark,
+  invest: PieChart,
+  retire: Sunrise,
+};
+
 const quietLinkClass =
   "rounded-sm font-medium text-foreground underline decoration-foreground/40 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-[var(--brand-green)] focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
 
@@ -46,20 +53,26 @@ const actionButtonClass =
 export function HomeOverviewCard({ card }: { card: HomeOverviewCardModel }) {
   const state = card.pending ? "pending" : card.empty ? "empty" : "ready";
   const titleId = `home-${card.id}-title`;
+  const Icon = PILLAR_ICON[card.id];
 
   return (
     <section
-      className="budget-panel flex h-full flex-col px-5 py-5"
+      className="budget-panel flex h-full min-h-52 flex-col px-6 py-6"
       data-home-section={card.id}
       data-home-state={state}
       aria-labelledby={titleId}
     >
-      <h2
-        id={titleId}
-        className="text-sm font-semibold tracking-tight text-foreground"
-      >
-        {card.title}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2
+          id={titleId}
+          className="type-eyebrow text-muted-foreground"
+        >
+          {card.title}
+        </h2>
+        <span className="desk-empty-icon mb-0 size-9">
+          <Icon className="size-4" aria-hidden />
+        </span>
+      </div>
       <div className="mt-4 flex flex-1 flex-col gap-4">
         {card.pending ? (
           <p className="text-sm leading-relaxed text-muted-foreground" role="status">

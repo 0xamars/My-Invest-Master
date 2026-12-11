@@ -12,7 +12,8 @@ import { BudgetSyncError } from "@/components/budget/budget-sync-error";
 import { Button } from "@/components/ui/button";
 import { useBudgetPlans } from "@/contexts/budget-plans-context";
 import { useMoneyProfile } from "@/hooks/use-money-profile";
-import { formatBudgetMoney } from "@/lib/budget/format";
+import { formatBudgetMoney, formatBudgetMoneySigned } from "@/lib/budget/format";
+import { numberToneClass } from "@/lib/format/numbers";
 import { BUDGET_EMPTY } from "@/lib/journey/empty-states";
 import {
   budgetCurrencyFromProfile,
@@ -154,17 +155,41 @@ export function BudgetPlansListContent() {
                     <p className="budget-metric-label">Ready to Assign</p>
                     <p
                       className={cn(
-                        "mt-1 text-[1.65rem] font-semibold tracking-tight tabular-nums",
-                        summary.availableToBudget < 0
-                          ? "text-[var(--fg-danger-text)]"
-                          : summary.availableToBudget > 0
-                            ? "text-[var(--brand-green-text)]"
-                            : "text-foreground",
+                        "money-hero money-hero--card mt-1",
+                        numberToneClass(summary.availableToBudget),
                       )}
                     >
-                      {formatBudgetMoney(summary.availableToBudget, summary.currency)}
+                      {formatBudgetMoneySigned(summary.availableToBudget, summary.currency)}
                     </p>
                   </button>
+                  <div
+                    className="budget-goal-bar mt-4 max-w-full"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(
+                      (summary.totalAssigned > 0
+                        ? Math.min(1, summary.totalSpent / summary.totalAssigned)
+                        : 0) * 100,
+                    )}
+                    aria-label={`${summary.name} spent of assigned`}
+                  >
+                    <span
+                      className={cn(
+                        "budget-goal-bar-fill",
+                        summary.totalSpent > summary.totalAssigned
+                          ? "budget-goal-bar-fill--low"
+                          : "budget-goal-bar-fill--ok",
+                      )}
+                      style={{
+                        width: `${Math.round(
+                          (summary.totalAssigned > 0
+                            ? Math.min(1, summary.totalSpent / summary.totalAssigned)
+                            : 0) * 100,
+                        )}%`,
+                      }}
+                    />
+                  </div>
                   <div className="mt-4 flex gap-5 text-xs text-muted-foreground">
                     <span>
                       Assigned{" "}

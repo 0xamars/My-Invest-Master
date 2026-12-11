@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Landmark, PieChart, Sunrise, type LucideIcon } from "lucide-react";
 import { HomeChecklist } from "@/components/home/home-checklist";
 import { SignedInHomeOverview } from "@/components/home/signed-in-home-overview";
 import { EmptyArt } from "@/components/journey/empty-art";
@@ -28,6 +29,12 @@ import {
 import { bookPresenceFromPortfolio } from "@/lib/retirement/freedom-path";
 import { cn } from "@/lib/utils";
 
+const PILLAR_ICON: Record<"budget" | "invest" | "retire", LucideIcon> = {
+  budget: Landmark,
+  invest: PieChart,
+  retire: Sunrise,
+};
+
 function HomeSpark({ value }: { value: number | null }) {
   if (value == null) return null;
   return (
@@ -36,7 +43,7 @@ function HomeSpark({ value }: { value: number | null }) {
       aria-hidden
     >
       <div
-        className="h-full bg-[var(--brand-green)]"
+        className="h-full bg-[var(--brand-orange)]"
         style={{ width: `${Math.round(value * 100)}%` }}
       />
     </div>
@@ -135,14 +142,28 @@ export function SignedInHomeContent() {
     );
   }
 
+  const homeHeader = (
+    <header className="page-header">
+      <div>
+        <h1 className="page-title">Home</h1>
+        <p className="page-description">
+          Ready to Assign, what you own, and the path on Retire.
+        </p>
+      </div>
+    </header>
+  );
+
   if (overview === true) {
     return (
-      <SignedInHomeOverview
+      <div className="desk-stack">
+        {homeHeader}
+        <SignedInHomeOverview
         selectedBudgetPlan={selectedBudgetPlan}
         primaryPortfolio={primaryPortfolio}
         checklist={checklist}
         latestRetire={latestRetire}
       />
+      </div>
     );
   }
 
@@ -150,6 +171,7 @@ export function SignedInHomeContent() {
 
   return (
     <div className="desk-stack">
+      {homeHeader}
       {checklist ? (
         <HomeChecklist items={checklist} />
       ) : homeEmpty ? (
@@ -160,14 +182,21 @@ export function SignedInHomeContent() {
         </div>
       ) : null}
       <div className="grid content-start gap-6 sm:grid-cols-3">
-        {cards.map((card) => (
+        {cards.map((card) => {
+          const Icon = PILLAR_ICON[card.pillar];
+          return (
           <Link
             key={card.pillar}
             href={card.href}
             data-home-card={card.pillar}
-            className="budget-panel block px-6 py-6 transition-colors hover:border-[var(--brand-green)]/35"
+            className="budget-panel block min-h-48 px-6 py-6 transition-colors duration-200 hover:border-primary/35"
           >
-            <p className="budget-metric-label">{card.title}</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="budget-metric-label">{card.title}</p>
+              <span className="desk-empty-icon mb-0 size-9">
+                <Icon className="size-4" aria-hidden />
+              </span>
+            </div>
             <MotionValue
               value={card.metric}
               className={cn(
@@ -180,7 +209,8 @@ export function SignedInHomeContent() {
             <p className="mt-1.5 text-sm text-muted-foreground">{card.caption}</p>
             <HomeSpark value={card.spark} />
           </Link>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
