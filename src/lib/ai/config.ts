@@ -19,7 +19,7 @@ export const AI_FEATURES: Record<AiFeatureId, AiFeatureConfig> = {
   "analysis.narrative_bundle": {
     model: "x-ai/grok-4.6",
     temperature: 0.35,
-    maxTokens: 3200,
+    maxTokens: 1500,
   },
   "analysis.future_outlook": {
     model: "x-ai/grok-4.6",

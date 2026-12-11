@@ -1,5 +1,6 @@
 import { isAiConfigured, resolveAiFeature } from "@/lib/ai/config";
 import { logAiEvent, logAiFallback } from "@/lib/ai/log";
+import { narrativeOpenRouterOptions } from "@/lib/ai/narrative-request";
 import { openRouterChatComplete } from "@/lib/ai/providers/openrouter";
 import type { AiCompleteInput, AiCompletion } from "@/lib/ai/types";
 import { AiNotConfiguredError, AiRequestError } from "@/lib/ai/types";
@@ -42,11 +43,16 @@ export async function complete(
         })
       : null;
 
+  const narrative =
+    input.feature === "analysis.narrative_bundle" ||
+    input.feature === "analysis.future_outlook";
+  const narrativeOptions = narrative ? narrativeOpenRouterOptions(config.model) : {};
   const work = openRouterChatComplete({
     config,
     system: input.system,
     messages: input.messages,
     signal: timeoutMs > 0 ? ac.signal : undefined,
+    ...narrativeOptions,
   });
   if (timeoutPromise) {
     void work.catch(() => {
@@ -72,6 +78,7 @@ export async function complete(
       feature: input.feature,
       model: config.model,
       provider: "openrouter",
+      usage: result.usage,
     };
   } catch (error) {
     const timedOut = isTimeoutError(error) || ac.signal.aborted;
