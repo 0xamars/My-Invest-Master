@@ -45,7 +45,9 @@ function emptyCompany(
  * AI copy reuses the Analysis narrative restored in 901d80b / cd9f068 (#49):
  * prompt `NARRATIVE_BUNDLE_SYSTEM`, model `AI_FEATURES["analysis.narrative_bundle"]`
  * (`x-ai/grok-4.6`, unless `NARRATIVE_MODEL`, `AI_MODEL_NARRATIVE`, or
- * `AI_MODEL_OVERRIDE` is set). `getNarrativeBundle` caches per ticker per UTC day.
+ * `AI_MODEL_OVERRIDE` is set). The call asks for a JSON object, uses
+ * reasoning effort low for grok-4.6, and allows 1500 tokens.
+ * `getNarrativeBundle` caches per ticker per UTC day.
  * OpenRouter is not called unless `DISCOVER_AI_ENABLED` is on.
  * New generations also stop once this UTC month's spend reaches
  * `DISCOVER_AI_MONTHLY_BUDGET_USD` (default 10). Cached text still serves,

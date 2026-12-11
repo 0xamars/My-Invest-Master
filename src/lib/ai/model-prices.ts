@@ -17,14 +17,6 @@ export const MODEL_TOKEN_PRICES_USD: Record<
   "x-ai/grok-4.6": { prompt: 0.000002, completion: 0.000006 },
 };
 
-export const DISCOVER_EVAL_MODELS = [
-  "anthropic/claude-haiku-5.5",
-  "openai/gpt-6-luna",
-  "google/gemini-3.8-flash",
-  "anthropic/claude-sonnet-5",
-  "x-ai/grok-4.6",
-] as const;
-
 export function tokenPriceForModel(model: string): {
   prompt: number;
   completion: number;
