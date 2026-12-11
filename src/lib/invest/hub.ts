@@ -36,7 +36,7 @@ export function investHubTiles(portfolioId?: string | null): InvestHubTile[] {
     {
       title: "Discover",
       href: INVEST_DISCOVER_PATH,
-      description: "A rating summary for one public company.",
+      description: "Themes, then a rating for one public company.",
     },
   ];
 }

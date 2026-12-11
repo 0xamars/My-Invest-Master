@@ -63,6 +63,13 @@ export function investDiscoverPath(symbol?: string): string {
   return `${INVEST_DISCOVER_PATH}/${encodeURIComponent(symbol.toUpperCase())}`;
 }
 
+/** Shareable Discover landing for one theme. The rating for a ticker stays on `investDiscoverPath`. */
+export function discoverThemePath(themeId?: string | null): string {
+  const id = themeId?.trim();
+  if (!id) return INVEST_DISCOVER_PATH;
+  return `${INVEST_DISCOVER_PATH}?theme=${encodeURIComponent(id)}`;
+}
+
 export function retirePlansPath(id?: string): string {
   return id ? `${RETIRE_PATH}/plans/${id}` : `${RETIRE_PATH}/plans`;
 }

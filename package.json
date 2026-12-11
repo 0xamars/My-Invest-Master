@@ -12,7 +12,7 @@
     "test:retire": "npx --yes tsx --tsconfig tsconfig.json scripts/test-retire-unit.mts && npx --yes tsx --tsconfig tsconfig.json scripts/test-retire-accounts-unit.mts && npx --yes tsx --tsconfig tsconfig.json scripts/test-retire-withdrawal-order-unit.mts",
     "test:invest": "npx --yes tsx --tsconfig tsconfig.json scripts/test-invest-unit.mts",
     "test:market": "npx --yes tsx --tsconfig tsconfig.json scripts/test-fmp-market-unit.mts && npx --yes tsx --tsconfig tsconfig.json scripts/test-fmp-display-gate-unit.mts",
-    "test:discover": "npx --yes tsx --tsconfig tsconfig.json scripts/test-invest-discover-unit.mts",
+    "test:discover": "npx --yes tsx --tsconfig tsconfig.json scripts/test-invest-discover-unit.mts && npx --yes tsx --tsconfig tsconfig.json scripts/test-discover-themes-unit.mts",
     "test:journey": "npx --yes tsx --tsconfig tsconfig.json scripts/test-journey-unit.mts",
     "test:home": "npx --yes tsx --tsconfig tsconfig.json scripts/test-home-overview-unit.mts",
     "test:watchlist": "npx --yes tsx --tsconfig tsconfig.json scripts/test-watchlist-compare-unit.mts",
