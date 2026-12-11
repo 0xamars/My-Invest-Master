@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Quarter">
+  <title>Quarter</title>
+  <circle cx="16" cy="16" r="14" fill="#C42B18"/>
+  <path d="M16 2a14 14 0 0 1 14 14H16V2z" fill="#FFC04A"/>
+</svg>

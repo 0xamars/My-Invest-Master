@@ -1,3 +1,4 @@
+import { HeatMark, HeatWordmark } from "@/components/brand/heat-mark";
 import { MarketingHomeLink } from "@/components/layout/marketing-home-link";
 import { BRAND } from "@/lib/brand/assets";
 import { cn } from "@/lib/utils";
@@ -88,13 +89,22 @@ export function BrandLogo({
 
   switch (variant) {
     case "icon":
-      content = <SalsaMark className={className} priority={priority} />;
+      content = (
+        <span className="inline-flex items-center">
+          <SalsaMark className={className} priority={priority} />
+          <HeatMark />
+        </span>
+      );
       break;
 
     case "hero":
       content = (
         <div className={cn("flex flex-col items-start gap-2", className)}>
-          <BrandWordmark className="h-16 max-w-none sm:h-20 md:h-20" priority={priority} />
+          <span className="inline-flex items-center gap-3">
+            <HeatMark className="size-14 sm:size-16" />
+            <BrandWordmark className="h-16 max-w-none sm:h-20 md:h-20" priority={priority} />
+            <HeatWordmark className="h-16 sm:h-20 md:h-20" />
+          </span>
           <BrandTagline className="text-sm" />
         </div>
       );
@@ -102,8 +112,10 @@ export function BrandLogo({
 
     default:
       content = (
-        <div className={cn("flex min-w-0 items-center", className)}>
+        <div className={cn("flex min-w-0 items-center gap-2.5", className)}>
+          <HeatMark />
           <BrandWordmark priority={priority} />
+          <HeatWordmark />
         </div>
       );
       break;
