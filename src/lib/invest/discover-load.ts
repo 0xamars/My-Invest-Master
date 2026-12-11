@@ -5,6 +5,7 @@ import type { InvestSalsaRating } from "@/lib/analysis/rating/types";
 import { FMP_DISPLAY_UNAVAILABLE } from "@/lib/market-data/display-gate";
 import { isFmpDisplayAllowed } from "@/lib/market-data/display-gate-server";
 import { getAnalysisPackage } from "@/lib/market-data/warehouse";
+import type { PackageDatasetStatus } from "@/lib/market-data/warehouse/types";
 import {
   discoverSections,
   isDiscoverAiEnabled,
@@ -46,6 +47,9 @@ function emptyCompany(
  * (`x-ai/grok-4.6`, unless `NARRATIVE_MODEL`, `AI_MODEL_NARRATIVE`, or
  * `AI_MODEL_OVERRIDE` is set). `getNarrativeBundle` caches per ticker per UTC day.
  * OpenRouter is not called unless `DISCOVER_AI_ENABLED` is on.
+ * New generations also stop once this UTC month's spend reaches
+ * `DISCOVER_AI_MONTHLY_BUDGET_USD` (default 10). Cached text still serves,
+ * and the three sections stay on the coming-soon placeholder.
  */
 async function loadDiscoverSections(
   symbol: string,
@@ -77,26 +81,30 @@ async function loadDiscoverSections(
   });
 }
 
-/**
- * Rating from the cached FMP warehouse. Missing inputs stay missing.
- * Hourly bars are left empty so this page does not open a second series.
- */
-export async function loadDiscoverCompany(
-  symbol: string,
-): Promise<DiscoverCompany> {
-  const upper = symbol.toUpperCase();
-  if (!(await isFmpDisplayAllowed())) {
-    return emptyCompany(upper, FMP_DISPLAY_UNAVAILABLE);
-  }
+export type DiscoverFacts = {
+  symbol: string;
+  name: string | null;
+  description: string | null;
+  price: number | null;
+  rating: InvestSalsaRating;
+  recentEvents: Parameters<typeof buildNarrativeContext>[0]["recentEvents"];
+  forecast: Parameters<typeof buildNarrativeContext>[0]["forecast"];
+  sources: PackageDatasetStatus["source"][];
+};
 
+/**
+ * Cached FMP package, then the same fields from FMP when the warehouse
+ * row is missing. Hourly bars stay empty so this does not open a second series.
+ */
+export async function loadDiscoverFacts(
+  symbol: string,
+): Promise<DiscoverFacts | null> {
+  const upper = symbol.toUpperCase();
   let pkg;
   try {
     pkg = await getAnalysisPackage(upper, { includeHourly: false });
   } catch {
-    return emptyCompany(
-      upper,
-      "The company figures could not be loaded. No rating is shown.",
-    );
+    return null;
   }
 
   const quote = pkg.quote;
@@ -134,18 +142,49 @@ export async function loadDiscoverCompany(
       : null,
   });
 
-  const view = discoverRatingView(rating);
-  const sections = await loadDiscoverSections(upper, rating, {
+  return {
+    symbol: upper,
     name,
     description,
     price,
+    rating,
     recentEvents: pkg.recentEvents,
     forecast: pkg.forecast,
+    sources: pkg.datasetStatus.map((row) => row.source),
+  };
+}
+
+/**
+ * Rating from the cached FMP warehouse. Missing inputs stay missing.
+ */
+export async function loadDiscoverCompany(
+  symbol: string,
+): Promise<DiscoverCompany> {
+  const upper = symbol.toUpperCase();
+  if (!(await isFmpDisplayAllowed())) {
+    return emptyCompany(upper, FMP_DISPLAY_UNAVAILABLE);
+  }
+
+  const facts = await loadDiscoverFacts(upper);
+  if (!facts) {
+    return emptyCompany(
+      upper,
+      "The company figures could not be loaded. No rating is shown.",
+    );
+  }
+
+  const view = discoverRatingView(facts.rating);
+  const sections = await loadDiscoverSections(upper, facts.rating, {
+    name: facts.name,
+    description: facts.description,
+    price: facts.price,
+    recentEvents: facts.recentEvents,
+    forecast: facts.forecast,
   });
 
   return {
     symbol: upper,
-    name,
+    name: facts.name,
     rating: view,
     sections,
     unavailable: view.available ? null : RATING_UNAVAILABLE,

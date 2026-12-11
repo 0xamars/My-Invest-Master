@@ -25,11 +25,25 @@ export type AiCompleteInput = {
   timeoutMs?: number;
 };
 
+export type AiUsage = {
+  promptTokens: number | null;
+  completionTokens: number | null;
+  /** OpenRouter `usage.cost` in USD, when the response included it. */
+  costUsd: number | null;
+};
+
+export const EMPTY_AI_USAGE: AiUsage = {
+  promptTokens: null,
+  completionTokens: null,
+  costUsd: null,
+};
+
 export type AiCompletion = {
   text: string;
   feature: AiFeatureId;
   model: string;
   provider: "openrouter";
+  usage: AiUsage;
 };
 
 export class AiNotConfiguredError extends Error {

@@ -72,6 +72,7 @@ export async function complete(
       feature: input.feature,
       model: config.model,
       provider: "openrouter",
+      usage: result.usage,
     };
   } catch (error) {
     const timedOut = isTimeoutError(error) || ac.signal.aborted;

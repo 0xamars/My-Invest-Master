@@ -34,6 +34,10 @@ import {
 } from "@/lib/analysis/narrative/parse";
 import { fillMissingOutlookThemes } from "@/lib/analysis/narrative/outlook-fallback";
 import { stripForeignOutlookItems } from "@/lib/analysis/narrative/outlook-lock";
+import {
+  narrativeGenerationBudget,
+  recordNarrativeGenerationSpend,
+} from "@/lib/invest/discover-budget";
 import type {
   AnalysisNarrativeBundle,
   NarrativeContext,
@@ -152,6 +156,11 @@ async function callBundle(
       },
     ],
   });
+  await recordNarrativeGenerationSpend({
+    model: result.model,
+    symbol: ctx.symbol,
+    usage: result.usage,
+  });
   return parseNarrativeBundle(result.text);
 }
 
@@ -175,28 +184,31 @@ async function generateFresh(
     // Same-model copy rewrite only. Never switch models. Skip if the budget
     // cannot finish another flagship call; keep the first draft on retry timeout.
     if (parsed && needsRewrite(parsed, ctx) && remaining() >= 45_000) {
-      try {
-        const retry = await callBundle(
-          ctx,
-          NARRATIVE_BUNDLE_RETRY_SYSTEM,
-          remaining(),
-        );
-        const ident = {
-          name: ctx.name,
-          industry: ctx.industry,
-          symbol: ctx.symbol,
-        };
-        if (retry && !needsRewrite(retry, ctx)) parsed = retry;
-        else if (
-          retry &&
-          isGenericTemplate(parsed, ident) &&
-          !isGenericTemplate(retry, ident) &&
-          !hasTradeAdvice(retry)
-        ) {
-          parsed = retry;
+      const retryBudget = await narrativeGenerationBudget();
+      if (retryBudget.allow) {
+        try {
+          const retry = await callBundle(
+            ctx,
+            NARRATIVE_BUNDLE_RETRY_SYSTEM,
+            remaining(),
+          );
+          const ident = {
+            name: ctx.name,
+            industry: ctx.industry,
+            symbol: ctx.symbol,
+          };
+          if (retry && !needsRewrite(retry, ctx)) parsed = retry;
+          else if (
+            retry &&
+            isGenericTemplate(parsed, ident) &&
+            !isGenericTemplate(retry, ident) &&
+            !hasTradeAdvice(retry)
+          ) {
+            parsed = retry;
+          }
+        } catch (error) {
+          if (!isTimeoutError(error)) throw error;
         }
-      } catch (error) {
-        if (!isTimeoutError(error)) throw error;
       }
     }
     if (!parsed) {
@@ -346,6 +358,28 @@ export async function getNarrativeBundle(
         configured: false,
         model: null,
         error: "not_configured",
+      };
+    }
+
+    const gate = await narrativeGenerationBudget();
+    if (!gate.allow) {
+      logAiEvent({
+        feature: "analysis.narrative_bundle",
+        provider: "openrouter",
+        model,
+        source: resolved.source,
+        status: "fallback",
+        reason: gate.reason === "over_budget" ? "monthly_budget" : "budget_unreadable",
+      });
+      return {
+        bundle: fallbackNarrativeBundle(
+          "Narrative paused until next month. Scores above are unchanged.",
+          ctx,
+        ),
+        source: "fallback",
+        configured: true,
+        model,
+        error: null,
       };
     }
 

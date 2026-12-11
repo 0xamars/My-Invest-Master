@@ -1,13 +1,37 @@
 import { getOpenRouterApiKey, getOpenRouterBaseUrl } from "@/lib/ai/config";
-import type { AiFeatureConfig, AiMessage } from "@/lib/ai/types";
-import { AiNotConfiguredError, AiRequestError } from "@/lib/ai/types";
+import type { AiFeatureConfig, AiMessage, AiUsage } from "@/lib/ai/types";
+import { AiNotConfiguredError, AiRequestError, EMPTY_AI_USAGE } from "@/lib/ai/types";
 
 type OpenRouterChatResponse = {
   choices?: Array<{
     message?: { content?: string | null };
   }>;
   error?: { message?: string };
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    cost?: number;
+  };
 };
+
+function finiteNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+function parseUsage(payload: OpenRouterChatResponse | null): AiUsage {
+  const usage = payload?.usage;
+  if (!usage) return { ...EMPTY_AI_USAGE };
+  return {
+    promptTokens: finiteNumber(usage.prompt_tokens),
+    completionTokens: finiteNumber(usage.completion_tokens),
+    costUsd: finiteNumber(usage.cost),
+  };
+}
 
 function refererHeader(): string | undefined {
   const fromEnv =
@@ -22,7 +46,7 @@ export async function openRouterChatComplete(input: {
   system?: string;
   messages: AiMessage[];
   signal?: AbortSignal;
-}): Promise<{ text: string; model: string }> {
+}): Promise<{ text: string; model: string; usage: AiUsage }> {
   const apiKey = getOpenRouterApiKey();
   if (!apiKey) {
     throw new AiNotConfiguredError("AI not configured");
@@ -57,6 +81,7 @@ export async function openRouterChatComplete(input: {
         model: input.config.model,
         temperature: input.config.temperature,
         max_tokens: input.config.maxTokens,
+        usage: { include: true },
         messages,
       }),
       signal: input.signal,
@@ -89,5 +114,5 @@ export async function openRouterChatComplete(input: {
     throw new AiRequestError("AI returned an empty response.", 502);
   }
 
-  return { text, model: input.config.model };
+  return { text, model: input.config.model, usage: parseUsage(payload) };
 }
