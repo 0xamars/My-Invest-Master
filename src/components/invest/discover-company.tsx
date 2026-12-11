@@ -1,3 +1,4 @@
+import { StockPriceCard } from "@/components/invest/stock-price-card";
 import { DiscoverSearchPanel } from "@/components/invest/discover-search";
 import { DiscoverStocksSection } from "@/components/invest/discover-stocks";
 import { InvestToolsNav } from "@/components/layout/invest-tools-nav";
@@ -89,6 +90,8 @@ export function DiscoverCompanyView({
           Educational, not advice.
         </p>
       </section>
+
+      <StockPriceCard symbol={symbol} />
 
       {SECTION_ORDER.map((section) => {
         const text = sections[section.id];

@@ -489,6 +489,32 @@ export function BudgetCategoryList({
                     <div className="flex min-w-0 items-start justify-between gap-2">
                       <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{row.category.name}</p>
+                      {row.assigned > 0 ? (
+                        <div
+                          className="budget-goal-bar mt-1.5 max-w-36"
+                          role="progressbar"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round(
+                            Math.min(1, Math.max(0, -row.activity) / row.assigned) * 100,
+                          )}
+                          aria-label={`${row.category.name} spent of assigned`}
+                        >
+                          <span
+                            className={cn(
+                              "budget-goal-bar-fill",
+                              row.available < 0
+                                ? "budget-goal-bar-fill--low"
+                                : "budget-goal-bar-fill--ok",
+                            )}
+                            style={{
+                              width: `${Math.round(
+                                Math.min(1, Math.max(0, -row.activity) / row.assigned) * 100,
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      ) : null}
                       {row.goal && row.goalProgress ? (
                         <div className="mt-1.5 max-w-xs">
                           <BudgetGoalBar

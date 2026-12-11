@@ -6,7 +6,7 @@ export function PageLoading({
   cards = DEFAULT_CARDS,
 }: {
   label: string;
-  layout?: "stack" | "cards";
+  layout?: "stack" | "cards" | "dashboard";
   cards?: string[];
 }) {
   const title = label.replace(/…$/, "");
@@ -19,7 +19,18 @@ export function PageLoading({
           Still loading. No figures yet.
         </p>
       </div>
-      {layout === "cards" ? (
+      {layout === "dashboard" ? (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="budget-panel space-y-3 px-5 py-5">
+            <div className="desk-skeleton w-1/3" />
+            <div className="desk-skeleton w-2/5" style={{ height: "2rem" }} />
+          </div>
+          <div className="budget-panel space-y-3 px-5 py-5 lg:col-span-2">
+            <div className="desk-skeleton w-1/4" />
+            <div className="desk-skeleton w-full" style={{ height: "10rem" }} />
+          </div>
+        </div>
+      ) : layout === "cards" ? (
         <div className="grid gap-3 sm:grid-cols-3">
           {cards.map((name) => (
             <div key={name} className="budget-panel px-4 py-3.5">
