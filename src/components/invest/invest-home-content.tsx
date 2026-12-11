@@ -17,8 +17,10 @@ import {
 } from "@/components/retirement/retire-ui";
 import { TickerLookup } from "@/components/ticker/ticker-lookup";
 import { Button } from "@/components/ui/button";
+import { InvestHub } from "@/components/invest/invest-hub";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
 import { useBookTickerQuotes } from "@/hooks/use-book-ticker-quotes";
+import { useFeatureFlag } from "@/hooks/use-feature-flag";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useMoneyProfile } from "@/hooks/use-money-profile";
 import { explainAddHoldingFields } from "@/lib/journey/density";
@@ -37,6 +39,12 @@ import type { DisplayCurrency } from "@/types/currency";
 import type { AddTransactionInput } from "@/types/portfolio";
 
 export function InvestHomeContent() {
+  const overview = useFeatureFlag("home_overview_v2");
+  if (overview === true) return <InvestHub />;
+  return <InvestCheckupContent />;
+}
+
+export function InvestCheckupContent() {
   const {
     primaryPortfolio,
     activePortfolio,

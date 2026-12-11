@@ -6,6 +6,20 @@ import { normalizeBudgetPlan } from "../src/lib/budget/migrate-plan.ts";
 import { budgetPurposeTotals } from "../src/lib/budget/group-purpose.ts";
 import { homeRetireOverview } from "../src/lib/journey/signed-in-home.ts";
 import {
+  HOME_OVERVIEW_BUTTON,
+  HOME_OVERVIEW_DISCLAIMER,
+  INVEST_EMPTY_HUB,
+  homeBudgetOverviewCard,
+  homeInvestOverviewCard,
+  homeOverviewFigureRows,
+  homeRetireOverviewCard,
+} from "../src/lib/journey/home-overview-cards.ts";
+import { investHubTiles } from "../src/lib/invest/hub.ts";
+import { INVEST_PATH, investPortfolioPath } from "../src/lib/chrome/nav.ts";
+import { formatBudgetMoney } from "../src/lib/budget/format.ts";
+import type { HomeInvestFigures } from "../src/lib/journey/signed-in-home.ts";
+import type { HomeOverviewCardModel } from "../src/lib/journey/home-overview-cards.ts";
+import {
   belowHighColumnLabel,
   belowHighPercent,
   highestCloseFromBars,
@@ -277,5 +291,189 @@ assert(
   homeRetireOverview(null, 2026).prompt === "Add a Retire plan to see this",
   "no Retire plan asks for a plan",
 );
+
+function cardText(card: HomeOverviewCardModel): string {
+  return JSON.stringify(card);
+}
+
+function assertOverviewCopy(card: HomeOverviewCardModel) {
+  const text = cardText(card);
+  assert(!/freedom/i.test(text), `${card.id} copy says Retire`);
+  assert(!/leftover/i.test(text), `${card.id} copy says Ready to Assign`);
+  assert(!/ynab/i.test(text), `${card.id} does not name a budget app`);
+  assert(!/simply wall/i.test(text), `${card.id} does not name a data vendor`);
+  assert(card.secondary.length <= 2, `${card.id} has at most two secondary figures`);
+  assert(card.button.label.startsWith("Open "), `${card.id} has an Open button`);
+  if (card.empty) {
+    assert(card.primary === null, `${card.id} empty state has no primary figure`);
+    assert(card.secondary.length === 0, `${card.id} empty state has no secondary figures`);
+    assert(!/\d/.test(card.empty.message), `${card.id} empty copy has no number`);
+    assert(
+      card.empty.action.label !== card.button.label,
+      `${card.id} next step is separate from the Open button`,
+    );
+  }
+  if (card.pending) {
+    assert(card.primary === null && card.empty === null, `${card.id} pending has no figures`);
+  }
+}
+
+const cardKeys = (card: HomeOverviewCardModel) => Object.keys(card).sort().join(",");
+
+const untaggedCard = homeBudgetOverviewCard(untaggedTotals);
+assertOverviewCopy(untaggedCard);
+assert(untaggedCard.empty != null, "untagged budget is an empty state");
+assert(
+  untaggedCard.empty!.message.includes("Bills") &&
+    untaggedCard.empty!.message.includes("Savings") &&
+    untaggedCard.empty!.message.includes("Ready to Assign"),
+  "untagged budget says what the card will show",
+);
+assert(untaggedCard.empty!.action.label === "Tag budget groups", "untagged budget asks to tag groups");
+assert(
+  untaggedCard.empty!.action.href.includes("#budget-groups"),
+  "tag groups lands on the envelope list",
+);
+assert(untaggedCard.button.label === HOME_OVERVIEW_BUTTON.budget, "budget button says Open Budget");
+assert(
+  !cardText(untaggedCard).includes(
+    formatBudgetMoney(untaggedTotals.readyToAssign ?? 0, untaggedTotals.currency),
+  ) && !cardText(untaggedCard).includes("0.00"),
+  "untagged budget does not show Ready to Assign as money",
+);
+
+const missingCard = homeBudgetOverviewCard(budgetPurposeTotals(null, "2026-01"));
+assertOverviewCopy(missingCard);
+assert(missingCard.empty?.action.label === "Create a budget", "a missing budget asks to create one");
+assert(!cardText(missingCard).includes("0.00"), "a missing budget does not show zero");
+
+const readyCard = homeBudgetOverviewCard(taggedTotals);
+assertOverviewCopy(readyCard);
+assert(readyCard.primary?.label === "Ready to Assign", "Ready to Assign is the primary figure");
+assert(
+  readyCard.primary?.value === formatBudgetMoney(taggedTotals.readyToAssign ?? 0, taggedTotals.currency),
+  "Ready to Assign uses the plan total",
+);
+assert(
+  readyCard.secondary.map((item) => item.label).join(",") === "Bills,Savings",
+  "Bills and Savings are the two secondary figures",
+);
+assert(readyCard.note != null, "a plan with an untagged group keeps a tag note");
+assert(readyCard.button.href === taggedTotals.href, "Open Budget opens the budget plan");
+const readyRows = homeOverviewFigureRows(readyCard);
+assert(readyRows[0]?.role === "primary", "figure rows start with the primary");
+assert(
+  readyRows.slice(1).every((row) => row.role === "secondary"),
+  "later figure rows are secondary, in one list",
+);
+
+const zeroReady = homeBudgetOverviewCard({
+  ...taggedTotals,
+  readyToAssign: 0,
+  bills: 0,
+  savings: 0,
+  untaggedGroupCount: 0,
+});
+assert(
+  zeroReady.primary?.value === formatBudgetMoney(0, taggedTotals.currency),
+  "a real zero after tagging is shown",
+);
+
+const investEmptyFigures: HomeInvestFigures = {
+  status: "empty",
+  worth: null,
+  worthCaption: "Worth today",
+  change: null,
+  biggest: null,
+  biggestCaption: "Biggest holding",
+};
+const investEmpty = homeInvestOverviewCard(
+  investEmptyFigures,
+  () => {
+    throw new Error("empty invest must not format a number");
+  },
+  "/invest/portfolio/example",
+);
+assertOverviewCopy(investEmpty);
+assert(investEmpty.button.label === HOME_OVERVIEW_BUTTON.invest, "invest button says Open Invest");
+assert(investEmpty.button.href === INVEST_PATH, "Open Invest goes to the Invest hub");
+assert(investEmpty.empty?.action.label === "Add a holding", "empty invest asks for a holding");
+assert(!cardText(investEmpty).includes("0.00"), "empty invest does not show zero");
+
+const investLoading = homeInvestOverviewCard(
+  { ...investEmptyFigures, status: "loading" },
+  () => {
+    throw new Error("loading invest must not format a number");
+  },
+  "/invest/portfolio/example",
+);
+assertOverviewCopy(investLoading);
+assert(investLoading.pending === "Updating prices…", "prices still loading stay unlabeled");
+
+const investReady = homeInvestOverviewCard(
+  {
+    status: "market",
+    worth: 8000,
+    worthCaption: "Worth today",
+    change: { change: 40, changePercent: 0.5 },
+    biggest: "EXAMPLE",
+    biggestCaption: "Biggest holding",
+  },
+  (value) => `$${value.toFixed(2)}`,
+  "/invest/portfolio/example",
+);
+assertOverviewCopy(investReady);
+assert(investReady.primary?.label === "Worth today", "worth today is the primary figure");
+assert(investReady.primary?.value === "$8000.00", "worth uses the cached total");
+assert(investReady.secondary[0]?.label === "Today's change", "today's change is the first secondary");
+assert(investReady.secondary[0]?.value === "+$40.00 (+0.50%)", "today's change uses the cached move");
+assert(investReady.secondary[1]?.value === "EXAMPLE", "biggest holding is the second secondary");
+assert(homeOverviewFigureRows(investReady).length === 3, "invest figures are one stack of three");
+
+const retireEmpty = homeRetireOverviewCard(emptyRetire);
+assertOverviewCopy(retireEmpty);
+assert(retireEmpty.button.label === HOME_OVERVIEW_BUTTON.retire, "retire button says Open Retire");
+assert(retireEmpty.disclaimer === HOME_OVERVIEW_DISCLAIMER, "retire keeps the educational line");
+assert(retireEmpty.empty?.action.label === "Add age and spending", "retire names the missing inputs");
+assert(retireEmpty.primary === null && retireEmpty.secondary.length === 0, "missing retire inputs stay blank");
+
+const retireReady = homeRetireOverviewCard({
+  percent: "40%",
+  date: "2050",
+  prompt: null,
+});
+assertOverviewCopy(retireReady);
+assert(retireReady.primary?.label === "Of your target", "target share is the primary figure");
+assert(retireReady.secondary.length === 1, "projected date is the only secondary");
+assert(retireReady.secondary[0]?.label === "Projected date", "projected date stays a secondary figure");
+assert(retireReady.disclaimer === HOME_OVERVIEW_DISCLAIMER, "a filled retire card stays educational");
+assert(
+  homeOverviewFigureRows(retireReady).map((row) => row.role).join(",") === "primary,secondary",
+  "retire uses the same stacked figure order",
+);
+
+assert(
+  cardKeys(untaggedCard) === cardKeys(investEmpty) &&
+    cardKeys(investEmpty) === cardKeys(retireEmpty) &&
+    cardKeys(readyCard) === cardKeys(investReady) &&
+    cardKeys(investReady) === cardKeys(retireReady),
+  "every card has the same fields",
+);
+
+const tiles = investHubTiles();
+assert(tiles.some((tile) => tile.title === "Portfolio"), "the hub links to Portfolio");
+assert(tiles.some((tile) => tile.title === "Watchlist"), "the hub links to Watchlist");
+for (const tile of tiles) {
+  assert(!tile.description.includes("\n"), `${tile.title} description is one line`);
+  assert(tile.description.length > 0 && tile.description.length < 90, `${tile.title} description stays short`);
+  const text = `${tile.title} ${tile.description}`;
+  assert(!/freedom|leftover|ynab|simply wall/i.test(text), `${tile.title} copy stays plain`);
+}
+assert(
+  investHubTiles("example-book").find((tile) => tile.title === "Portfolio")?.href ===
+    investPortfolioPath("example-book"),
+  "a portfolio tile opens that book",
+);
+assert(!/\d/.test(INVEST_EMPTY_HUB), "the hub empty line has no number");
 
 console.log("home overview unit tests passed");
