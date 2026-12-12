@@ -62,6 +62,16 @@ function formatPercentValue(value: number): string {
   return `${sign}${pct.toFixed(1)}%`;
 }
 
+/**
+ * Day change from FMP is already a percent (0.25 means +0.25%).
+ * Do not treat a small move as a fraction.
+ */
+export function formatQuoteChangePercent(value: number | null): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(2)}%`;
+}
+
 function formatRatio(value: number): string {
   const digits = Math.abs(value) >= 100 ? 1 : 2;
   return `${value.toFixed(digits)}×`;

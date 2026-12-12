@@ -8,6 +8,7 @@ import {
   TICKER_UNKNOWN,
 } from "@/lib/ticker/format";
 import { PAST_LOOK_LINE } from "@/lib/ticker/score";
+import { FUND_FIGURES_NOTE } from "@/lib/ticker/vehicle";
 import type { TickerSnapshot } from "@/lib/ticker/types";
 
 function Fact({
@@ -15,8 +16,9 @@ function Fact({
   value,
 }: {
   label: string;
-  value: string;
+  value: string | null;
 }) {
+  if (!value || value === TICKER_UNKNOWN) return null;
   return (
     <div>
       <p className="budget-metric-label">{label}</p>
@@ -25,7 +27,24 @@ function Fact({
   );
 }
 
-export function TickerPastSection({ snapshot }: { snapshot: TickerSnapshot }) {
+export function TickerPastSection({
+  snapshot,
+  fund = false,
+}: {
+  snapshot: TickerSnapshot;
+  fund?: boolean;
+}) {
+  if (fund) {
+    return (
+      <RetirePanel className="px-5 py-4" data-ticker-tab="past">
+        <h2 className="text-sm font-semibold">Past</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {FUND_FIGURES_NOTE}
+        </p>
+      </RetirePanel>
+    );
+  }
+
   const past = snapshot.past;
   const tooFewYears = past.years.length < 2;
 

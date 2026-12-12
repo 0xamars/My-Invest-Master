@@ -1,3 +1,4 @@
+import { normalizeQuoteChangePercent } from "@/lib/market-data/fmp/change-percent";
 import { TICKER_PAST_YEARS } from "@/lib/ticker/constants";
 import {
   asBool,
@@ -119,12 +120,16 @@ export function assembleTickerSnapshot(
     quote: {
       price,
       change: pick(quote, "change"),
-      changePercent: pick(
-        quote,
-        "changesPercentage",
-        "changePercentage",
-        "changePercent",
-      ),
+      changePercent: normalizeQuoteChangePercent({
+        price,
+        change: pick(quote, "change"),
+        rawPercent: pick(
+          quote,
+          "changesPercentage",
+          "changePercentage",
+          "changePercent",
+        ),
+      }),
       marketCap,
       volume: pick(quote, "volume"),
       averageVolume: pick(quote, "avgVolume", "avVolume", "averageVolume"),

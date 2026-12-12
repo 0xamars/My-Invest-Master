@@ -18,6 +18,9 @@
  *
  * Checked against FMP quotes on 12 Dec 2026. Primary NYSE and Nasdaq
  * listings only. Groups are Sectors, Industries, Themes, Income, and Funds.
+ * FMP lists SPCX as Space Exploration Technologies Corp. (NASDAQ) and ANT
+ * as Anthropic PBC (NASDAQ). Both have live quotes, so they stay.
+ * Quantum is pure-plays plus IBM and Honeywell, not the mega-cap platform names.
  */
 
 export const DISCOVER_GROUPS = [
@@ -322,7 +325,19 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "quantum",
     label: "Quantum",
     group: "themes",
-    tickers: ["IONQ", "RGTI", "QBTS", "QUBT", "IBM", "HON", "MSFT", "GOOGL", "NVDA", "AMZN"],
+    tickers: ["IONQ", "RGTI", "QBTS", "QUBT", "ARQQ", "INFQ", "IBM", "HON"],
+  },
+  {
+    id: "consumer",
+    label: "Consumer",
+    group: "themes",
+    tickers: ["AMZN", "SHOP", "NKE", "SBUX", "HD", "WMT", "COST", "TGT", "MCD", "LULU", "ULTA", "BKNG"],
+  },
+  {
+    id: "materials-commodities",
+    label: "Materials & Commodities",
+    group: "themes",
+    tickers: ["LIN", "SHW", "ECL", "FCX", "NEM", "APD", "NUE", "SCCO", "AA", "CF", "MOS", "CLF"],
   },
   {
     id: "cybersecurity",

@@ -172,6 +172,49 @@ const mapped = mapFmpQuoteRow(
 );
 assert(mapped?.price === 190.5, "quote price maps");
 assert(mapped?.changePercent === 0.66, "changesPercentage maps to changePercent");
+
+const stockQuote = mapFmpQuoteRow(
+  {
+    symbol: "NVDA",
+    price: 120.5,
+    change: 2.1,
+    changesPercentage: 1.77,
+  },
+  "NVDA",
+);
+assert(
+  stockQuote?.changePercent != null && Math.abs(stockQuote.changePercent - 1.77) < 0.001,
+  "a stock quote keeps FMP changesPercentage as a percent",
+);
+
+const etfQuote = mapFmpQuoteRow(
+  {
+    symbol: "SPY",
+    price: 705.29,
+    change: 1.79,
+    changesPercentage: 0.25444,
+  },
+  "SPY",
+);
+assert(
+  etfQuote?.changePercent != null && Math.abs(etfQuote.changePercent - 0.25444) < 0.0001,
+  "an ETF quote keeps a sub-1% FMP change as a percent, not ×100",
+);
+
+const etfScaled = mapFmpQuoteRow(
+  {
+    symbol: "SPY",
+    price: 705.29,
+    change: 1.79,
+    changesPercentage: 25.444,
+  },
+  "SPY",
+);
+assert(
+  etfScaled?.changePercent != null &&
+    Math.abs(etfScaled.changePercent - (1.79 / (705.29 - 1.79)) * 100) < 0.02,
+  "an ETF percent that is 100× the dollar move is corrected",
+);
 assert(mapped?.week52High === 200, "year high maps to week52High");
 assert(mapFmpQuoteRow({ symbol: "AAPL", price: 0 }, "AAPL") == null, "zero price is empty");
 

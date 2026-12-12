@@ -4,7 +4,7 @@ import { getNarrativeBundle } from "@/lib/analysis/narrative/generate";
 import { fallbackNarrativeBundle } from "@/lib/analysis/narrative/parse";
 import type { NarrativeContext } from "@/lib/analysis/narrative/types";
 import { requireAssistantAuth } from "@/lib/assistant/auth";
-import { checkAssistantRateLimit } from "@/lib/assistant/rate-limit";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -24,9 +24,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const rate = checkAssistantRateLimit(
-    `analysis-narrative:${auth.userId ?? "anon"}`,
-  );
+  const rate = checkRateLimit(`analysis-narrative:${auth.userId ?? "anon"}`, {
+    max: 60,
+  });
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Try again in ${rate.retryAfterSec}s.` },

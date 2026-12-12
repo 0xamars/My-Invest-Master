@@ -10,7 +10,7 @@ import {
   LOGIN_PATH,
   SIGNIN_PATH,
   SIGNUP_PATH,
-  safeAuthNextPath,
+  authNextFromLocation,
 } from "@/lib/routes";
 import { isProtectedRoute } from "@/lib/security/protected-routes";
 
@@ -44,7 +44,10 @@ export function e2eMiddleware(request: NextRequest): NextResponse {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = LOGIN_PATH;
     redirectUrl.search = "";
-    redirectUrl.searchParams.set("next", safeAuthNextPath(pathname));
+    redirectUrl.searchParams.set(
+      "next",
+      authNextFromLocation(pathname, request.nextUrl.search),
+    );
     return NextResponse.redirect(redirectUrl);
   }
 

@@ -115,6 +115,25 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await expect(page.getByText("Largest companies in this theme by market cap").first()).toBeVisible();
   await expect(page.locator("[data-discover-leaders='true']")).toBeVisible();
   await expect(page.getByRole("link", { name: /XOM/ })).toBeVisible();
+  const ratingHeader = page.getByRole("columnheader", { name: "Rating" });
+  if (await ratingHeader.count()) {
+    await expect(ratingHeader).toBeVisible();
+    await expect(page.locator("[data-discover-leaders='true']").getByText("—")).toHaveCount(0);
+  }
+  const groups = page.locator("[data-discover-groups]");
+  await expect(groups).toBeVisible();
+  const groupsBox = await groups.boundingBox();
+  expect(groupsBox?.x ?? 0).toBeGreaterThanOrEqual(0);
+  expect((groupsBox?.x ?? 0) + (groupsBox?.width ?? 0)).toBeLessThanOrEqual(
+    page.viewportSize()?.width ?? 1280,
+  );
+  const funds = groups.getByRole("tab", { name: "Funds" });
+  await funds.scrollIntoViewIfNeeded();
+  await expect(funds).toBeInViewport();
+  const tools = page.getByRole("navigation", { name: "Invest tools" });
+  const portfolio = tools.getByRole("link", { name: "Portfolio" });
+  await portfolio.scrollIntoViewIfNeeded();
+  await expect(portfolio).toBeInViewport();
   await shot(page, `discover-energy-${testInfo.project.name}`);
 
   const search = page.getByRole("combobox", { name: "Search a public stock by name or ticker" });
@@ -122,6 +141,11 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await page.getByRole("option", { name: /NVDA/ }).click();
   await expect(page).toHaveURL(/\/analysis\/NVDA$/);
   await expect(page.getByRole("heading", { name: "NVIDIA Corporation" })).toBeVisible();
+  const nvdaChange = page.locator("[data-day-change]");
+  await expect(nvdaChange).toContainText("+0.66%");
+  await expect(nvdaChange).not.toContainText("66.0%");
+  await page.getByRole("tab", { name: "Past" }).click();
+  await expect(page.locator("[data-ticker-tab='past']")).toBeVisible();
   await expect(page.getByRole("region", { name: "NVDA price" }).locator("svg")).toBeVisible();
   await shot(page, `discover-nvda-${testInfo.project.name}`);
   await shot(page, `invest-watchlist-${testInfo.project.name}`);
@@ -152,7 +176,12 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
 
     await page.goto("/analysis/SPY");
     await expect(page.getByRole("heading", { name: "SPDR S&P 500 ETF Trust" })).toBeVisible();
+    const spyChange = page.locator("[data-day-change]");
+    await expect(spyChange).toContainText("+0.66%");
+    await expect(spyChange).not.toContainText("66.0%");
+    await expect(page.getByText("Company revenue, income, EPS, and margins do not apply.")).toBeVisible();
     await expect(page.getByRole("region", { name: "SPY price" }).locator("svg")).toBeVisible();
+    await shot(page, "stock-spy");
 
     await page.goto("/analysis/NOTAREALTICKER");
     await expect(page.getByRole("heading", { name: "Ticker not found" })).toBeVisible();

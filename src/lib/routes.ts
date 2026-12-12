@@ -16,13 +16,33 @@ export const TERMS_PATH = "/terms";
 export const PRIVACY_PATH = "/privacy";
 export const PRICING_PATH = "/pricing";
 
-/** Relative paths the auth callback / login `next` query may land on. */
+/**
+ * Relative path the auth callback / login `next` query may land on.
+ * Keeps a same-origin query (`/invest/discover?theme=ai`). Drops anything
+ * that could leave this site.
+ */
 export function safeAuthNextPath(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+  if (!raw) return APP_HOME_PATH;
+  const value = raw.trim();
+  if (!value) return APP_HOME_PATH;
+  if (!value.startsWith("/") || value.startsWith("//")) return APP_HOME_PATH;
+  if (value.includes("\\") || value.includes("://") || value.includes("\0")) {
     return APP_HOME_PATH;
   }
-  if (raw.includes("\\") || raw.includes("://")) {
+  const hash = value.indexOf("#");
+  const pathAndQuery = hash === -1 ? value : value.slice(0, hash);
+  const queryAt = pathAndQuery.indexOf("?");
+  const path = queryAt === -1 ? pathAndQuery : pathAndQuery.slice(0, queryAt);
+  const query = queryAt === -1 ? "" : pathAndQuery.slice(queryAt);
+  if (!/^\/(?:[A-Za-z0-9\-._~/@%]*)?$/.test(path)) return APP_HOME_PATH;
+  if (query && !/^\?[A-Za-z0-9\-._~%!$&'()*+,;=:@/?]*$/.test(query)) {
     return APP_HOME_PATH;
   }
-  return raw;
+  return `${path}${query}`;
+}
+
+/** Path plus query for the login `next` parameter. */
+export function authNextFromLocation(pathname: string, search: string): string {
+  const query = search && search !== "?" ? search : "";
+  return safeAuthNextPath(`${pathname}${query}`);
 }

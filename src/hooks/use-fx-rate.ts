@@ -4,22 +4,40 @@ import { useCallback, useEffect, useState } from "react";
 import type { FxRates } from "@/types/currency";
 import { DEFAULT_FX_RATES } from "@/types/currency";
 
-const REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+const FX_TTL_MS = 60 * 60 * 1000;
+
+let cached: { at: number; rates: FxRates } | null = null;
+let inflight: Promise<FxRates> | null = null;
+
+async function loadSharedFx(force = false): Promise<FxRates> {
+  if (!force && cached && Date.now() - cached.at < FX_TTL_MS) return cached.rates;
+  if (inflight) return inflight;
+  inflight = fetch("/api/fx")
+    .then(async (response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return (await response.json()) as FxRates;
+    })
+    .then((rates) => {
+      cached = { at: Date.now(), rates };
+      return rates;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
+}
 
 export function useFxRate() {
-  const [rates, setRates] = useState<FxRates>(DEFAULT_FX_RATES);
-  const [isLoading, setIsLoading] = useState(true);
+  const [rates, setRates] = useState<FxRates>(cached?.rates ?? DEFAULT_FX_RATES);
+  const [isLoading, setIsLoading] = useState(cached == null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadRates = useCallback(async () => {
+  const loadRates = useCallback(async (force = false) => {
     try {
-      const response = await fetch("/api/fx");
-      if (!response.ok) throw new Error("Failed to fetch FX rates");
-      const data = (await response.json()) as FxRates;
+      const data = await loadSharedFx(force);
       setRates(data);
       setError(null);
     } catch {
-      // Keep last-known or default rates so values still format; surface clearly.
       setError(
         "Unable to load live exchange rates. Showing values with fallback FX rates.",
       );
@@ -30,9 +48,9 @@ export function useFxRate() {
 
   useEffect(() => {
     void loadRates();
-    const interval = setInterval(() => void loadRates(), REFRESH_INTERVAL_MS);
+    const interval = setInterval(() => void loadRates(true), FX_TTL_MS);
     return () => clearInterval(interval);
   }, [loadRates]);
 
-  return { rates, isLoading, error, refetch: loadRates };
+  return { rates, isLoading, error, refetch: () => loadRates(true) };
 }

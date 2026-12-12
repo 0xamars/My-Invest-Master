@@ -570,6 +570,20 @@ assert(safeAuthNextPath("https://evil.test") === "/home", "rejects absolute next
 assert(safeAuthNextPath("//evil.test") === "/home", "rejects protocol-relative next");
 assert(safeAuthNextPath("/home") === "/home", "/home next is still a relative path");
 assert(safeAuthNextPath("/invest") === "/invest", "keeps a relative next");
+assert(
+  safeAuthNextPath("/invest/discover?theme=ai-chips") ===
+    "/invest/discover?theme=ai-chips",
+  "login next keeps the theme query",
+);
+assert(
+  safeAuthNextPath("/invest/discover?theme=x&group=themes") ===
+    "/invest/discover?theme=x&group=themes",
+  "login next keeps more than one query field",
+);
+assert(
+  safeAuthNextPath("/invest/discover?next=https://evil.test") === "/home",
+  "a query that leaves the site is dropped",
+);
 
 const mustProtect = [
   "/home",

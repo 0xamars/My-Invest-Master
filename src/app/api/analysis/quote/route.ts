@@ -5,7 +5,7 @@ import { fmpDisplayDeniedResponse } from "@/lib/market-data/display-gate-server"
 import { rateLimitJsonResponse } from "@/lib/security/rate-limit";
 
 export async function GET(request: Request) {
-  const limited = rateLimitJsonResponse(request, "analysis-quote", { max: 40 });
+  const limited = rateLimitJsonResponse(request, "analysis-quote", { max: 180 });
   if (limited) return limited;
 
   try {

@@ -776,6 +776,24 @@
     color: var(--foreground);
   }
 
+  .segmented--scroll {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  @media (min-width: 768px) {
+    .segmented--scroll {
+      width: fit-content;
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+  }
+
   .segmented-item[data-active="true"],
   .segmented-item[aria-current="page"] {
     background: color-mix(in srgb, var(--brand-green) 18%, var(--background));
@@ -1548,6 +1566,7 @@
     font-weight: 600;
   }
 
+  .budget-range-chip--active,
   .budget-range-chip[data-active="true"] {
     background: color-mix(in oklch, var(--brand-green) 12%, transparent);
     border-color: color-mix(in oklch, var(--brand-green) 35%, var(--border));

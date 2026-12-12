@@ -13,6 +13,7 @@ import {
 } from "../src/lib/ticker/cache.ts";
 import { EMPTY_TICKER_BUNDLE } from "../src/lib/ticker/empty-bundle.ts";
 import {
+  formatQuoteChangePercent,
   formatTickerField,
   formatTickerPrice,
   TICKER_UNKNOWN,
@@ -227,6 +228,48 @@ const nvda = assembleTickerSnapshot(
 assert(nvda.found, "profile+quote means found");
 assert(nvda.profile.name === "NVIDIA Corporation", "uses FMP company name");
 assert(nvda.quote.price === 120.5, "uses FMP price");
+assert(
+  nvda.quote.changePercent != null && Math.abs(nvda.quote.changePercent - 1.77) < 0.001,
+  "stock day change stays the FMP percent",
+);
+assert(
+  formatQuoteChangePercent(nvda.quote.changePercent) === "+1.77%",
+  "stock day change is not multiplied by 100",
+);
+
+const spy = assembleTickerSnapshot(
+  "SPY",
+  {
+    ...EMPTY_TICKER_BUNDLE,
+    profile: {
+      companyName: "SPDR S&P 500 ETF Trust",
+      isEtf: true,
+      isFund: false,
+    },
+    quote: {
+      price: 705.29,
+      change: 1.79,
+      changesPercentage: 0.25444,
+    },
+  },
+  {
+    status: "fresh",
+    fromCache: true,
+    fmpHit: false,
+    fetchedAtMs: now,
+    freshUntilMs: now + TICKER_FRESH_MS,
+    staleUntilMs: now + TICKER_STALE_MS,
+  },
+);
+assert(spy.profile.isEtf === true, "ETF profile flag is kept");
+assert(
+  spy.quote.changePercent != null && Math.abs(spy.quote.changePercent - 0.25444) < 0.0001,
+  "ETF day change stays about +0.25%",
+);
+assert(
+  formatQuoteChangePercent(spy.quote.changePercent) === "+0.25%",
+  "ETF day change is not shown as +25%",
+);
 assert(nvda.quote.marketCap === 3_000_000_000_000, "uses FMP market cap");
 assert(
   nvda.income.find((item) => item.label === "Revenue")?.value === 100_000_000_000,

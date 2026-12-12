@@ -265,7 +265,8 @@ export function PortfolioContent({
                   size="icon"
                   className="size-10 rounded-[var(--radius)] border-border bg-muted"
                   onClick={() => refetch()}
-                  disabled={isLoading || holdings.length === 0}
+                  disabled={isLoading}
+                  aria-label="Refresh prices"
                   title="Refresh prices"
                 >
                   <RefreshCw

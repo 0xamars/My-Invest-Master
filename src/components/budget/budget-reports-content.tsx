@@ -133,9 +133,18 @@ export function BudgetReportsContent() {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="budget-range-chip"
-                data-active={preset === value}
-                onClick={() => setPreset(value)}
+                className={cn(
+                  "budget-range-chip",
+                  preset === value && "budget-range-chip--active",
+                )}
+                data-active={preset === value ? "true" : "false"}
+                aria-pressed={preset === value}
+                onClick={() => {
+                  setPreset(value);
+                  document
+                    .getElementById("budget-report-body")
+                    ?.scrollIntoView({ block: "start" });
+                }}
               >
                 {REPORT_RANGE_LABELS[value]}
               </Button>
@@ -166,7 +175,7 @@ export function BudgetReportsContent() {
 
       <NetWorthReport budget={budget} />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div id="budget-report-body" className="grid gap-6 xl:grid-cols-2">
         <SpendingByCategoryChart
           title={`Spending by envelope — ${rangeLabel}`}
           data={spending}

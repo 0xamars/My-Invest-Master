@@ -22,6 +22,7 @@ export function DiscoverLeadersTable({
   returnPath: string;
 }) {
   const maxCap = leaders.reduce((max, leader) => Math.max(max, leader.marketCap), 0);
+  const showRating = leaders.some((leader) => leader.score10);
   const columns: DataColumn<DiscoverLeader>[] = [
     {
       id: "symbol",
@@ -59,20 +60,24 @@ export function DiscoverLeadersTable({
         </Link>
       ),
     },
-    {
-      id: "rating",
-      header: "Rating",
-      align: "right",
-      sortValue: (row) => row.score10 ?? "",
-      cell: (leader) => (
-        <Link
-          href={investTickerPath(leader.symbol)}
-          className="num text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          {leader.score10 ?? "—"}
-        </Link>
-      ),
-    },
+    ...(showRating
+      ? [
+          {
+            id: "rating",
+            header: "Rating",
+            align: "right" as const,
+            sortValue: (row: DiscoverLeader) => row.score10 ?? "",
+            cell: (leader: DiscoverLeader) => (
+              <Link
+                href={investTickerPath(leader.symbol)}
+                className="num text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                {leader.score10}
+              </Link>
+            ),
+          },
+        ]
+      : []),
     {
       id: "watch",
       header: "Watchlist",

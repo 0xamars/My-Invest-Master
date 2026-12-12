@@ -11,12 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AnalysisForecastPanel } from "@/components/analysis/analysis-forecast-panel";
 import { AnalysisFundamentalPanel } from "@/components/analysis/analysis-fundamental-panel";
 import { AnalysisRatingRadar } from "@/components/analysis/analysis-rating-radar";
@@ -109,19 +104,27 @@ function ExtensionChip({
 }
 
 function SectionHint({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Tooltip>
-      <TooltipTrigger
+    <span className="ml-1 inline-flex flex-col items-start align-middle">
+      <button
         type="button"
-        className="ml-1 inline-flex size-4 items-center justify-center rounded-full border border-border/70 text-[9px] font-semibold text-muted-foreground hover:text-foreground"
+        className="inline-flex size-4 items-center justify-center rounded-full border border-border/70 text-[9px] font-semibold text-muted-foreground hover:text-foreground"
         aria-label="More info"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
       >
         ?
-      </TooltipTrigger>
-      <TooltipContent className="max-w-xs text-xs leading-snug">
-        {text}
-      </TooltipContent>
-    </Tooltip>
+      </button>
+      {open ? (
+        <span
+          role="note"
+          className="mt-1 max-w-xs text-xs font-normal normal-case leading-snug tracking-normal text-muted-foreground"
+        >
+          {text}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
