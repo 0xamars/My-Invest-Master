@@ -13,8 +13,11 @@ import {
 import {
   INVEST_CHILD_NAV,
   INVEST_DISCOVER_PATH,
+  INVEST_OPTIONS_PATH,
   PRIMARY_NAV_TITLES,
   investDiscoverPath,
+  portfolioTabFromSearch,
+  portfolioTabHref,
   SIGNED_IN_FOOTER_NAV,
   SIGNED_IN_PRIMARY_NAV,
   investPortfolioPath,
@@ -22,13 +25,18 @@ import {
   isInvestPath,
   isJourneyHomePath,
   isMoneyProfilePath,
+  isNavItemActive,
   isPillarHub,
   pillarForPath,
   pillarHomePath,
   pillarLabel,
   resolvePageTitle,
 } from "../src/lib/chrome/nav.ts";
-import { destinationForLegacyInvestPath } from "../src/lib/invest/legacy-redirects.ts";
+import { resolveAssistantPage } from "../src/lib/assistant/page-context.ts";
+import {
+  INVEST_LEGACY_REDIRECTS,
+  destinationForLegacyInvestPath,
+} from "../src/lib/invest/legacy-redirects.ts";
 import { bookDayMovePoints, dayMovePoints } from "../src/lib/invest/sparkline.ts";
 import { formatShareSum, pricedShareTotal } from "../src/lib/ticker/book.ts";
 import {
@@ -650,7 +658,34 @@ assert(
   destinationForLegacyInvestPath("/watchlist/abc") === "/invest/watchlist/abc",
   "a watchlist id folds under Invest",
 );
-assert(destinationForLegacyInvestPath("/options") === "/invest/options", "options folds under Invest");
+assert(
+  destinationForLegacyInvestPath("/options") === INVEST_OPTIONS_PATH,
+  "legacy /options opens the Portfolio Options tab",
+);
+assert(
+  destinationForLegacyInvestPath("/options/nested") === INVEST_OPTIONS_PATH,
+  "nested /options routes open the Portfolio Options tab",
+);
+assert(
+  destinationForLegacyInvestPath("/invest/options") === INVEST_OPTIONS_PATH,
+  "legacy /invest/options opens the Portfolio Options tab",
+);
+assert(
+  destinationForLegacyInvestPath("/invest/options/nested") === INVEST_OPTIONS_PATH,
+  "nested /invest/options routes open the Portfolio Options tab",
+);
+const optionsRedirects = INVEST_LEGACY_REDIRECTS.filter(
+  (entry) =>
+    entry.source === "/options" ||
+    entry.source === "/options/:path*" ||
+    entry.source === "/invest/options" ||
+    entry.source === "/invest/options/:path*",
+);
+assert(optionsRedirects.length === 4, "each old options URL has a redirect");
+assert(
+  optionsRedirects.every((entry) => entry.permanent && entry.destination === INVEST_OPTIONS_PATH),
+  "old options URLs permanently redirect to the Portfolio Options tab",
+);
 
 assert(
   PRIMARY_NAV_TITLES.join(",") === "Budget,Invest,Retire",
@@ -670,8 +705,37 @@ assert(
 );
 assert(
   INVEST_CHILD_NAV.map((item) => item.href).join(",") ===
-    "/invest/portfolio,/invest/watchlist,/invest/options,/invest/discover",
-  "Invest children are Portfolio, Watchlist, Options, and Discover",
+    "/invest/portfolio,/invest/watchlist,/invest/discover",
+  "Invest children are Portfolio, Watchlist, and Discover",
+);
+assert(
+  !INVEST_CHILD_NAV.some((item) => item.title === "Options" || item.href.includes("options")),
+  "Options is not a top-level Invest child",
+);
+assert(INVEST_OPTIONS_PATH === "/invest/portfolio?tab=options", "canonical options URL");
+assert(portfolioTabFromSearch("options") === "options", "options query selects the Options tab");
+assert(portfolioTabFromSearch("holdings") === "holdings", "holdings query selects Holdings");
+assert(portfolioTabFromSearch("nope") === "holdings", "an unknown tab stays on Holdings");
+assert(portfolioTabHref("holdings") === "/invest/portfolio", "holdings tab is the portfolio list");
+assert(
+  portfolioTabHref("options", "abc") === "/invest/portfolio/abc?tab=options",
+  "options tab stays on the open book",
+);
+assert(
+  isNavItemActive("/invest/portfolio", "/invest/portfolio"),
+  "the options tab path still marks Portfolio active",
+);
+assert(
+  resolveAssistantPage("/invest/portfolio?tab=options").id === "options",
+  "the options tab is the options page for the assistant",
+);
+assert(
+  resolveAssistantPage("/invest/portfolio/abc?tab=options").title === "Options",
+  "a book options tab is still Options",
+);
+assert(
+  resolveAssistantPage("/invest/portfolio").id === "portfolio",
+  "holdings stays the portfolio page",
 );
 assert(
   !INVEST_CHILD_NAV.some((item) => item.href === "/market" || item.href === "/analysis"),
@@ -711,7 +775,16 @@ assert(
 );
 assert(isInvestPath("/invest/options") === true, "options under Invest is Invest");
 assert(investPortfolioPath("abc") === "/invest/portfolio/abc", "book path is nested");
-assert(resolvePageTitle("/invest/options") === "Options", "options title");
+assert(resolvePageTitle("/invest/options") === "Options", "legacy options title");
+assert(
+  resolvePageTitle("/invest/portfolio?tab=options") === "Options",
+  "options tab title",
+);
+assert(
+  resolvePageTitle("/invest/portfolio/abc?tab=options") === "Options",
+  "book options tab title",
+);
+assert(resolvePageTitle("/invest/portfolio") === "Portfolios", "holdings list title");
 assert(INVEST_DISCOVER_PATH === "/invest/discover", "discover path constant");
 assert(investDiscoverPath("exmpl") === "/invest/discover/EXMPL", "discover symbol path");
 assert(resolvePageTitle("/invest/discover") === "Discover", "discover title");

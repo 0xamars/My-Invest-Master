@@ -112,7 +112,7 @@
       "paragraphs": [
         "Options are contracts about a price in the future. They can expire worthless. They are easy to misuse. You can skip them.",
         "Invest still works without options. The book, search, and mix do not require them. If you are learning, stay on those.",
-        "When you want options later, they live under Invest. This slice does not lock the book. Both Learn and Do stay open."
+        "When you want options later, open Portfolio and choose the Options tab. This slice does not lock the book. Both Learn and Do stay open."
       ],
       "cta": {
         "label": "Stay on the Invest book",

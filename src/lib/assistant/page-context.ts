@@ -23,6 +23,13 @@ export interface AssistantPageInfo {
 }
 
 export function resolveAssistantPage(pathname: string): AssistantPageInfo {
+  const queryIndex = pathname.indexOf("?");
+  const path = queryIndex === -1 ? pathname : pathname.slice(0, queryIndex);
+  const tab =
+    queryIndex === -1
+      ? null
+      : new URLSearchParams(pathname.slice(queryIndex + 1)).get("tab");
+
   if (pathname === "/") {
     return {
       id: "home",
@@ -48,20 +55,35 @@ export function resolveAssistantPage(pathname: string): AssistantPageInfo {
       description: "Money Profile is unshipped. This path redirects to Budget.",
     };
   }
-  if (pathname === "/invest") {
+  if (path === "/invest") {
     return {
       id: "invest",
       path: pathname,
       title: "Invest",
       description:
-        "Invest hub: portfolio, watchlist, options, and Discover. Educational, not advice.",
+        "Invest hub: Portfolio, Watchlist, Discover, and search. Options is a tab on Portfolio. Educational, not advice.",
     };
   }
   if (
-    pathname === "/invest/portfolio" ||
-    pathname.startsWith("/invest/portfolio/") ||
-    pathname === "/portfolio" ||
-    pathname.startsWith("/portfolio/")
+    tab === "options" &&
+    (path === "/invest/portfolio" ||
+      path.startsWith("/invest/portfolio/") ||
+      path === "/portfolio" ||
+      path.startsWith("/portfolio/"))
+  ) {
+    return {
+      id: "options",
+      path: pathname,
+      title: "Options",
+      description:
+        "Calls and puts on the Portfolio Options tab. Educational, not advice.",
+    };
+  }
+  if (
+    path === "/invest/portfolio" ||
+    path.startsWith("/invest/portfolio/") ||
+    path === "/portfolio" ||
+    path.startsWith("/portfolio/")
   ) {
     return {
       id: "portfolio",
@@ -71,8 +93,8 @@ export function resolveAssistantPage(pathname: string): AssistantPageInfo {
     };
   }
   if (
-    pathname === "/invest/discover" ||
-    pathname.startsWith("/invest/discover/")
+    path === "/invest/discover" ||
+    path.startsWith("/invest/discover/")
   ) {
     return {
       id: "invest",
@@ -83,8 +105,8 @@ export function resolveAssistantPage(pathname: string): AssistantPageInfo {
     };
   }
   if (
-    pathname === "/invest/watchlist" ||
-    pathname.startsWith("/invest/watchlist/")
+    path === "/invest/watchlist" ||
+    path.startsWith("/invest/watchlist/")
   ) {
     return {
       id: "invest",
@@ -94,9 +116,10 @@ export function resolveAssistantPage(pathname: string): AssistantPageInfo {
     };
   }
   if (
-    pathname === "/invest/options" ||
-    pathname === "/options" ||
-    pathname.startsWith("/options/")
+    path === "/invest/options" ||
+    path.startsWith("/invest/options/") ||
+    path === "/options" ||
+    path.startsWith("/options/")
   ) {
     return {
       id: "options",

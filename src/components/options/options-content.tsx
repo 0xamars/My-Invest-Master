@@ -40,7 +40,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { OptionStatus, OptionsPositionWithMetrics } from "@/types/options";
 
-export function OptionsContent() {
+export function OptionsContent({ embedded = false }: { embedded?: boolean }) {
   const { profile, saveProfile, isSaving } = useMoneyProfile();
   const [sessionConfirmed, setSessionConfirmed] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -136,7 +136,9 @@ export function OptionsContent() {
   if (gated) {
     return (
       <div className="flex flex-1 flex-col gap-3">
-        <PillarBackLink href={INVEST_PATH} label="Invest" current="Options" />
+        {embedded ? null : (
+          <PillarBackLink href={INVEST_PATH} label="Invest" current="Options" />
+        )}
         <OptionsConfirmGate
           isSaving={isSaving}
           onConfirm={async () => {
@@ -152,7 +154,9 @@ export function OptionsContent() {
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <PillarBackLink href={INVEST_PATH} label="Invest" current="Options" />
+      {embedded ? null : (
+        <PillarBackLink href={INVEST_PATH} label="Invest" current="Options" />
+      )}
       <RetirePageHeader
         title="Options"
         titleAddon={

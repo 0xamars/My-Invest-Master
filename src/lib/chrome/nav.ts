@@ -13,9 +13,36 @@ export const MONEY_PROFILE_PATH = "/money-profile";
 /** Invest children live under the Invest pillar — never as peer products. */
 export const INVEST_PORTFOLIO_PATH = "/invest/portfolio";
 export const INVEST_WATCHLIST_PATH = "/invest/watchlist";
-export const INVEST_OPTIONS_PATH = "/invest/options";
 /** Company rating and Overview, Opportunity, and Risk. */
 export const INVEST_DISCOVER_PATH = "/invest/discover";
+
+/** Portfolio section tabs. Options is not its own Invest child. */
+export type PortfolioTab = "holdings" | "options";
+
+export const PORTFOLIO_OPTIONS_TAB = "options";
+
+export function portfolioTabFromSearch(
+  value: string | string[] | null | undefined,
+): PortfolioTab {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === PORTFOLIO_OPTIONS_TAB ? "options" : "holdings";
+}
+
+/**
+ * Holdings is the portfolio path with no query.
+ * Options is the same path plus `?tab=options`, so the tab is linkable.
+ */
+export function portfolioTabHref(
+  tab: PortfolioTab,
+  portfolioId?: string | null,
+): string {
+  const base = portfolioId ? investPortfolioPath(portfolioId) : INVEST_PORTFOLIO_PATH;
+  if (tab === "options") return `${base}?tab=${PORTFOLIO_OPTIONS_TAB}`;
+  return base;
+}
+
+/** Canonical Options URL. Old `/invest/options` and `/options` redirect here. */
+export const INVEST_OPTIONS_PATH = portfolioTabHref("options");
 
 /** Signed-in primary chrome — three products. Home is not a pillar. Settings is the account menu. */
 export const SIGNED_IN_PRIMARY_NAV = [
@@ -24,11 +51,13 @@ export const SIGNED_IN_PRIMARY_NAV = [
   { title: "Retire", href: RETIRE_PATH, category: "retire" as const },
 ] as const;
 
-/** Invest children — submenu or in-page cards, never top-level peers. */
+/**
+ * Invest children — submenu or in-page cards, never top-level peers.
+ * Search is the lookup on Invest, not a route. Options is a Portfolio tab.
+ */
 export const INVEST_CHILD_NAV = [
   { title: "Portfolio", href: INVEST_PORTFOLIO_PATH },
   { title: "Watchlist", href: INVEST_WATCHLIST_PATH },
-  { title: "Options", href: INVEST_OPTIONS_PATH },
   { title: "Discover", href: INVEST_DISCOVER_PATH },
 ] as const;
 
@@ -50,6 +79,15 @@ export function budgetPlanPath(
 
 export function investPortfolioPath(id?: string): string {
   return id ? `${INVEST_PORTFOLIO_PATH}/${id}` : INVEST_PORTFOLIO_PATH;
+}
+
+function isPortfolioSectionPath(pathname: string): boolean {
+  return (
+    pathname === INVEST_PORTFOLIO_PATH ||
+    pathname.startsWith(`${INVEST_PORTFOLIO_PATH}/`) ||
+    pathname === "/portfolio" ||
+    pathname.startsWith("/portfolio/")
+  );
 }
 
 export function investWatchlistPath(id?: string): string {
@@ -167,9 +205,19 @@ export function isPillarHub(pathname: string): boolean {
 }
 
 export function resolvePageTitle(
-  pathname: string,
+  input: string,
   planName?: string | null,
 ): string {
+  const queryIndex = input.indexOf("?");
+  const pathname = queryIndex === -1 ? input : input.slice(0, queryIndex);
+  const tab =
+    queryIndex === -1
+      ? null
+      : new URLSearchParams(input.slice(queryIndex + 1)).get("tab");
+  if (tab === PORTFOLIO_OPTIONS_TAB && isPortfolioSectionPath(pathname)) {
+    return "Options";
+  }
+
   if (pathname === `${RETIRE_PATH}/plans` || pathname === `${FREEDOM_LEGACY_PATH}/plans`) {
     return "Retire plans";
   }

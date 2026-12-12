@@ -21,6 +21,7 @@ import { PageLoading } from "@/components/layout/page-loading";
 import { Button } from "@/components/ui/button";
 import { Kpi } from "@/components/ui/kpi";
 import { PillarBackLink } from "@/components/layout/pillar-back-link";
+import { PortfolioTabBar } from "@/components/portfolio/portfolio-tab-bar";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
 import { INVEST_PATH, investPortfolioPath } from "@/lib/chrome/nav";
 import { cn } from "@/lib/utils";
@@ -80,8 +81,9 @@ export function PortfolioPlansListContent() {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-3.5">
+    <div className="flex flex-1 flex-col gap-3.5" data-portfolio-tab="holdings">
       <PillarBackLink href={INVEST_PATH} label="Invest" current="Portfolios" />
+      <PortfolioTabBar active="holdings" />
       <BudgetPageHeader
         title="Portfolios"
         description="Each portfolio is a plan. Primary is the checkup default on Invest. Open a portfolio to manage holdings, mix, and leverage."
