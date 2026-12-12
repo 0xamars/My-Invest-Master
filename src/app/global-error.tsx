@@ -30,7 +30,7 @@ export default function GlobalError({
             This page could not be loaded
           </h1>
           <p style={{ marginTop: "0.5rem", lineHeight: 1.6, color: "#c9bfb4" }}>
-            Something went wrong. Try again.
+            Something went wrong. Try again. Educational, not advice.
           </p>
           {error.digest ? (
             <p style={{ marginTop: "0.75rem", fontSize: "0.75rem", color: "#a3988c" }}>

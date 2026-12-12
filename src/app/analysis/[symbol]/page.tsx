@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { TickerLookup } from "@/components/ticker/ticker-lookup";
 import { TickerReadScreen } from "@/components/ticker/ticker-read-screen";
+import { isE2eTestMode } from "@/lib/e2e/mode";
+import { isFmpConfigured } from "@/lib/market-data/config";
 import { FMP_DISPLAY_UNAVAILABLE } from "@/lib/market-data/display-gate";
 import { isFmpDisplayAllowed } from "@/lib/market-data/display-gate-server";
-import {
-  getTickerSnapshot,
-  peekTickerSnapshot,
-} from "@/lib/ticker/get-snapshot";
+import { readInvestUserId } from "@/lib/invest/session";
+import { getTickerSnapshot } from "@/lib/ticker/get-snapshot";
 import { normalizeTickerSymbol } from "@/lib/ticker/symbol";
 
 export async function generateMetadata({
@@ -31,7 +32,21 @@ export default async function AnalysisTickerPage({
   const { symbol: raw } = await params;
   const symbol = normalizeTickerSymbol(raw);
 
-  if (!symbol) {
+  if (!symbol) notFound();
+
+  if (!(await isFmpDisplayAllowed())) {
+    return (
+      <RequireAuth
+        title="Sign in to open a ticker"
+        description="Public-stock reads are tied to your account."
+      >
+        <p className="text-sm text-muted-foreground">{FMP_DISPLAY_UNAVAILABLE}</p>
+      </RequireAuth>
+    );
+  }
+
+  const userId = await readInvestUserId();
+  if (!userId) {
     return (
       <RequireAuth
         title="Sign in to open a ticker"
@@ -47,22 +62,27 @@ export default async function AnalysisTickerPage({
     );
   }
 
-  if (!(await isFmpDisplayAllowed())) {
-    return (
-      <RequireAuth
-        title="Sign in to open a ticker"
-        description="Public-stock reads are tied to your account."
-      >
-        <p className="text-sm text-muted-foreground">{FMP_DISPLAY_UNAVAILABLE}</p>
-      </RequireAuth>
-    );
+  const snapshot = await getTickerSnapshot(symbol);
+  if (!snapshot.found) {
+    if (!isFmpConfigured() && !isE2eTestMode()) {
+      return (
+        <RequireAuth
+          title="Sign in to open a ticker"
+          description="Public-stock reads are tied to your account."
+        >
+          <p className="text-sm text-muted-foreground">
+            Market data is not configured, so {symbol} cannot be loaded.
+          </p>
+        </RequireAuth>
+      );
+    }
+    notFound();
   }
 
-  const initial = await peekTickerSnapshot(symbol);
-  if (initial?.cache.status === "stale") {
+  if (snapshot.cache.status === "stale") {
     try {
       after(() => {
-        void getTickerSnapshot(symbol).catch(() => undefined);
+        void getTickerSnapshot(symbol, { force: true }).catch(() => undefined);
       });
     } catch {
       // Request context without after() — the next get() will refresh.
@@ -74,7 +94,7 @@ export default async function AnalysisTickerPage({
       title="Sign in to open a ticker"
       description="Public-stock reads are tied to your account."
     >
-      <TickerReadScreen symbol={symbol} initial={initial} />
+      <TickerReadScreen symbol={symbol} initial={snapshot} />
     </RequireAuth>
   );
 }

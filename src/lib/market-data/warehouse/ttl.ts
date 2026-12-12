@@ -85,6 +85,12 @@ export const ESTIMATES_EMPTY_TOKEN = "fmp_empty:analyst_estimates_period_v1";
 
 export const STREET_CONSENSUS_EMPTY_TOKEN = "fmp_empty:street_consensus_v1";
 
+/**
+ * Price history empty marker. Older `fmp_empty` rows came from a failed
+ * full-history call and must not block the light-chart fallback.
+ */
+export const PRICE_HISTORY_EMPTY_TOKEN = "fmp_empty:eod_light_v1";
+
 /** How long past TTL we still serve stale data when FMP fails. */
 export const STALE_GRACE_MS = 7 * 24 * 60 * 60_000;
 

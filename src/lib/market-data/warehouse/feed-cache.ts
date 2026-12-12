@@ -1,3 +1,4 @@
+import { isE2eTestMode } from "@/lib/e2e/mode";
 import { isFmpConfigured } from "@/lib/market-data/config";
 import { isFmpRateLimited } from "@/lib/market-data/fmp/client";
 import { isEmptyMarker } from "@/lib/market-data/warehouse/store";
@@ -54,7 +55,7 @@ async function loadUncoalesced<T>(input: {
   if (hasValue && isFresh(updatedAt, ttl)) return value;
   if (emptyMarked && isFresh(updatedAt, emptyTtl)) return input.emptyValue;
 
-  if (!isFmpConfigured() || isFmpRateLimited()) {
+  if ((!isFmpConfigured() && !isE2eTestMode()) || isFmpRateLimited()) {
     if (hasValue && isUsableStale(updatedAt, ttl)) return value;
     return input.emptyValue;
   }

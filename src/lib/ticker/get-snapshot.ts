@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { isE2eTestMode } from "@/lib/e2e/mode";
 import { isFmpConfigured } from "@/lib/market-data/config";
 import { assembleTickerSnapshot, applyCacheMeta } from "@/lib/ticker/assemble";
 import {
@@ -8,7 +9,7 @@ import {
   writeTickerCache,
 } from "@/lib/ticker/cache";
 import { EMPTY_TICKER_BUNDLE } from "@/lib/ticker/empty-bundle";
-import { bundleLooksEmpty, fetchTickerBundle } from "@/lib/ticker/fetch-bundle";
+import { fetchTickerBundle } from "@/lib/ticker/fetch-bundle";
 import { normalizeTickerSymbol } from "@/lib/ticker/symbol";
 import type { TickerCacheEntry, TickerSnapshot } from "@/lib/ticker/types";
 
@@ -36,6 +37,15 @@ function entryFromSnapshot(
   };
 }
 
+function cacheEntryUsable(entry: TickerCacheEntry): boolean {
+  const { profile, quote, found } = entry.snapshot;
+  return Boolean(found && (profile.name || (quote.price != null && quote.price > 0)));
+}
+
+function fmpReadsEnabled(): boolean {
+  return isFmpConfigured() || isE2eTestMode();
+}
+
 function serveEntry(
   entry: TickerCacheEntry,
   status: "fresh" | "stale",
@@ -59,7 +69,7 @@ export async function peekTickerSnapshot(
   const symbol = normalizeTickerSymbol(rawSymbol);
   if (!symbol) return null;
   const entry = await peekTickerCache(symbol);
-  if (!entry) return null;
+  if (!entry || !cacheEntryUsable(entry)) return null;
   const status = classifyCacheAge(entry.fetchedAtMs);
   if (status === "miss") return null;
   return serveEntry(entry, status);
@@ -89,7 +99,7 @@ export async function peekTickerSnapshots(
 async function loadFromFmp(symbol: string): Promise<TickerSnapshot> {
   const now = Date.now();
   const windows = cacheWindows(now);
-  if (!isFmpConfigured()) {
+  if (!fmpReadsEnabled()) {
     return assembleTickerSnapshot(symbol, EMPTY_TICKER_BUNDLE, {
       status: "miss",
       fromCache: false,
@@ -106,7 +116,7 @@ async function loadFromFmp(symbol: string): Promise<TickerSnapshot> {
     ...windows,
   });
 
-  if (!bundleLooksEmpty(bundle) || snapshot.found) {
+  if (snapshot.found) {
     await writeTickerCache(entryFromSnapshot(snapshot, now));
   }
   return snapshot;
@@ -132,7 +142,7 @@ export async function getTickerSnapshot(
 
   if (!options?.force) {
     const entry = await peekTickerCache(symbol);
-    if (entry) {
+    if (entry && cacheEntryUsable(entry)) {
       const status = classifyCacheAge(entry.fetchedAtMs);
       if (status === "fresh") {
         return serveEntry(entry, "fresh");

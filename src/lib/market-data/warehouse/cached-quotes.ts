@@ -1,3 +1,4 @@
+import { isE2eTestMode } from "@/lib/e2e/mode";
 import { isFmpConfigured } from "@/lib/market-data/config";
 import { fetchFmpBatchQuotes } from "@/lib/market-data/fmp/batch-quote";
 import { isFmpRateLimited, num, str } from "@/lib/market-data/fmp/client";
@@ -151,7 +152,7 @@ async function fetchAndStore(
     out.set(symbol, null);
   };
 
-  if (!isFmpConfigured() || isFmpRateLimited()) {
+  if ((!isFmpConfigured() && !isE2eTestMode()) || isFmpRateLimited()) {
     for (const symbol of symbols) serveStale(symbol);
     return out;
   }

@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { e2eMiddleware } from "@/lib/e2e/middleware";
+import { isE2eTestMode } from "@/lib/e2e/mode";
 import { createServerClient } from "@supabase/ssr";
 import { grantListedAdminOnSignIn } from "@/lib/admin/is-admin";
 import {
@@ -43,6 +45,10 @@ function redirectWithSession(
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   const isHttps = request.nextUrl.protocol === "https:";
+
+  if (isE2eTestMode()) {
+    return e2eMiddleware(request);
+  }
 
   if (!isSupabaseConfigured()) {
     return supabaseResponse;

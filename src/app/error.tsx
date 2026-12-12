@@ -14,7 +14,7 @@ export default function RootError({
       error={error}
       reset={reset}
       title="This page could not be loaded"
-      description="Something went wrong opening this page. Try again."
+      description="Something went wrong opening this page. Your plans were not changed. Educational, not advice."
     />
   );
 }

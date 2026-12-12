@@ -4,7 +4,10 @@ import { isFmpRateLimited } from "@/lib/market-data/fmp/client";
 import {
   fetchFmpDailyBars,
   fetchFmpHourlyBars,
+  normalizeOhlcTime,
 } from "@/lib/market-data/fmp/history";
+import { toFmpEquitySymbol } from "@/lib/market/csv";
+import { isE2eTestMode } from "@/lib/e2e/mode";
 import * as store from "@/lib/market-data/warehouse/store";
 import {
   DATASET_TTL_MS,
@@ -12,6 +15,7 @@ import {
   isFresh,
   isUsableStale,
   newestTimestamp,
+  PRICE_HISTORY_EMPTY_TOKEN,
   type WarehouseDataset,
 } from "@/lib/market-data/warehouse/ttl";
 
@@ -35,38 +39,48 @@ async function loadBars(
     store.readPriceHistory(symbol, timeframe),
     store.getRefreshState(symbol, dataset),
   ]);
-  const hasBars = bars.length > 0;
+  const normalizedBars = bars.map((bar) => ({
+    ...bar,
+    time: normalizeOhlcTime(bar.time),
+  }));
+  const hasBars = normalizedBars.length > 0;
   const checkedAt = newestTimestamp(
     refresh?.last_success_at,
     refresh?.last_attempt_at,
   );
-  const emptyConfirmed =
-    refresh?.status === "empty" ||
-    refresh?.error_message === "fmp_empty" ||
-    refresh?.error_message?.startsWith("fmp_empty") === true;
+  const emptyConfirmed = refresh?.error_message === PRICE_HISTORY_EMPTY_TOKEN;
 
-  if (hasBars && isFresh(updatedAt, ttl)) return bars;
-  if (emptyConfirmed && checkedAt && isFresh(checkedAt, emptyTtl)) return bars;
-  if (hasBars && checkedAt && isFresh(checkedAt, ttl)) return bars;
+  if (hasBars && isFresh(updatedAt, ttl)) return normalizedBars;
+  if (emptyConfirmed && checkedAt && isFresh(checkedAt, emptyTtl)) {
+    return normalizedBars;
+  }
+  if (hasBars && checkedAt && isFresh(checkedAt, ttl)) return normalizedBars;
 
-  const canFetch = isFmpConfigured() && !isFmpRateLimited();
+  const canFetch =
+    (isFmpConfigured() || isE2eTestMode()) && !isFmpRateLimited();
   if (!canFetch) {
-    return hasBars && isUsableStale(updatedAt, ttl) ? bars : [];
+    return hasBars && isUsableStale(updatedAt, ttl) ? normalizedBars : [];
   }
 
+  let fresh: OhlcBar[] = [];
   try {
-    await store.ensureMarketSymbols([
-      {
-        symbol,
-        assetType:
-          symbol.endsWith("USD") && symbol.length > 3 ? "crypto" : "stock",
-      },
-    ]);
-    const fresh =
+    fresh =
       timeframe === "hourly"
         ? await fetchFmpHourlyBars(symbol)
         : await fetchFmpDailyBars(symbol);
-    if (fresh.length > 0) {
+  } catch {
+    fresh = [];
+  }
+
+  if (fresh.length > 0) {
+    try {
+      await store.ensureMarketSymbols([
+        {
+          symbol,
+          assetType:
+            symbol.endsWith("USD") && symbol.length > 3 ? "crypto" : "stock",
+        },
+      ]);
       await store.ensureMarketSymbol({ symbol });
       await store.writePriceHistory({ symbol, timeframe, bars: fresh });
       await store.upsertRefreshState({
@@ -75,28 +89,25 @@ async function loadBars(
         status: "ok",
         success: true,
       });
-      return fresh;
+    } catch {
+      // A missing GRANT or warehouse outage must not drop bars we already have.
     }
+    return fresh;
+  }
 
+  try {
     await store.upsertRefreshState({
       symbol,
       dataset,
       status: "empty",
-      errorMessage: "fmp_empty",
+      errorMessage: PRICE_HISTORY_EMPTY_TOKEN,
       success: true,
     });
-    if (hasBars && isUsableStale(updatedAt, ttl)) return bars;
-    return [];
   } catch {
-    await store.upsertRefreshState({
-      symbol,
-      dataset,
-      status: "error",
-      errorMessage: "FMP history fetch failed",
-      success: false,
-    });
-    return hasBars && isUsableStale(updatedAt, ttl) ? bars : [];
+    // Negative cache is optional.
   }
+  if (hasBars && isUsableStale(updatedAt, ttl)) return normalizedBars;
+  return [];
 }
 
 /** Daily/hourly bars from `price_history`, refreshed through FMP when stale. */
@@ -104,7 +115,7 @@ export async function getCachedOhlcBars(
   symbol: string,
   timeframe: HistoryTimeframe,
 ): Promise<OhlcBar[]> {
-  const upper = symbol.trim().toUpperCase();
+  const upper = toFmpEquitySymbol(symbol);
   if (!upper) return [];
   const key = `${timeframe}:${upper}`;
   const pending = inflight.get(key);
