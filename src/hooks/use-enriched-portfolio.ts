@@ -15,7 +15,10 @@ import {
   resolvePortfolioViewScope,
   type PortfolioViewScope,
 } from "@/lib/portfolio/view-scope";
-import type { UserPortfolio } from "@/types/portfolio";
+import type { PortfolioHolding, UserPortfolio } from "@/types/portfolio";
+
+/** Stable empty list. A fresh `[]` each render retriggers price loads. */
+const EMPTY_HOLDINGS: PortfolioHolding[] = [];
 
 export type EnrichedPortfolioSource = "auto" | "primary" | "active";
 
@@ -61,7 +64,7 @@ export function useEnrichedPortfolio(
     primaryPortfolio,
     activePortfolio,
   );
-  const holdings = portfolio?.holdings ?? [];
+  const holdings = portfolio?.holdings ?? EMPTY_HOLDINGS;
 
   const {
     prices,

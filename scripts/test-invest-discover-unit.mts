@@ -80,9 +80,12 @@ assert(
 
 const tiles = investHubTiles();
 assert(
-  tiles.map((tile) => tile.title).join(",") === "Portfolio,Watchlist,Options,Discover",
-  "hub tiles are Portfolio, Watchlist, Options, and Discover",
+  tiles.map((tile) => tile.title).join(",") === "Portfolio,Watchlist,Discover",
+  "hub tiles are Portfolio, Watchlist, and Discover",
 );
+assert(!tiles.some((tile) => tile.title === "Options"), "Options is not a hub tile");
+assert(hub.includes('id="invest-search-title"'), "search stays on the Invest hub");
+assert(home.includes("TickerLookup"), "search stays on Invest when the hub flag is off");
 assert(
   tiles.every((tile) => !/assess|early opp|checkup/i.test(tile.title)),
   "removed tools have no hub tile",
