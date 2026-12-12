@@ -1,6 +1,5 @@
 import {
   INVEST_DISCOVER_PATH,
-  INVEST_OPTIONS_PATH,
   INVEST_PORTFOLIO_PATH,
   INVEST_WATCHLIST_PATH,
   investPortfolioPath,
@@ -21,17 +20,12 @@ export function investHubTiles(portfolioId?: string | null): InvestHubTile[] {
     {
       title: "Portfolio",
       href: portfolioId ? investPortfolioPath(portfolioId) : INVEST_PORTFOLIO_PATH,
-      description: "Holdings, what they are worth, and how the mix sits.",
+      description: "Holdings and options, what they are worth, and how the mix sits.",
     },
     {
       title: "Watchlist",
       href: INVEST_WATCHLIST_PATH,
       description: "Names you follow, in one list.",
-    },
-    {
-      title: "Options",
-      href: INVEST_OPTIONS_PATH,
-      description: "Option contracts kept next to the portfolio.",
     },
     {
       title: "Discover",

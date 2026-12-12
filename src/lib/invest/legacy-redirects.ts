@@ -1,7 +1,10 @@
 /**
  * Research leftovers and former top-level Invest tools fold into a pillar.
  * `permanent: false` is a 307 in next.config — never 404.
+ * Options destinations match `INVEST_OPTIONS_PATH` in `src/lib/chrome/nav.ts`.
+ * Kept as a string here so next.config does not import the nav module.
  */
+const PORTFOLIO_OPTIONS_TAB_PATH = "/invest/portfolio?tab=options";
 export const INVEST_LEGACY_REDIRECTS = [
   { source: "/analytics", destination: "/invest", permanent: false },
   { source: "/performance", destination: "/invest", permanent: false },
@@ -32,7 +35,22 @@ export const INVEST_LEGACY_REDIRECTS = [
     destination: "/invest/watchlist/:id",
     permanent: false,
   },
-  { source: "/options", destination: "/invest/options", permanent: false },
+  { source: "/options", destination: PORTFOLIO_OPTIONS_TAB_PATH, permanent: true },
+  {
+    source: "/options/:path*",
+    destination: PORTFOLIO_OPTIONS_TAB_PATH,
+    permanent: true,
+  },
+  {
+    source: "/invest/options",
+    destination: PORTFOLIO_OPTIONS_TAB_PATH,
+    permanent: true,
+  },
+  {
+    source: "/invest/options/:path*",
+    destination: PORTFOLIO_OPTIONS_TAB_PATH,
+    permanent: true,
+  },
   { source: "/chat", destination: "/invest", permanent: false },
   { source: "/chat/:path*", destination: "/invest", permanent: false },
   { source: "/assistant", destination: "/invest", permanent: false },
@@ -89,8 +107,13 @@ export function destinationForLegacyInvestPath(
   if (pathname.startsWith("/watchlist/")) {
     return `/invest${pathname}`;
   }
-  if (pathname === "/options" || pathname.startsWith("/options/")) {
-    return "/invest/options";
+  if (
+    pathname === "/options" ||
+    pathname.startsWith("/options/") ||
+    pathname === "/invest/options" ||
+    pathname.startsWith("/invest/options/")
+  ) {
+    return PORTFOLIO_OPTIONS_TAB_PATH;
   }
   if (pathname === "/chat" || pathname.startsWith("/chat/")) {
     return "/invest";
