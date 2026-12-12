@@ -101,11 +101,18 @@ export function investDiscoverPath(symbol?: string): string {
   return `${INVEST_DISCOVER_PATH}/${encodeURIComponent(symbol.toUpperCase())}`;
 }
 
-/** Shareable Discover landing for one theme. The rating for a ticker stays on `investDiscoverPath`. */
+/** Shareable Discover landing for one theme. A ticker opens the stock page at `investTickerPath`. */
 export function discoverThemePath(themeId?: string | null): string {
   const id = themeId?.trim();
   if (!id) return INVEST_DISCOVER_PATH;
   return `${INVEST_DISCOVER_PATH}?theme=${encodeURIComponent(id)}`;
+}
+
+/** Discover landing filtered to one category group, with no theme selected. */
+export function discoverGroupPath(groupId?: string | null): string {
+  const id = groupId?.trim();
+  if (!id) return INVEST_DISCOVER_PATH;
+  return `${INVEST_DISCOVER_PATH}?group=${encodeURIComponent(id)}`;
 }
 
 export function retirePlansPath(id?: string): string {

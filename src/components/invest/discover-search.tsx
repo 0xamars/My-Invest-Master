@@ -12,10 +12,7 @@ export function DiscoverSearchPanel() {
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         Look up a public company by name or ticker.
       </p>
-      <TickerLookup
-        className="mt-4 max-w-xl"
-        destination="discover"
-      />
+      <TickerLookup className="mt-4 max-w-xl" />
     </section>
   );
 }

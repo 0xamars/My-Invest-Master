@@ -33,6 +33,8 @@ export type DiscoverSections = {
   risk: string;
   /** True when every section is the intentional placeholder. */
   placeholder: boolean;
+  /** True when a live summary failed and the page should keep the ticker only. */
+  omitted: boolean;
 };
 
 export function discoverSectionIsPlaceholder(
@@ -48,6 +50,7 @@ function placeholderSections(): DiscoverSections {
     opportunity: DISCOVER_PLACEHOLDER.opportunity,
     risk: DISCOVER_PLACEHOLDER.risk,
     placeholder: true,
+    omitted: false,
   };
 }
 
@@ -83,6 +86,7 @@ export function discoverSections(input: {
       discoverSectionIsPlaceholder("overview", overview) &&
       discoverSectionIsPlaceholder("opportunity", opportunity) &&
       discoverSectionIsPlaceholder("risk", risk),
+    omitted: false,
   };
 }
 
