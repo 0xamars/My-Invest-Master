@@ -93,31 +93,33 @@ export function DiscoverCompanyView({
 
       <StockPriceCard symbol={symbol} />
 
-      {SECTION_ORDER.map((section) => {
-        const text = sections[section.id];
-        const placeholder = discoverSectionIsPlaceholder(section.id, text);
-        return (
-          <section
-            key={section.id}
-            className="budget-panel px-5 py-5"
-            aria-labelledby={`discover-${section.id}-title`}
-          >
-            <h2
-              id={`discover-${section.id}-title`}
-              className="text-sm font-semibold tracking-tight text-foreground"
-            >
-              {section.title}
-            </h2>
-            <p
-              className="mt-2 text-sm leading-relaxed whitespace-pre-line text-muted-foreground"
-              data-discover-section={section.id}
-              data-discover-placeholder={placeholder ? "true" : "false"}
-            >
-              {placeholder ? DISCOVER_PLACEHOLDER[section.id] : text}
-            </p>
-          </section>
-        );
-      })}
+      {sections.omitted
+        ? null
+        : SECTION_ORDER.map((section) => {
+            const text = sections[section.id];
+            const placeholder = discoverSectionIsPlaceholder(section.id, text);
+            return (
+              <section
+                key={section.id}
+                className="budget-panel px-5 py-5"
+                aria-labelledby={`discover-${section.id}-title`}
+              >
+                <h2
+                  id={`discover-${section.id}-title`}
+                  className="text-sm font-semibold tracking-tight text-foreground"
+                >
+                  {section.title}
+                </h2>
+                <p
+                  className="mt-2 text-sm leading-relaxed whitespace-pre-line text-muted-foreground"
+                  data-discover-section={section.id}
+                  data-discover-placeholder={placeholder ? "true" : "false"}
+                >
+                  {placeholder ? DISCOVER_PLACEHOLDER[section.id] : text}
+                </p>
+              </section>
+            );
+          })}
     </div>
   );
 }

@@ -4,15 +4,18 @@ import { DiscoverStocksSection } from "@/components/invest/discover-stocks";
 import { InvestToolsNav } from "@/components/layout/invest-tools-nav";
 import { RetirePageHeader } from "@/components/retirement/retire-ui";
 import type { DiscoverLeader } from "@/lib/invest/discover-leaders";
+import type { DiscoverGroupId } from "@/lib/invest/discover-themes";
 
 export function DiscoverLanding({
   overview,
   themeId,
+  activeGroupId,
   leaders,
   unavailable,
 }: {
   overview: boolean;
   themeId: string | null;
+  activeGroupId: DiscoverGroupId | null;
   leaders: DiscoverLeader[];
   unavailable: string | null;
 }) {
@@ -35,6 +38,7 @@ export function DiscoverLanding({
         <>
           <DiscoverCategorySection
             themeId={themeId}
+            activeGroupId={activeGroupId}
             leaders={leaders}
             unavailable={unavailable}
           />

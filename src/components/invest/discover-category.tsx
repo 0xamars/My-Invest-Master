@@ -1,87 +1,98 @@
 import Link from "next/link";
 import { DiscoverLeadersChart } from "@/components/invest/discover-leaders-chart";
+import { DiscoverLeadersTable } from "@/components/invest/discover-leaders-table";
 import { DiscoverThemeSelect } from "@/components/invest/discover-theme-select";
-import { DiscoverWatchlistButton } from "@/components/invest/discover-watchlist-button";
-import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { discoverThemePath, investDiscoverPath } from "@/lib/chrome/nav";
+import { discoverGroupPath, discoverThemePath } from "@/lib/chrome/nav";
 import {
   DISCOVER_LEADERS_LABEL,
   DISCOVER_NOT_A_RECOMMENDATION,
   type DiscoverLeader,
 } from "@/lib/invest/discover-leaders";
 import {
+  discoverGroupClusters,
   discoverThemeHeading,
   discoverThemeMenu,
   findDiscoverTheme,
-  listDiscoverThemes,
+  listDiscoverGroups,
+  type DiscoverCategoryCluster,
+  type DiscoverGroupId,
 } from "@/lib/invest/discover-themes";
 import { cn } from "@/lib/utils";
 
+function clusterRows(clusters: DiscoverCategoryCluster[]): (
+  | { kind: "flat"; themes: { id: string; label: string }[] }
+  | { kind: "nested"; cluster: DiscoverCategoryCluster }
+)[] {
+  const rows: (
+    | { kind: "flat"; themes: { id: string; label: string }[] }
+    | { kind: "nested"; cluster: DiscoverCategoryCluster }
+  )[] = [];
+  let flat: { id: string; label: string }[] = [];
+  for (const cluster of clusters) {
+    if (cluster.nested) {
+      if (flat.length > 0) {
+        rows.push({ kind: "flat", themes: flat });
+        flat = [];
+      }
+      rows.push({ kind: "nested", cluster });
+      continue;
+    }
+    flat.push(...cluster.themes);
+  }
+  if (flat.length > 0) rows.push({ kind: "flat", themes: flat });
+  return rows;
+}
+
+function ThemePill({
+  id,
+  label,
+  selected,
+}: {
+  id: string;
+  label: string;
+  selected: boolean;
+}) {
+  return (
+    <Link
+      href={discoverThemePath(id)}
+      className={cn(
+        "type-caption inline-flex rounded-full border px-3 py-1.5 transition-colors duration-200",
+        selected
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-card text-foreground hover:border-primary/40",
+      )}
+      aria-current={selected ? "page" : undefined}
+    >
+      {label}
+    </Link>
+  );
+}
+
 export function DiscoverCategorySection({
   themeId,
+  activeGroupId,
   leaders,
   unavailable,
 }: {
   themeId: string | null;
+  activeGroupId: DiscoverGroupId | null;
   leaders: DiscoverLeader[];
   unavailable: string | null;
 }) {
   const theme = findDiscoverTheme(themeId);
+  const groups = listDiscoverGroups();
+  const groupId =
+    (theme?.groupId && groups.some((group) => group.id === theme.groupId)
+      ? theme.groupId
+      : null) ??
+    (activeGroupId && groups.some((group) => group.id === activeGroupId)
+      ? activeGroupId
+      : null) ??
+    groups[0]?.id ??
+    "sectors";
+  const rows = clusterRows(discoverGroupClusters(groupId));
   const returnPath = discoverThemePath(theme?.id);
-  const themes = listDiscoverThemes();
-  const maxCap = leaders.reduce((max, leader) => Math.max(max, leader.marketCap), 0);
-  const columns: DataColumn<DiscoverLeader>[] = [
-    {
-      id: "symbol",
-      header: "Company",
-      sortValue: (row) => row.symbol,
-      cell: (leader) => (
-        <Link
-          href={investDiscoverPath(leader.symbol)}
-          className="block min-w-0 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <span className="font-semibold tracking-tight text-foreground">{leader.symbol}</span>
-          {leader.name !== leader.symbol ? (
-            <span className="mt-0.5 block truncate text-sm text-muted-foreground">{leader.name}</span>
-          ) : null}
-          <span className="budget-goal-bar mt-2 block max-w-40" aria-hidden>
-            <span
-              className="budget-goal-bar-fill budget-goal-bar-fill--ok"
-              style={{ width: `${maxCap > 0 ? Math.round((leader.marketCap / maxCap) * 100) : 0}%` }}
-            />
-          </span>
-        </Link>
-      ),
-    },
-    {
-      id: "cap",
-      header: "Market cap",
-      align: "right",
-      sortValue: (row) => row.marketCap,
-      cell: (leader) => <span className="num text-sm">{leader.marketCapLabel}</span>,
-    },
-    {
-      id: "rating",
-      header: "Rating",
-      align: "right",
-      sortValue: (row) => row.score10 ?? "",
-      cell: (leader) => (
-        <span className="num text-sm">{leader.score10 ?? "—"}</span>
-      ),
-    },
-    {
-      id: "watch",
-      header: "Watchlist",
-      cell: (leader) => (
-        <DiscoverWatchlistButton
-          symbol={leader.symbol}
-          name={leader.name}
-          returnPath={returnPath}
-        />
-      ),
-    },
-  ];
 
   return (
     <section
@@ -98,24 +109,57 @@ export function DiscoverCategorySection({
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         Pick a theme. The list is maintained, then ranked by cached market cap.
       </p>
-      <ul className="mt-4 flex flex-wrap gap-2">
-        {themes.map((item) => (
-          <li key={item.id}>
+      <div
+        className="mt-4 flex gap-1 overflow-x-auto border-b border-border"
+        role="tablist"
+        aria-label="Category groups"
+        data-discover-groups="true"
+      >
+        {groups.map((group) => {
+          const selected = group.id === groupId;
+          return (
             <Link
-              href={discoverThemePath(item.id)}
+              key={group.id}
+              href={selected && theme ? discoverThemePath(theme.id) : discoverGroupPath(group.id)}
+              role="tab"
+              aria-selected={selected}
+              data-discover-group={group.id}
               className={cn(
-                "type-caption inline-flex rounded-full border px-3 py-1.5 transition-colors duration-200",
-                themeId === item.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground hover:border-primary/40",
+                "type-caption shrink-0 border-b-2 px-3 py-2 transition-colors duration-200",
+                selected
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
-              aria-current={themeId === item.id ? "page" : undefined}
             >
-              {item.label}
+              {group.label}
             </Link>
-          </li>
-        ))}
-      </ul>
+          );
+        })}
+      </div>
+      <div className="mt-4 space-y-4" data-discover-active-group={groupId}>
+        {rows.map((row) =>
+          row.kind === "nested" ? (
+            <div key={row.cluster.id}>
+              <p className="type-caption text-muted-foreground">{row.cluster.label}</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {row.cluster.themes.map((item) => (
+                  <li key={item.id}>
+                    <ThemePill id={item.id} label={item.label} selected={themeId === item.id} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <ul key={row.themes.map((item) => item.id).join("-")} className="flex flex-wrap gap-2">
+              {row.themes.map((item) => (
+                <li key={item.id}>
+                  <ThemePill id={item.id} label={item.label} selected={themeId === item.id} />
+                </li>
+              ))}
+            </ul>
+          ),
+        )}
+      </div>
       <DiscoverThemeSelect themeId={theme?.id ?? null} menu={discoverThemeMenu()} />
 
       {theme ? (
@@ -139,13 +183,7 @@ export function DiscoverCategorySection({
           ) : (
             <div className="mt-3" data-discover-leaders="true">
               <DiscoverLeadersChart leaders={leaders} />
-              <DataTable
-                columns={columns}
-                rows={leaders}
-                getKey={(leader) => leader.symbol}
-                initialSort={{ id: "cap", direction: "desc" }}
-                caption={DISCOVER_LEADERS_LABEL}
-              />
+              <DiscoverLeadersTable leaders={leaders} returnPath={returnPath} />
             </div>
           )}
           {leaders.length > 0 ? (

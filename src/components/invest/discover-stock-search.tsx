@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { investDiscoverPath } from "@/lib/chrome/nav";
+import { investTickerPath } from "@/lib/chrome/nav";
 import { uiErrorMessage } from "@/lib/market-data/display-gate";
 import {
   cycleTypeaheadIndex,
@@ -67,8 +68,8 @@ export function DiscoverStockSearch() {
     option?.scrollIntoView({ block: "nearest" });
   }, [active, open, results.length, listId]);
 
-  function openRating(symbol: string) {
-    router.push(investDiscoverPath(symbol));
+  function openStock(symbol: string) {
+    router.push(investTickerPath(symbol));
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -91,7 +92,7 @@ export function DiscoverStockSearch() {
     if (event.key === "Enter") {
       event.preventDefault();
       const hit = results[active] ?? results[0];
-      if (hit) openRating(hit.symbol);
+      if (hit) openStock(hit.symbol);
     }
   }
 
@@ -144,17 +145,16 @@ export function DiscoverStockSearch() {
               const selected = index === active;
               return (
                 <li key={asset.symbol} role="presentation">
-                  <button
+                  <Link
                     id={`${listId}-option-${index}`}
-                    type="button"
+                    href={investTickerPath(asset.symbol)}
                     role="option"
                     aria-selected={selected}
+                    data-discover-result={asset.symbol}
                     className={`flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm focus-visible:outline-none ${
                       selected ? "bg-muted" : "hover:bg-muted/70"
                     }`}
-                    onPointerDown={(event) => event.preventDefault()}
                     onMouseEnter={() => setActive(index)}
-                    onClick={() => openRating(asset.symbol)}
                   >
                     <span className="font-semibold tracking-tight text-foreground">
                       {asset.symbol}
@@ -162,7 +162,7 @@ export function DiscoverStockSearch() {
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">
                       {asset.name}
                     </span>
-                  </button>
+                  </Link>
                 </li>
               );
             })

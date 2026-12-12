@@ -3,14 +3,14 @@
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { discoverThemePath, INVEST_DISCOVER_PATH } from "@/lib/chrome/nav";
-import type { DiscoverThemeGroup } from "@/lib/invest/discover-themes";
+import type { DiscoverMenuGroup } from "@/lib/invest/discover-themes";
 
 export function DiscoverThemeSelect({
   themeId,
   menu,
 }: {
   themeId: string | null;
-  menu: DiscoverThemeGroup[];
+  menu: DiscoverMenuGroup[];
 }) {
   const router = useRouter();
 
@@ -31,21 +31,15 @@ export function DiscoverThemeSelect({
         }}
       >
         <option value="">Choose a theme</option>
-        {menu.map((group) =>
-          group.themeId ? (
-            <option key={group.themeId} value={group.themeId}>
-              {group.label}
-            </option>
-          ) : (
-            <optgroup key={group.id} label={group.label}>
-              {group.options.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </optgroup>
-          ),
-        )}
+        {menu.map((group) => (
+          <optgroup key={group.id} label={group.label}>
+            {group.options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
       </select>
       <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
     </div>

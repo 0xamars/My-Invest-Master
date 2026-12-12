@@ -30,12 +30,13 @@ export async function loadDiscoverLeaders(
 ): Promise<DiscoverLeadersLoad> {
   const theme = findDiscoverTheme(themeId);
   if (!theme) return { leaders: [], unavailable: null };
-
-  if (!(await isFmpDisplayAllowed())) {
-    return { leaders: [], unavailable: FMP_DISPLAY_UNAVAILABLE };
-  }
+  if (theme.tickers.length === 0) return { leaders: [], unavailable: null };
 
   try {
+    if (!(await isFmpDisplayAllowed())) {
+      return { leaders: [], unavailable: FMP_DISPLAY_UNAVAILABLE };
+    }
+
     const quotes = await getCachedQuotes(
       theme.tickers.map((symbol) => ({ symbol, asset: "stock" as const })),
     );

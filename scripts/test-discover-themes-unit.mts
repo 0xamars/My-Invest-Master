@@ -2,10 +2,10 @@
  * Theme membership and cached-market-cap ranking.
  *   npx tsx --tsconfig tsconfig.json scripts/test-discover-themes-unit.mts
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DISCOVER_CATEGORIES } from "../src/data/discover-themes.ts";
-import { discoverThemePath } from "../src/lib/chrome/nav.ts";
+import { DISCOVER_CATEGORIES, DISCOVER_GROUPS } from "../src/data/discover-themes.ts";
+import { discoverGroupPath, discoverThemePath } from "../src/lib/chrome/nav.ts";
 import {
   DISCOVER_LEADER_LIMIT,
   DISCOVER_LEADERS_LABEL,
@@ -19,6 +19,7 @@ import {
   findDiscoverTheme,
   listDiscoverThemes,
 } from "../src/lib/invest/discover-themes.ts";
+import type { DiscoverCategory } from "../src/data/discover-themes.ts";
 import {
   cycleTypeaheadIndex,
   DISCOVER_SEARCH_DEBOUNCE_MS,
@@ -31,7 +32,12 @@ function assert(condition: unknown, message: string): asserts condition {
 const TICKER = /^[A-Z][A-Z0-9.]{0,9}$/;
 const themes = listDiscoverThemes();
 
-assert(themes.length >= 9, "the starting taxonomy has a theme for each category");
+assert(themes.length >= 40, "Discover covers sectors, industries, themes, income, and funds");
+assert(
+  DISCOVER_GROUPS.map((group) => group.id).join(",") ===
+    "sectors,industries,themes,income,funds",
+  "groups stay in display order",
+);
 assert(
   DISCOVER_CATEGORIES.some((category) => (category.themes?.length ?? 0) > 1),
   "at least one category has a single level of sub-themes",
@@ -39,7 +45,11 @@ assert(
 
 const ids = new Set<string>();
 for (const category of DISCOVER_CATEGORIES) {
-  assert(category.id && category.label, "every category has an id and a label");
+  assert(category.id && category.label && category.group, "every category has an id, a label, and a group");
+  assert(
+    DISCOVER_GROUPS.some((group) => group.id === category.group),
+    `${category.label} belongs to a known group`,
+  );
   assert(!ids.has(category.id), `duplicate category id ${category.id}`);
   ids.add(category.id);
   const hasThemes = (category.themes?.length ?? 0) > 0;
@@ -57,6 +67,7 @@ for (const category of DISCOVER_CATEGORIES) {
 for (const theme of themes) {
   assert(!ids.has(theme.id) || theme.id === theme.categoryId, `duplicate theme id ${theme.id}`);
   if (theme.id !== theme.categoryId) ids.add(theme.id);
+  assert(theme.tickers.length > 0, `${theme.label} resolves to zero tickers`);
   assert(theme.tickers.length >= 5, `${theme.label} has at least 5 candidates`);
   assert(theme.tickers.length <= 15, `${theme.label} stays within about 15 candidates`);
   const seen = new Set<string>();
@@ -79,19 +90,83 @@ assert(
 );
 
 const menu = discoverThemeMenu();
-const ai = menu.find((group) => group.id === "ai");
-assert(ai?.themeId === null, "AI is a group");
 assert(
-  ai?.options.map((option) => option.label).join(",") ===
-    "Chips,Networking,Data Centres,Software",
-  "AI sub-themes stay one level",
+  menu.map((group) => group.id).join(",") === "sectors,industries,themes,income,funds",
+  "the menu groups themes for the long list",
+);
+const themeGroup = menu.find((group) => group.id === "themes");
+assert(
+  themeGroup?.options.some((option) => option.id === "ai-chips" && option.label === "AI · Chips"),
+  "AI chips stays one level under its category",
 );
 assert(
-  menu.find((group) => group.id === "space")?.themeId === "space",
+  themeGroup?.options.some((option) => option.label === "AI · Software"),
+  "AI software is selectable",
+);
+assert(
+  themeGroup?.options.some((option) => option.id === "ai-data-centres"),
+  "data centres stay on the AI category",
+);
+assert(
+  themeGroup?.options.some((option) => option.id === "power-nuclear" && option.label === "Power & Grid · Nuclear"),
+  "nuclear stays selectable",
+);
+assert(
+  themeGroup?.options.some((option) => option.id === "space" && option.label === "Space"),
   "Space is selectable on its own",
+);
+for (const id of [
+  "energy",
+  "materials",
+  "industrials",
+  "consumer-discretionary",
+  "consumer-staples",
+  "health-care",
+  "financials",
+  "information-technology",
+  "communication-services",
+  "utilities",
+  "real-estate",
+  "biotechnology",
+  "cybersecurity",
+  "fintech-payments",
+  "crypto-miners",
+  "crypto-etfs",
+  "glp1",
+  "defense",
+  "evs-batteries",
+  "semiconductor-equipment",
+  "cloud",
+  "autonomy",
+  "quantum",
+  "robotics",
+  "dividend",
+  "reits",
+  "broad-etfs",
+  "sector-etfs",
+]) {
+  assert(themes.some((theme) => theme.id === id), `${id} is a selectable theme`);
+}
+const emptyMenu = discoverThemeMenu([
+  { id: "empty", label: "Empty", group: "sectors", tickers: [] },
+  {
+    id: "kept",
+    label: "Kept",
+    group: "sectors",
+    tickers: ["AAA", "BBB", "CCC", "DDD", "EEE"],
+  },
+] satisfies DiscoverCategory[]);
+assert(
+  emptyMenu.flatMap((group) => group.options).map((option) => option.id).join(",") === "kept",
+  "an empty category is hidden",
+);
+assert(
+  listDiscoverThemes([{ id: "empty", label: "Empty", group: "themes", tickers: [] }]).length === 0,
+  "a category with no tickers is not shown",
 );
 assert(discoverThemePath("ai-chips") === "/invest/discover?theme=ai-chips", "theme url");
 assert(discoverThemePath("  ") === "/invest/discover", "blank theme stays on Discover");
+assert(discoverGroupPath("sectors") === "/invest/discover?group=sectors", "group url");
 
 const quotes = new Map<string, DiscoverCandidateQuote | null>([
   ["AAA", { symbol: "AAA", name: "Alpha Co", marketCap: 50_000_000_000, score10: "7.2" }],
@@ -145,10 +220,12 @@ function source(path: string): string {
 }
 
 const category = source("src/components/invest/discover-category.tsx");
+const table = source("src/components/invest/discover-leaders-table.tsx");
 const stocks = source("src/components/invest/discover-stock-search.tsx");
 const landing = source("src/components/invest/discover-landing.tsx");
 const page = source("src/app/invest/discover/page.tsx");
 const loader = source("src/lib/invest/discover-leaders-load.ts");
+const discoverLoad = source("src/lib/invest/discover-load.ts");
 const button = source("src/components/invest/discover-watchlist-button.tsx");
 const sections = source("src/lib/invest/discover-sections.ts");
 
@@ -166,8 +243,27 @@ assert(
   "the category shows that this is not a recommendation",
 );
 assert(category.includes("Educational, not advice."), "the category carries the educational note");
-assert(category.includes("investDiscoverPath"), "a row opens the rating page");
-assert(category.includes("DiscoverWatchlistButton"), "a row can be added to the watchlist");
+assert(category.includes("data-discover-groups"), "categories are grouped in the list");
+assert(category.includes("DiscoverLeadersTable"), "leaders render from the client table");
+assert(!category.includes("DataTable"), "the server category view does not render DataTable");
+assert(!category.includes("getKey"), "the server category view does not pass getKey");
+assert(table.includes('"use client"'), "the leaders table is a client component");
+assert(table.includes("investTickerPath"), "a row opens the stock page");
+assert(table.includes("getKey="), "getKey stays next to the client table");
+assert(table.includes("<Link"), "a ticker row is a link");
+assert(table.includes("DiscoverWatchlistButton"), "a row can be added to the watchlist");
+assert(stocks.includes("investTickerPath"), "search opens the stock page");
+assert(stocks.includes("<Link"), "a search result is a link");
+assert(stocks.includes("href={investTickerPath"), "a search result has a stock href");
+assert(!stocks.includes("onPointerDown"), "pointer down does not swallow the click");
+assert(discoverLoad.includes("omitted: true"), "an AI failure drops the summary");
+assert(source("src/app/invest/discover/error.tsx").includes('"use client"'), "Discover has an error boundary");
+assert(source("src/app/error.tsx").includes('"use client"'), "the app has an error boundary");
+assert(
+  source("src/app/global-error.tsx").includes("<html") &&
+    source("src/app/global-error.tsx").includes("<body"),
+  "the root error boundary includes the document",
+);
 assert(button.includes("Add to Watchlist"), "the add control uses the watchlist label");
 assert(button.includes("On watchlist"), "a saved ticker reads On watchlist");
 assert(button.includes("addTicker"), "add uses the existing watchlist path");
@@ -209,4 +305,35 @@ const copy = [
 ].join("\n");
 assert(!/freedom|leftover|ynab|simply wall/i.test(copy), "Discover theme copy stays plain");
 
+function walk(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walk(full));
+    else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) out.push(full);
+  }
+  return out;
+}
+
+const dataTableUsers = walk(join(root, "src")).filter((file) => {
+  if (file.endsWith(`${join("components", "ui", "data-table.tsx")}`)) return false;
+  return source(file.slice(root.length + 1)).includes("DataTable");
+});
+assert(dataTableUsers.length > 0, "DataTable still has a caller");
+for (const file of dataTableUsers) {
+  const text = source(file.slice(root.length + 1));
+  assert(
+    text.includes('"use client"') || text.includes("'use client'"),
+    `${file} passes DataTable from a client component`,
+  );
+}
+
+const counts = new Map<string, number>();
+for (const theme of themes) {
+  counts.set(theme.groupLabel, (counts.get(theme.groupLabel) ?? 0) + 1);
+}
+console.log(
+  `discover themes: ${themes.length} leaves`,
+  [...counts.entries()].map(([label, count]) => `${label} ${count}`).join(", "),
+);
 console.log("discover theme unit tests passed");
