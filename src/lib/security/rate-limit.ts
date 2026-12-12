@@ -45,13 +45,28 @@ export function checkRateLimit(
   return { allowed: true, retryAfterSec: 0 };
 }
 
+/** One browser session when a Supabase auth cookie is present, else the IP. */
+export function rateLimitSubject(request: Request): string {
+  const cookie = request.headers.get("cookie") ?? "";
+  const match = cookie.match(/(?:^|;\s*)sb-[^=]*-auth-token=([^;]+)/);
+  if (match?.[1]) {
+    let hash = 2166136261;
+    const token = match[1];
+    for (let i = 0; i < token.length; i += 1) {
+      hash ^= token.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return `user:${(hash >>> 0).toString(16)}`;
+  }
+  return `ip:${clientIpFromRequest(request)}`;
+}
+
 export function rateLimitJsonResponse(
   request: Request,
   bucket: string,
   options?: { windowMs?: number; max?: number },
 ): Response | null {
-  const ip = clientIpFromRequest(request);
-  const rate = checkRateLimit(`${bucket}:${ip}`, options);
+  const rate = checkRateLimit(`${bucket}:${rateLimitSubject(request)}`, options);
   if (rate.allowed) return null;
   return Response.json(
     { error: `Too many requests. Try again in ${rate.retryAfterSec}s.` },

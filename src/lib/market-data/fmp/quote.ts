@@ -1,3 +1,4 @@
+import { normalizeQuoteChangePercent } from "@/lib/market-data/fmp/change-percent";
 import { fmpFetch, num, str } from "@/lib/market-data/fmp/client";
 
 export type FmpQuote = {
@@ -33,10 +34,14 @@ export function mapFmpQuoteRow(
     name: str(row.name),
     price,
     change: num(row.change),
-    changePercent:
-      num(row.changesPercentage) ??
-      num(row.changePercentage) ??
-      num(row.changePercent),
+    changePercent: normalizeQuoteChangePercent({
+      price,
+      change: num(row.change),
+      rawPercent:
+        num(row.changesPercentage) ??
+        num(row.changePercentage) ??
+        num(row.changePercent),
+    }),
     marketCap: num(row.marketCap) ?? num(row.mktCap),
     volume: num(row.volume),
     averageVolume: num(row.avgVolume) ?? num(row.avVolume),

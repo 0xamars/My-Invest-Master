@@ -13,7 +13,7 @@ export function InvestToolsNav({ overview }: { overview: boolean }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Invest tools" className="segmented">
+    <nav aria-label="Invest tools" className="segmented segmented--scroll" data-invest-tools="true">
       {overview ? (
         <Link
           href={INVEST_PATH}

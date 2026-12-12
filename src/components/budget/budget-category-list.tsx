@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -208,6 +210,8 @@ export function BudgetCategoryList({
   onEditCategory,
   onDeleteCategory,
 }: BudgetCategoryListProps) {
+  const params = useParams<{ id?: string }>();
+  const planId = typeof params.id === "string" ? params.id : null;
   const showPurpose = useFeatureFlag("home_overview_v2") === true;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftAmount, setDraftAmount] = useState("");
@@ -488,7 +492,16 @@ export function BudgetCategoryList({
                   >
                     <div className="flex min-w-0 items-start justify-between gap-2">
                       <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{row.category.name}</p>
+                      {planId ? (
+                        <Link
+                          href={`/budget/plans/${planId}/transactions?category=${encodeURIComponent(row.category.id)}`}
+                          className="truncate text-sm font-medium text-foreground underline-offset-2 hover:underline"
+                        >
+                          {row.category.name}
+                        </Link>
+                      ) : (
+                        <p className="truncate text-sm font-medium">{row.category.name}</p>
+                      )}
                       {row.assigned > 0 ? (
                         <div
                           className="budget-goal-bar mt-1.5 max-w-36"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { StockPriceCard } from "@/components/invest/stock-price-card";
@@ -13,12 +14,13 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RetirePanel } from "@/components/retirement/retire-ui";
 import {
+  formatQuoteChangePercent,
   formatTickerCacheAge,
-  formatTickerField,
   formatTickerMarketCap,
   formatTickerPrice,
   TICKER_UNKNOWN,
 } from "@/lib/ticker/format";
+import { isFundLikeProfile } from "@/lib/ticker/vehicle";
 import { SHOW_THE_DETAILS_LABEL } from "@/lib/journey/first-run";
 import { SCORE_NOT_A_BUY } from "@/lib/ticker/score";
 import type { TickerSnapshot } from "@/lib/ticker/types";
@@ -39,6 +41,8 @@ export function TickerReadView({
   const change = quote.changePercent;
   const name = profile.name ?? TICKER_UNKNOWN;
   const collapsed = density === "summary";
+  const fund = isFundLikeProfile(profile);
+  const [tab, setTab] = useState<"past" | "now" | "future">("past");
 
   return (
     <div
@@ -69,16 +73,15 @@ export function TickerReadView({
         <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <p className="hero-lead">{formatTickerPrice(quote.price)}</p>
           {change != null ? (
-            <p className={cn("text-sm font-medium tabular-nums", profitLossClass(change))}>
+            <p
+              className={cn("text-sm font-medium tabular-nums", profitLossClass(change))}
+              data-day-change="true"
+            >
               {quote.change != null
                 ? `${quote.change >= 0 ? "+" : ""}${formatTickerPrice(quote.change)}`
                 : null}
               {quote.change != null ? " · " : null}
-              {formatTickerField({
-                label: "Day change",
-                value: change,
-                kind: "percent",
-              })}
+              {formatQuoteChangePercent(change)}
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">Day change · {TICKER_UNKNOWN}</p>
@@ -139,13 +142,28 @@ export function TickerReadView({
         <h2 className="text-sm font-semibold">Score</h2>
         <p className="mt-1 text-sm text-muted-foreground">{SCORE_NOT_A_BUY}</p>
         <div className="mt-4">
-          <TickerScoreGraphic score={snapshot.score} />
+          <TickerScoreGraphic
+            score={snapshot.score}
+            onSelect={(next) => {
+              setTab(next);
+              document
+                .querySelector("[data-ticker-tabs]")
+                ?.scrollIntoView({ block: "start" });
+            }}
+          />
         </div>
       </RetirePanel>
       )}
 
       {collapsed ? null : (
-        <Tabs defaultValue="past" className="gap-4" data-ticker-tabs="past-now-future">
+        <Tabs
+          value={tab}
+          onValueChange={(next) => {
+            if (next === "past" || next === "now" || next === "future") setTab(next);
+          }}
+          className="gap-4"
+          data-ticker-tabs="past-now-future"
+        >
           <TabsList className="segmented h-auto w-full bg-muted p-[0.2rem] sm:w-fit">
             <TabsTrigger value="past" className="rounded-md px-4 py-1.5">
               Past
@@ -158,13 +176,13 @@ export function TickerReadView({
             </TabsTrigger>
           </TabsList>
           <TabsContent value="past" className="mt-1">
-            <TickerPastSection snapshot={snapshot} />
+            <TickerPastSection snapshot={snapshot} fund={fund} />
           </TabsContent>
           <TabsContent value="now" className="mt-1">
-            <TickerNowSection snapshot={snapshot} />
+            <TickerNowSection snapshot={snapshot} fund={fund} />
           </TabsContent>
           <TabsContent value="future" className="mt-1">
-            <TickerFutureSection snapshot={snapshot} />
+            <TickerFutureSection snapshot={snapshot} fund={fund} />
           </TabsContent>
         </Tabs>
       )}

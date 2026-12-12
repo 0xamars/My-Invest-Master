@@ -45,7 +45,7 @@ function ratingCacheKey(
 }
 
 export async function GET(request: Request) {
-  const limited = rateLimitJsonResponse(request, "analysis-rating", { max: 40 });
+  const limited = rateLimitJsonResponse(request, "analysis-rating", { max: 180 });
   if (limited) return limited;
 
   try {

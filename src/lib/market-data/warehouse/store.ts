@@ -334,6 +334,29 @@ export async function readMetrics(
   };
 }
 
+/** Cached financial scores only. Does not call FMP. */
+export async function readFinancialScores(
+  symbols: readonly string[],
+): Promise<Map<string, unknown>> {
+  const out = new Map<string, unknown>();
+  const sb = adminOrNull();
+  const unique = [...new Set(symbols.map((symbol) => symbol.toUpperCase()))].filter(Boolean);
+  if (!sb || unique.length === 0) return out;
+  const { data, error } = await sb
+    .from("company_metrics")
+    .select("symbol, data")
+    .eq("dataset", "financial_scores")
+    .eq("period_type", "na")
+    .in("symbol", unique);
+  logStoreError("readFinancialScores", error);
+  for (const row of data ?? []) {
+    if (row && typeof row.symbol === "string") {
+      out.set(row.symbol.toUpperCase(), row.data);
+    }
+  }
+  return out;
+}
+
 export async function writeMetrics(input: {
   symbol: string;
   dataset: string;

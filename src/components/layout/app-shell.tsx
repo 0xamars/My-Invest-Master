@@ -54,7 +54,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   return (
     <div className="desk-app relative flex min-h-svh flex-col bg-background">
       <AppShellHeader />
-      <main className="relative flex flex-1 flex-col px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 md:pb-10">
+      <main className="relative flex flex-1 flex-col px-4 py-6 pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8 md:pb-10">
         <div className="page-shell">{children}</div>
       </main>
       <footer className="relative hidden border-t border-border px-6 py-4 text-xs text-muted-foreground md:block lg:px-8">

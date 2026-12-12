@@ -15,7 +15,7 @@ import {
   LOGIN_PATH,
   SIGNIN_PATH,
   SIGNUP_PATH,
-  safeAuthNextPath,
+  authNextFromLocation,
 } from "@/lib/routes";
 import type { Database } from "@/types/database";
 
@@ -124,7 +124,10 @@ export async function updateSession(request: NextRequest) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = LOGIN_PATH;
     redirectUrl.search = "";
-    redirectUrl.searchParams.set("next", safeAuthNextPath(pathname));
+    redirectUrl.searchParams.set(
+      "next",
+      authNextFromLocation(pathname, request.nextUrl.search),
+    );
     const redirect = NextResponse.redirect(redirectUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirect.cookies.set(cookie.name, cookie.value);

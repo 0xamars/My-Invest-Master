@@ -115,6 +115,22 @@ assert(
   themeGroup?.options.some((option) => option.id === "space" && option.label === "Space"),
   "Space is selectable on its own",
 );
+const quantum = findDiscoverTheme("quantum");
+assert(
+  quantum?.tickers.join(",") === "IONQ,RGTI,QBTS,QUBT,ARQQ,INFQ,IBM,HON",
+  "Quantum is pure-plays plus IBM and Honeywell",
+);
+assert(
+  !quantum?.tickers.some((ticker) =>
+    ["MSFT", "GOOGL", "NVDA", "AMZN"].includes(ticker),
+  ),
+  "Quantum does not rank the mega-cap platforms",
+);
+assert(findDiscoverTheme("consumer")?.label === "Consumer", "Consumer is a theme");
+assert(
+  findDiscoverTheme("materials-commodities")?.label === "Materials & Commodities",
+  "Materials and commodities is a theme",
+);
 for (const id of [
   "energy",
   "materials",
@@ -139,6 +155,8 @@ for (const id of [
   "cloud",
   "autonomy",
   "quantum",
+  "consumer",
+  "materials-commodities",
   "robotics",
   "dividend",
   "reits",

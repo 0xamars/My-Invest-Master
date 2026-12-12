@@ -47,7 +47,13 @@ function fillRatio(axis: ScoreAxis | null): number {
   return Math.min(1, Math.max(0, (axis.passed ?? 0) / axis.scored));
 }
 
-export function TickerScoreGraphic({ score }: { score: TickerScore }) {
+export function TickerScoreGraphic({
+  score,
+  onSelect,
+}: {
+  score: TickerScore;
+  onSelect?: (tab: "past" | "now" | "future") => void;
+}) {
   const scoredAxes = ORDER.map((key) => axisAt(key, score)).filter(
     (axis): axis is ScoreAxis =>
       Boolean(axis && axis.status === "scored" && axis.checks.length),
@@ -110,7 +116,19 @@ export function TickerScoreGraphic({ score }: { score: TickerScore }) {
             const mark = formatScoreMark(axis);
             return (
               <li key={key} className="flex items-baseline justify-between gap-3 text-sm">
-                <span>{axis?.label ?? key}</span>
+                {onSelect ? (
+                  <button
+                    type="button"
+                    className="text-left underline-offset-2 hover:underline"
+                    onClick={() =>
+                      onSelect(key === "health" ? "now" : key === "future" ? "future" : "past")
+                    }
+                  >
+                    {axis?.label ?? key}
+                  </button>
+                ) : (
+                  <span>{axis?.label ?? key}</span>
+                )}
                 <span
                   className={cn(
                     "tabular-nums",

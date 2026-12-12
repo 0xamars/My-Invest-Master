@@ -110,7 +110,7 @@ export function DiscoverCategorySection({
         Pick a theme. The list is maintained, then ranked by cached market cap.
       </p>
       <div
-        className="mt-4 flex gap-1 overflow-x-auto border-b border-border"
+        className="mt-4 flex w-full min-w-0 max-w-full gap-1 overflow-x-auto border-b border-border"
         role="tablist"
         aria-label="Category groups"
         data-discover-groups="true"

@@ -7,9 +7,11 @@ import {
   FUTURE_LOOK_LINE,
   TREASURY_PROXY_NOTE,
 } from "@/lib/ticker/score";
+import { FUND_FIGURES_NOTE } from "@/lib/ticker/vehicle";
 import type { TickerSnapshot } from "@/lib/ticker/types";
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: string | null }) {
+  if (!value || value === TICKER_UNKNOWN) return null;
   return (
     <div>
       <p className="budget-metric-label">{label}</p>
@@ -32,7 +34,24 @@ function formatPrintDate(value: string | null): string {
   });
 }
 
-export function TickerFutureSection({ snapshot }: { snapshot: TickerSnapshot }) {
+export function TickerFutureSection({
+  snapshot,
+  fund = false,
+}: {
+  snapshot: TickerSnapshot;
+  fund?: boolean;
+}) {
+  if (fund) {
+    return (
+      <RetirePanel className="px-5 py-4" data-ticker-tab="future">
+        <h2 className="text-sm font-semibold">Future</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {FUND_FIGURES_NOTE}
+        </p>
+      </RetirePanel>
+    );
+  }
+
   const future = snapshot.future;
   const missingEstimates = future.years.length === 0;
   const tooFewForward = future.forwardYears < 2;
