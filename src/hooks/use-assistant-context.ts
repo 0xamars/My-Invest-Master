@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useBudgetPlans } from "@/contexts/budget-plans-context";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
@@ -60,6 +60,8 @@ function summarizeRetirementPlan(
 
 export function useAssistantContext() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get("tab");
   const { user, isLoading: isAuthLoading } = useAuth();
   const { currency } = useDisplayCurrency();
   const portfolio = useEnrichedPortfolio();
@@ -69,7 +71,13 @@ export function useAssistantContext() {
   const authRequired = isSupabaseConfigured();
   const isAuthenticated = !authRequired || Boolean(user);
 
-  const page = useMemo(() => resolveAssistantPage(pathname), [pathname]);
+  const page = useMemo(
+    () =>
+      resolveAssistantPage(
+        tab ? `${pathname}?tab=${encodeURIComponent(tab)}` : pathname,
+      ),
+    [pathname, tab],
+  );
 
   const fullContext: AssistantUserContext = useMemo(() => {
     const totalValue = portfolio.totals.currentValue || 0;

@@ -11,6 +11,7 @@ const e2eEnv = {
     process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:9",
   NEXT_PUBLIC_SUPABASE_ANON_KEY:
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "e2e-anon-key",
+  NEXT_PUBLIC_HOME_OVERVIEW_V2_ENABLED: "1",
 };
 
 export default defineConfig({

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
 import { PortfolioContent } from "@/components/portfolio/portfolio-content";
 import { RequireAuth } from "@/components/auth/require-auth";
+import { portfolioTabFromSearch } from "@/lib/chrome/nav";
 
 function PortfolioLoading() {
   return (
@@ -11,11 +12,18 @@ function PortfolioLoading() {
   );
 }
 
-export default function InvestPortfolioDetailPage() {
+export default async function InvestPortfolioDetailPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const tab = portfolioTabFromSearch(params.tab);
+
   return (
     <RequireAuth>
       <Suspense fallback={<PortfolioLoading />}>
-        <PortfolioContent />
+        <PortfolioContent tab={tab} />
       </Suspense>
     </RequireAuth>
   );

@@ -67,7 +67,7 @@ export function InvestHubView({
     <div className="desk-stack" data-invest-hub="true">
       <RetirePageHeader
         title="Invest"
-        description="Open a portfolio, a watchlist, or a public company."
+        description="Portfolio, Watchlist, Discover, and search."
       />
 
       <HoldingsSummary card={summary} />

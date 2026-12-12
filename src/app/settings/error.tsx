@@ -1,10 +1,20 @@
 "use client";
 
-import { RouteError } from "@/components/layout/route-error";
+import { RouteError } from "@/components/app-route-error";
 
-export default function SettingsError(props: {
+export default function SettingsError({
+  error,
+  reset,
+}: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} />;
+  return (
+    <RouteError
+      error={error}
+      reset={reset}
+      title="Settings could not be loaded"
+      description="This page hit an error. Try again. Educational, not advice."
+    />
+  );
 }

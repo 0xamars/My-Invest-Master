@@ -19,6 +19,8 @@ import { FreeResourceOpenGuard } from "@/components/plans/free-resource-open-gua
 import { PortfolioAllocationChart } from "@/components/analytics/portfolio-allocation-chart";
 import { PageLoading } from "@/components/layout/page-loading";
 import { PillarBackLink } from "@/components/layout/pillar-back-link";
+import { PortfolioOptionsScreen } from "@/components/portfolio/portfolio-options-screen";
+import { PortfolioTabBar } from "@/components/portfolio/portfolio-tab-bar";
 import { InlineTitle } from "@/components/ui/inline-title";
 import {
   RetireEmptyState,
@@ -50,13 +52,19 @@ import { canOpenPortfolioOnPlan } from "@/lib/plans/free-access";
 import { isArchivedHolding, isHoldingVisible } from "@/lib/portfolio/transactions";
 import { formatDisplayMoney, formatPercent } from "@/lib/portfolio/format";
 import {
+  INVEST_OPTIONS_PATH,
   INVEST_PATH,
   INVEST_PORTFOLIO_PATH,
+  type PortfolioTab,
 } from "@/lib/chrome/nav";
 import { cn } from "@/lib/utils";
 import type { PortfolioHolding } from "@/types/portfolio";
 
-export function PortfolioContent() {
+export function PortfolioContent({
+  tab = "holdings",
+}: {
+  tab?: PortfolioTab;
+}) {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const portfolioId = params.id;
@@ -126,7 +134,7 @@ export function PortfolioContent() {
 
     const portfolio = portfolios.find((item) => item.id === portfolioId);
     if (!portfolio) {
-      router.replace(INVEST_PORTFOLIO_PATH);
+      router.replace(tab === "options" ? INVEST_OPTIONS_PATH : INVEST_PORTFOLIO_PATH);
       return;
     }
 
@@ -142,6 +150,7 @@ export function PortfolioContent() {
     portfolios,
     router,
     setActivePortfolioId,
+    tab,
   ]);
 
   const visibleHoldings = useMemo(
@@ -218,9 +227,12 @@ export function PortfolioContent() {
     >
       {!isCurrencyLoaded || !isActiveReady || !activePortfolio ? (
         <PageLoading label="Loading Invest" layout="cards" />
+      ) : tab === "options" ? (
+        <PortfolioOptionsScreen portfolioId={portfolioId} />
       ) : (
-        <div className="flex flex-1 flex-col gap-3">
+        <div className="flex flex-1 flex-col gap-3" data-portfolio-tab="holdings">
           <PillarBackLink href={INVEST_PATH} label="Invest" current="Portfolio" />
+          <PortfolioTabBar active="holdings" portfolioId={portfolioId} />
           <RetirePageHeader
             title={
               <InlineTitle

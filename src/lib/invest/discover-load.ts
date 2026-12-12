@@ -67,20 +67,27 @@ async function loadDiscoverSections(
   if (!isDiscoverAiEnabled()) {
     return discoverSections({ enabled: false, narrative: null });
   }
-  const ctx = buildNarrativeContext({
-    symbol,
-    name: input.name,
-    description: input.description,
-    rating,
-    recentEvents: input.recentEvents,
-    forecast: input.forecast,
-    price: input.price,
-  });
-  const result = await getNarrativeBundle(ctx);
-  return discoverSections({
-    enabled: true,
-    narrative: narrativeToDiscoverInput(result.source, result.bundle),
-  });
+  try {
+    const ctx = buildNarrativeContext({
+      symbol,
+      name: input.name,
+      description: input.description,
+      rating,
+      recentEvents: input.recentEvents,
+      forecast: input.forecast,
+      price: input.price,
+    });
+    const result = await getNarrativeBundle(ctx);
+    return discoverSections({
+      enabled: true,
+      narrative: narrativeToDiscoverInput(result.source, result.bundle),
+    });
+  } catch {
+    return {
+      ...discoverSections({ enabled: false, narrative: null }),
+      omitted: true,
+    };
+  }
 }
 
 export type DiscoverFacts = {
@@ -167,28 +174,35 @@ export async function loadDiscoverCompany(
     return emptyCompany(upper, FMP_DISPLAY_UNAVAILABLE);
   }
 
-  const facts = await loadDiscoverFacts(upper);
-  if (!facts) {
+  try {
+    const facts = await loadDiscoverFacts(upper);
+    if (!facts) {
+      return emptyCompany(
+        upper,
+        "The company figures could not be loaded. No rating is shown.",
+      );
+    }
+
+    const view = discoverRatingView(facts.rating);
+    const sections = await loadDiscoverSections(upper, facts.rating, {
+      name: facts.name,
+      description: facts.description,
+      price: facts.price,
+      recentEvents: facts.recentEvents,
+      forecast: facts.forecast,
+    });
+
+    return {
+      symbol: upper,
+      name: facts.name,
+      rating: view,
+      sections,
+      unavailable: view.available ? null : RATING_UNAVAILABLE,
+    };
+  } catch {
     return emptyCompany(
       upper,
       "The company figures could not be loaded. No rating is shown.",
     );
   }
-
-  const view = discoverRatingView(facts.rating);
-  const sections = await loadDiscoverSections(upper, facts.rating, {
-    name: facts.name,
-    description: facts.description,
-    price: facts.price,
-    recentEvents: facts.recentEvents,
-    forecast: facts.forecast,
-  });
-
-  return {
-    symbol: upper,
-    name: facts.name,
-    rating: view,
-    sections,
-    unavailable: view.available ? null : RATING_UNAVAILABLE,
-  };
 }

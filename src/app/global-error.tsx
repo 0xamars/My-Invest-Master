@@ -1,49 +1,60 @@
 "use client";
 
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <body
         style={{
           margin: 0,
           minHeight: "100vh",
           background: "#16110C",
-          color: "#F4EFE6",
-          fontFamily: "system-ui, sans-serif",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "2rem",
+          color: "#f4efe8",
+          fontFamily: "ui-sans-serif, system-ui, sans-serif",
         }}
       >
-        <div style={{ maxWidth: "28rem" }}>
-          <h1 style={{ fontSize: "1.25rem", margin: "0 0 0.75rem" }}>
-            Something went wrong
+        <main
+          role="alert"
+          style={{
+            maxWidth: "32rem",
+            margin: "4rem auto",
+            padding: "1.5rem",
+          }}
+        >
+          <h1 style={{ fontSize: "1.125rem", fontWeight: 600, margin: 0 }}>
+            This page could not be loaded
           </h1>
-          <p style={{ margin: "0 0 1rem", lineHeight: 1.5 }}>
-            InvestSalsa hit an error loading this page. Educational, not advice.
+          <p style={{ marginTop: "0.5rem", lineHeight: 1.6, color: "#c9bfb4" }}>
+            Something went wrong. Try again. Educational, not advice.
           </p>
+          {error.digest ? (
+            <p style={{ marginTop: "0.75rem", fontSize: "0.75rem", color: "#a3988c" }}>
+              Reference {error.digest}
+            </p>
+          ) : null}
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={reset}
             style={{
-              background: "#3D8F6E",
-              color: "#16110C",
+              marginTop: "1.25rem",
+              height: "2.5rem",
+              padding: "0 1rem",
               border: 0,
-              borderRadius: "8px",
-              padding: "0.6rem 1rem",
-              font: "inherit",
+              borderRadius: "0.5rem",
+              background: "#ff7a62",
+              color: "#1c120c",
+              fontWeight: 600,
               cursor: "pointer",
             }}
           >
             Try again
           </button>
-        </div>
+        </main>
       </body>
     </html>
   );

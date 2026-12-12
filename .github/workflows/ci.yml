@@ -34,6 +34,7 @@ jobs:
           NEXT_PUBLIC_E2E_TEST_MODE: "1"
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:9
           NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-anon-key
+          NEXT_PUBLIC_HOME_OVERVIEW_V2_ENABLED: "1"
         run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Playwright smoke
@@ -43,4 +44,5 @@ jobs:
           NEXT_PUBLIC_E2E_TEST_MODE: "1"
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:9
           NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-anon-key
+          NEXT_PUBLIC_HOME_OVERVIEW_V2_ENABLED: "1"
         run: npx playwright test

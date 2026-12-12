@@ -96,12 +96,34 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await page.getByRole("link", { name: "Invest", exact: true }).first().click();
   await expect(page).toHaveURL(/\/invest$/);
   await expect(page.getByRole("heading", { name: "Invest", exact: true })).toBeVisible();
-  const investTools = page.getByRole("navigation", { name: "Invest tools" });
-  await investTools.getByRole("link", { name: "Watchlist" }).click();
+  const investPages = page.getByRole("navigation", { name: "Invest pages" });
+  await investPages.getByRole("link", { name: /Watchlist/ }).click();
   await expect(page).toHaveURL(/\/invest\/watchlist/);
   await page.goto("/invest");
-  await investTools.getByRole("link", { name: "Portfolio" }).click();
+  await investPages.getByRole("link", { name: /Portfolio/ }).click();
   await expect(page).toHaveURL(/\/invest\/portfolio/);
+  await page.getByRole("navigation", { name: "Portfolio" }).getByRole("link", { name: "Options" }).click();
+  await expect(page).toHaveURL(/tab=options/);
+  await expect(page.getByRole("heading", { name: "Options", exact: true })).toBeVisible();
+  await shot(page, `portfolio-options-${testInfo.project.name}`);
+
+  await page.goto("/invest/discover");
+  await expect(page.getByRole("heading", { name: "Discover", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Energy", exact: true }).click();
+  await expect(page).toHaveURL(/theme=energy/);
+  await expect(page.getByRole("heading", { name: "Energy", exact: true })).toBeVisible();
+  await expect(page.getByText("Largest companies in this theme by market cap").first()).toBeVisible();
+  await expect(page.locator("[data-discover-leaders='true']")).toBeVisible();
+  await expect(page.getByRole("link", { name: /XOM/ })).toBeVisible();
+  await shot(page, `discover-energy-${testInfo.project.name}`);
+
+  const search = page.getByRole("combobox", { name: "Search a public stock by name or ticker" });
+  await search.fill("NVDA");
+  await page.getByRole("option", { name: /NVDA/ }).click();
+  await expect(page).toHaveURL(/\/analysis\/NVDA$/);
+  await expect(page.getByRole("heading", { name: "NVIDIA Corporation" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "NVDA price" }).locator("svg")).toBeVisible();
+  await shot(page, `discover-nvda-${testInfo.project.name}`);
   await shot(page, `invest-watchlist-${testInfo.project.name}`);
 
   await page.goto("/retire");
