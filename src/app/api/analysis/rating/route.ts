@@ -4,6 +4,8 @@ import {
   fetchAnalysisHistory,
   fetchTechnicalSeries,
 } from "@/lib/analysis/history";
+import { fetchFmpDailyBars } from "@/lib/market-data/fmp/history";
+import { toFmpEquitySymbol } from "@/lib/market/csv";
 import { buildInvestSalsaRating } from "@/lib/analysis/rating";
 import { fetchAnalysisQuote } from "@/lib/analysis/quote";
 import {
@@ -75,26 +77,20 @@ export async function GET(request: Request) {
     if (denied) return denied;
 
     if (chartOnly) {
-      // Prefer warehouse daily/hourly when available via package for stocks
-      if (type === "stock") {
-        const pkg = await getAnalysisPackage(symbol, {
-          includeHourly: range === "1D" || range === "1W",
-        });
-        const bars =
-          range === "1D" || range === "1W"
-            ? pkg.hourlyBars.length
-              ? pkg.hourlyBars
-              : pkg.dailyBars
-            : pkg.dailyBars;
-        if (bars.length > 0) {
-          return NextResponse.json({
-            chart: { range, points: chartPointsFromBars(bars, range) },
-          });
-        }
+      const historySymbol =
+        type === "stock" ? toFmpEquitySymbol(symbol) || symbol : symbol;
+      let points = await fetchAnalysisHistory({
+        symbol: historySymbol,
+        type,
+        range,
+      });
+      // A warehouse row with no usable points must not hide a live FMP fetch.
+      if (points.length < 2 && type === "stock") {
+        const bars = await fetchFmpDailyBars(historySymbol);
+        points = chartPointsFromBars(bars, range);
       }
-      const chart = await fetchAnalysisHistory({ symbol, type, range });
       return NextResponse.json({
-        chart: { range, points: chart },
+        chart: { range, points },
       });
     }
 

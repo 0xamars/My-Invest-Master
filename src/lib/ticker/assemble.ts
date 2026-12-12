@@ -74,7 +74,7 @@ export function assembleTickerSnapshot(
   );
   const priorShares = pick(income1, "weightedAverageShsOut");
 
-  const found = Boolean(profile || (quote && price != null));
+  const found = Boolean(name || (price != null && price > 0));
 
   const years = buildYears(
     bundle.incomeAnnual,

@@ -7,6 +7,7 @@ import type {
   OhlcBar,
   PeerMetricRow,
 } from "@/lib/analysis/rating/types";
+import { isE2eTestMode } from "@/lib/e2e/mode";
 import { isFmpConfigured } from "@/lib/market-data/config";
 import { isFmpRateLimited, num, str } from "@/lib/market-data/fmp/client";
 import {
@@ -58,8 +59,10 @@ import {
   isFresh,
   isUsableStale,
   newestTimestamp,
+  PRICE_HISTORY_EMPTY_TOKEN,
   type WarehouseDataset,
 } from "@/lib/market-data/warehouse/ttl";
+import { toFmpEquitySymbol } from "@/lib/market/csv";
 import { buildEstimateOutlook } from "@/lib/market-data/warehouse/estimate-outlook";
 import { buildAnalysisForecast } from "@/lib/analysis/forecast";
 import type { AnalysisRecentEvent } from "@/lib/analysis/recent-events";
@@ -195,7 +198,8 @@ async function loadOrRefresh<T>(input: {
   }
 
   // 4) Need network — classify miss reason
-  const canFetch = isFmpConfigured() && !isFmpRateLimited();
+  const canFetch =
+    (isFmpConfigured() || isE2eTestMode()) && !isFmpRateLimited();
   if (canFetch) {
     try {
       if (hasRow) {
@@ -558,7 +562,7 @@ export async function getAnalysisPackage(
   symbol: string,
   options?: { includeHourly?: boolean },
 ): Promise<AnalysisPackage> {
-  const upper = symbol.toUpperCase().replace(/[^A-Z0-9.-]/g, "");
+  const upper = toFmpEquitySymbol(symbol);
   const existing = packageInflight.get(upper);
   if (existing) return existing;
 
@@ -1188,6 +1192,7 @@ async function buildAnalysisPackage(
     write: async (bars) => {
       await store.writePriceHistory({ symbol, timeframe: "daily", bars });
     },
+    emptyErrorToken: PRICE_HISTORY_EMPTY_TOKEN,
   });
   status.push({
     dataset: "price_daily",
@@ -1213,6 +1218,7 @@ async function buildAnalysisPackage(
       write: async (bars) => {
         await store.writePriceHistory({ symbol, timeframe: "hourly", bars });
       },
+      emptyErrorToken: PRICE_HISTORY_EMPTY_TOKEN,
     });
     hourlyBars = hourlyLoad.value;
     status.push({

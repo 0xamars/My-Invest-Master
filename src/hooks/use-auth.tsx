@@ -10,6 +10,9 @@ import {
 } from "react";
 import type { User } from "@supabase/supabase-js";
 import { explainSignInError, signupOutcome } from "@/lib/auth/confirmation";
+import { browserE2eSignedIn } from "@/lib/e2e/browser-signed-in";
+import { isE2eTestMode } from "@/lib/e2e/mode";
+import { e2eAuthUser } from "@/lib/e2e/session";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { APP_HOME_PATH } from "@/lib/routes";
@@ -39,6 +42,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isConfigured = isSupabaseConfigured();
 
   useEffect(() => {
+    if (isE2eTestMode()) {
+      setUser(browserE2eSignedIn() ? e2eAuthUser() : null);
+      setIsLoading(false);
+      return;
+    }
+
     if (!isConfigured) {
       setIsLoading(false);
       return;

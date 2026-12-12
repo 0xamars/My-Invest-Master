@@ -4,6 +4,7 @@ import {
   toEquityHistorySymbol,
   toFmpCryptoSymbol,
 } from "@/lib/market-data/fmp/symbols";
+import { normalizeOhlcTime } from "@/lib/market-data/fmp/history";
 import { getCachedOhlcBars } from "@/lib/market-data/warehouse/cached-history";
 
 export type AnalysisChartPoint = {
@@ -47,7 +48,9 @@ export async function fetchOhlcBars(input: {
     historySymbol,
     input.interval === "1h" ? "hourly" : "daily",
   );
-  return bars.filter((bar) => bar.time >= period1.getTime());
+  return bars
+    .map((bar) => ({ ...bar, time: normalizeOhlcTime(bar.time) }))
+    .filter((bar) => bar.time >= period1.getTime());
 }
 
 export async function fetchAthPrice(
@@ -78,8 +81,8 @@ export function chartPointsFromBars(
 ): AnalysisChartPoint[] {
   const cutoff = Date.now() - CHART_RANGE_MS[range];
   return bars
-    .filter((b) => b.time >= cutoff)
-    .map((b) => ({ time: b.time, close: b.close }));
+    .map((b) => ({ time: normalizeOhlcTime(b.time), close: b.close }))
+    .filter((b) => b.time >= cutoff);
 }
 
 export async function fetchAnalysisHistory(input: {

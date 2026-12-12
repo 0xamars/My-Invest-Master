@@ -1,0 +1,139 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+
+const E2E_COOKIE = "investsalsa_e2e";
+
+function trackProblems(page: Page) {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => {
+    problems.push(`pageerror: ${error.message}`);
+  });
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    if (/favicon|Download the React DevTools/i.test(text)) return;
+    if (/status of 404/.test(text) && page.url().includes("NOTAREALTICKER")) return;
+    problems.push(`console: ${text}`);
+  });
+  page.on("response", (response) => {
+    if (response.status() < 500) return;
+    problems.push(`${response.status()} ${response.url()}`);
+  });
+  return problems;
+}
+
+async function signedIn(page: Page) {
+  await page.context().addCookies([
+    {
+      name: E2E_COOKIE,
+      value: "1",
+      url: "http://127.0.0.1:3000",
+    },
+  ]);
+}
+
+async function shot(page: Page, name: string) {
+  const dir = process.env.SCREENSHOT_DIR;
+  if (!dir) return;
+  await mkdir(dir, { recursive: true });
+  await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
+}
+
+test.beforeEach(async ({ page }) => {
+  const problems = trackProblems(page);
+  page.on("close", () => undefined);
+  (page as Page & { __problems?: string[] }).__problems = problems;
+});
+
+test.afterEach(async ({ page }) => {
+  const problems = (page as Page & { __problems?: string[] }).__problems ?? [];
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("signed-out marketing, login, and signup render", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Freedom, Engineered." })).toBeVisible();
+  await expect(page.getByText("Budget · Invest · Retire")).toBeVisible();
+  await expect(page.getByText("Educational, not advice.").first()).toBeVisible();
+  await expect(page.getByText(/YNAB|Simply Wall St/i)).toHaveCount(0);
+  await shot(page, "marketing-home");
+
+  await page.getByRole("link", { name: "Create account" }).first().click();
+  await expect(page).toHaveURL(/\/signup/);
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await shot(page, "signup");
+
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await shot(page, "login");
+
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/terms");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("signed-in nav, budget, retire, settings, and a stock page", async ({ page }, testInfo) => {
+  await signedIn(page);
+  await page.goto("/budget");
+  await expect(page.getByRole("heading", { name: "Budget", exact: true })).toBeVisible();
+  await expect(page.getByText("Start with starter envelopes")).toBeVisible();
+  await shot(page, `budget-${testInfo.project.name}`);
+
+  if (testInfo.project.name === "desktop") {
+    await page.getByRole("button", { name: "Use these envelopes" }).click();
+    await expect(page).toHaveURL(/\/budget\/plans\//);
+    await expect(page.getByRole("navigation", { name: "Budget sections" })).toBeVisible();
+    for (const tab of ["Accounts", "Transactions", "Payee rules", "Reports"]) {
+      await page.getByRole("button", { name: tab, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/budget/plans/.+/${tab === "Payee rules" ? "payee-rules" : tab.toLowerCase()}`));
+    }
+    await shot(page, "budget-reports");
+  }
+
+  await page.getByRole("link", { name: "Invest", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/invest$/);
+  await expect(page.getByRole("heading", { name: "Invest", exact: true })).toBeVisible();
+  const investTools = page.getByRole("navigation", { name: "Invest tools" });
+  await investTools.getByRole("link", { name: "Watchlist" }).click();
+  await expect(page).toHaveURL(/\/invest\/watchlist/);
+  await page.goto("/invest");
+  await investTools.getByRole("link", { name: "Portfolio" }).click();
+  await expect(page).toHaveURL(/\/invest\/portfolio/);
+  await shot(page, `invest-watchlist-${testInfo.project.name}`);
+
+  await page.goto("/retire");
+  await expect(page.getByRole("heading", { name: "Retire", exact: true })).toBeVisible();
+  await expect(page.getByText(/Educational illustration only/)).toBeVisible();
+  await expect(page.getByText(/\bFreedom\b/)).toHaveCount(0);
+  await shot(page, `retire-${testInfo.project.name}`);
+
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+
+  await page.goto("/analysis/aapl");
+  await expect(page.getByRole("heading", { name: "Apple Inc." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Unknown" })).toHaveCount(0);
+  const price = page.getByRole("region", { name: "AAPL price" });
+  await expect(price.locator("svg")).toBeVisible();
+  await expect(price.getByText("Price history unavailable")).toHaveCount(0);
+  await expect(page.getByText("NO FMP PRICE HISTORY")).toHaveCount(0);
+  await shot(page, `stock-aapl-${testInfo.project.name}`);
+
+  if (testInfo.project.name === "desktop") {
+    await page.goto("/analysis/SHOP.TO");
+    await expect(page.getByRole("heading", { name: "Shopify Inc." })).toBeVisible();
+    await expect(page.getByRole("region", { name: "SHOP.TO price" }).locator("svg")).toBeVisible();
+    await shot(page, "stock-shop-to");
+
+    await page.goto("/analysis/SPY");
+    await expect(page.getByRole("heading", { name: "SPDR S&P 500 ETF Trust" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "SPY price" }).locator("svg")).toBeVisible();
+
+    await page.goto("/analysis/NOTAREALTICKER");
+    await expect(page.getByRole("heading", { name: "Ticker not found" })).toBeVisible();
+    await shot(page, "ticker-not-found");
+  }
+});

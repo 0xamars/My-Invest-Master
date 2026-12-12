@@ -1,14 +1,6 @@
 import type { OhlcBar } from "@/lib/analysis/rating/types";
 import { fmpFetch, num } from "@/lib/market-data/fmp/client";
-
-type FmpDailyRow = {
-  date?: string;
-  open?: number;
-  high?: number;
-  low?: number;
-  close?: number;
-  volume?: number;
-};
+import { toFmpEquitySymbol } from "@/lib/market/csv";
 
 type FmpIntradayRow = {
   date?: string;
@@ -19,6 +11,13 @@ type FmpIntradayRow = {
   volume?: number;
 };
 
+/** Unix seconds sneak into cached rows. Charts compare against millisecond cutoffs. */
+export function normalizeOhlcTime(time: number): number {
+  if (!Number.isFinite(time) || time <= 0) return time;
+  if (time < 1e11) return time * 1000;
+  return time;
+}
+
 function toBar(row: {
   date?: string;
   open?: number | null;
@@ -28,7 +27,7 @@ function toBar(row: {
   volume?: number | null;
 }): OhlcBar | null {
   if (!row.date) return null;
-  const time = Date.parse(row.date);
+  const time = normalizeOhlcTime(Date.parse(row.date));
   const close = num(row.close) ?? num((row as { price?: unknown }).price);
   const open = num(row.open) ?? close;
   const high = num(row.high) ?? close;
@@ -53,6 +52,35 @@ function toBar(row: {
   };
 }
 
+/** Full EOD rows use close. The light chart uses price. Both are FMP. */
+export function ohlcBarsFromFmpDailyPayload(
+  data: unknown,
+  options?: { from?: string },
+): OhlcBar[] {
+  const record =
+    data && typeof data === "object"
+      ? (data as { historical?: unknown })
+      : null;
+  const rows = Array.isArray(data)
+    ? data
+    : Array.isArray(record?.historical)
+      ? record.historical
+      : [];
+
+  const cutoff = options?.from ? Date.parse(options.from) : null;
+  const bars: OhlcBar[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const bar = toBar(row as Parameters<typeof toBar>[0]);
+    if (!bar) continue;
+    if (cutoff != null && Number.isFinite(cutoff) && bar.time < cutoff) {
+      continue;
+    }
+    bars.push(bar);
+  }
+  return bars.sort((a, b) => a.time - b.time);
+}
+
 /**
  * Canonical daily history window — month-rounded so cache keys stay stable
  * across the day and cover 5Y charts + technical series in one FMP call.
@@ -70,41 +98,41 @@ export function canonicalDailyFrom(): string {
  * Always requests the canonical ~6y window (one cache key per symbol),
  * then filters to `from` in memory when a shorter window is requested.
  */
+async function readDailyPath(
+  path: "/historical-price-eod/full" | "/historical-price-eod/light",
+  symbol: string,
+  options?: { from?: string; to?: string },
+): Promise<OhlcBar[]> {
+  const data = await fmpFetch<unknown>({
+    path,
+    query: {
+      symbol,
+      from: canonicalDailyFrom(),
+      to: options?.to,
+    },
+    revalidate: 3600,
+  });
+  return ohlcBarsFromFmpDailyPayload(data, { from: options?.from });
+}
+
 export async function fetchFmpDailyBars(
   symbol: string,
   options?: { from?: string; to?: string },
 ): Promise<OhlcBar[]> {
-  const upper = symbol.toUpperCase();
+  const upper = toFmpEquitySymbol(symbol);
+  if (!upper) return [];
   try {
-    const data = await fmpFetch<
-      { historical?: FmpDailyRow[] } | FmpDailyRow[]
-    >({
-      path: "/historical-price-eod/full",
-      query: {
-        symbol: upper,
-        from: canonicalDailyFrom(),
-        to: options?.to,
-      },
-      revalidate: 3600,
-    });
-
-    const rows = Array.isArray(data)
-      ? data
-      : Array.isArray(data.historical)
-        ? data.historical
-        : [];
-
-    const cutoff = options?.from ? Date.parse(options.from) : null;
-    const bars: OhlcBar[] = [];
-    for (const row of rows) {
-      const bar = toBar(row);
-      if (!bar) continue;
-      if (cutoff != null && Number.isFinite(cutoff) && bar.time < cutoff) {
-        continue;
-      }
-      bars.push(bar);
-    }
-    return bars.sort((a, b) => a.time - b.time);
+    const full = await readDailyPath(
+      "/historical-price-eod/full",
+      upper,
+      options,
+    );
+    if (full.length >= 2) return full;
+  } catch {
+    // Full history is missing on some keys. The light chart is still FMP.
+  }
+  try {
+    return await readDailyPath("/historical-price-eod/light", upper, options);
   } catch {
     return [];
   }
@@ -116,7 +144,8 @@ export async function fetchFmpDailyBars(
 export async function fetchFmpHourlyBars(
   symbol: string,
 ): Promise<OhlcBar[]> {
-  const upper = symbol.toUpperCase();
+  const upper = toFmpEquitySymbol(symbol);
+  if (!upper) return [];
   try {
     const rows = await fmpFetch<FmpIntradayRow[]>({
       path: "/historical-chart/1hour",

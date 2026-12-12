@@ -40,14 +40,23 @@ export async function GET(request: Request) {
   const quotes: BookTickerQuote[] = [];
   const stale: string[] = [];
 
-  for (const symbol of unique) {
-    const snapshot = await peekTickerSnapshot(symbol);
-    if (!snapshot) {
-      quotes.push(quoteFromSnapshot(symbol, null, "miss"));
-      continue;
-    }
-    if (snapshot.cache.status === "stale") stale.push(symbol);
-    quotes.push(quoteFromSnapshot(symbol, snapshot, snapshot.cache.status));
+  const loaded = await Promise.all(
+    unique.map(async (symbol) => {
+      const peeked = await peekTickerSnapshot(symbol);
+      if (peeked?.cache.status === "stale") stale.push(symbol);
+      if (peeked?.found) return peeked;
+      return getTickerSnapshot(symbol);
+    }),
+  );
+
+  for (const snapshot of loaded) {
+    quotes.push(
+      quoteFromSnapshot(
+        snapshot.symbol,
+        snapshot.found ? snapshot : null,
+        snapshot.found ? snapshot.cache.status : "miss",
+      ),
+    );
   }
 
   if (stale.length) {

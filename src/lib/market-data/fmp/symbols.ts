@@ -1,6 +1,6 @@
-import { toQuoteSymbol } from "@/lib/market/csv";
+import { toFmpEquitySymbol, toQuoteSymbol } from "@/lib/market/csv";
 
-export { toQuoteSymbol };
+export { toFmpEquitySymbol, toQuoteSymbol };
 
 /**
  * FMP pair symbols this app already emits. Base tickers stored on holdings
@@ -65,7 +65,7 @@ export function toFmpCryptoSymbol(symbol: string): string {
   return `${compact}USD`;
 }
 
-/** Same cleaning the Analysis Package uses for equity warehouse keys. */
+/** Equity history key. Same FMP symbol quotes use, so SHOP.TO and BRK-B both hit. */
 export function toEquityHistorySymbol(symbol: string): string {
-  return symbol.toUpperCase().replace(/[^A-Z0-9.-]/g, "");
+  return toFmpEquitySymbol(symbol);
 }

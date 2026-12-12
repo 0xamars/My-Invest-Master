@@ -1,9 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { isE2eTestMode } from "@/lib/e2e/mode";
+import { E2E_COOKIE } from "@/lib/e2e/session";
+import { e2eSupabase } from "@/lib/e2e/supabase-stub";
 import { mergeSessionCookieOptions } from "@/lib/security/cookies";
 import type { Database } from "@/types/database";
 
-export async function createClient() {
+export async function createClient(): Promise<SupabaseClient<Database>> {
+  if (isE2eTestMode()) {
+    const cookieStore = await cookies();
+    const signedIn = cookieStore.get(E2E_COOKIE)?.value === "1";
+    return e2eSupabase(signedIn) as SupabaseClient<Database>;
+  }
+
   const cookieStore = await cookies();
 
   return createServerClient<Database>(

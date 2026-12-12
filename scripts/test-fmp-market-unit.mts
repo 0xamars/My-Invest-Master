@@ -6,7 +6,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { heatmapStockFromQuote } from "../src/lib/market/fetch-heatmap.ts";
 import { newsForBookSymbols } from "../src/lib/market/fetch-news.ts";
-import { toQuoteSymbol } from "../src/lib/market/csv.ts";
+import { toFmpEquitySymbol, toQuoteSymbol } from "../src/lib/market/csv.ts";
+import {
+  normalizeOhlcTime,
+  ohlcBarsFromFmpDailyPayload,
+} from "../src/lib/market-data/fmp/history.ts";
 import {
   fmpNewsId,
   fmpNewsTimestamp,
@@ -37,6 +41,30 @@ function assert(condition: unknown, message: string) {
 
 assert(toQuoteSymbol("brk.b") === "BRK-B", "share class dot becomes a dash");
 assert(toQuoteSymbol("aapl") === "AAPL", "plain ticker is uppercased");
+assert(toQuoteSymbol("shop.to") === "SHOP.TO", "Toronto suffix stays dotted");
+assert(toFmpEquitySymbol("SPY") === "SPY", "ETF symbol stays put");
+assert(toFmpEquitySymbol("vod.l") === "VOD.L", "London suffix stays dotted");
+assert(normalizeOhlcTime(1_700_000_000) === 1_700_000_000_000, "seconds become ms");
+assert(normalizeOhlcTime(1_700_000_000_000) === 1_700_000_000_000, "ms stays ms");
+const lightBars = ohlcBarsFromFmpDailyPayload([
+  { symbol: "AAPL", date: "2026-12-01", price: 190.1, volume: 10 },
+  { symbol: "AAPL", date: "2026-12-02", price: 191.2, volume: 11 },
+]);
+assert(lightBars.length === 2, "light chart price becomes a close");
+assert(lightBars[0]?.close === 190.1, "light close is the price");
+const fullBars = ohlcBarsFromFmpDailyPayload({
+  historical: [
+    {
+      date: "2026-12-03",
+      open: 1,
+      high: 3,
+      low: 1,
+      close: 2,
+      volume: 4,
+    },
+  ],
+});
+assert(fullBars.length === 1 && fullBars[0]?.close === 2, "wrapped historical rows parse");
 assert(toFmpCryptoSymbol("btc") === "BTCUSD", "BTC becomes BTCUSD");
 assert(toFmpCryptoSymbol("ETH") === "ETHUSD", "ETH becomes ETHUSD");
 assert(toFmpCryptoSymbol("sol") === "SOLUSD", "SOL becomes SOLUSD");
@@ -68,7 +96,8 @@ assert(
 );
 assert(toFmpCryptoSymbol("BTC-USDT") === "BTCUSD", "dashed USDT pair compacts to USD");
 assert(toFmpCryptoSymbol("BTC/USD") === "BTCUSD", "slashed pair is already a pair");
-assert(toEquityHistorySymbol("brk.b") === "BRK.B", "history key keeps the package form");
+assert(toEquityHistorySymbol("brk.b") === "BRK-B", "history uses the FMP share-class symbol");
+assert(toEquityHistorySymbol("shop.to") === "SHOP.TO", "history keeps the exchange suffix");
 
 assert(
   fmpSymbolForRequest({ symbol: "brk.b", asset: "stock" }) === "BRK-B",

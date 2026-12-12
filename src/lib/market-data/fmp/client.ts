@@ -1,3 +1,5 @@
+import { e2eFmpFixture } from "@/lib/e2e/fmp-fixtures";
+import { isE2eTestMode } from "@/lib/e2e/mode";
 import { FMP_API_BASE, getFmpApiKey } from "@/lib/market-data/config";
 
 export class FmpConfigError extends Error {
@@ -205,6 +207,10 @@ function hasFmpErrorPayload(data: unknown): string | null {
  * - Dev call-scope accounting
  */
 export async function fmpFetch<T>(options: FmpFetchOptions): Promise<T> {
+  if (isE2eTestMode()) {
+    return e2eFmpFixture(options) as T;
+  }
+
   const apiKey = getFmpApiKey();
   if (!apiKey) {
     throw new FmpConfigError();
