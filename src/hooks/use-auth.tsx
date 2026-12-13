@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import type { User } from "@supabase/supabase-js";
-import { explainSignInError, signupOutcome } from "@/lib/auth/confirmation";
+import { explainSignInError, explainSignupError, signupOutcome } from "@/lib/auth/confirmation";
 import { browserE2eSignedIn } from "@/lib/e2e/browser-signed-in";
 import { isE2eTestMode } from "@/lib/e2e/mode";
 import { e2eAuthUser } from "@/lib/e2e/session";
@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return signupOutcome({
         user: data.user,
         session: data.session,
-        errorMessage: error?.message ?? null,
+        errorMessage: explainSignupError(error),
       });
     },
     [isConfigured],

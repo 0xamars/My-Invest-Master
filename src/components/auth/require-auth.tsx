@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { usePublicSignupEnabled } from "@/components/auth/public-signup-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { useGoToMarketingHome } from "@/lib/navigation/marketing-home";
 import { LOGIN_PATH, SIGNUP_PATH } from "@/lib/routes";
@@ -27,6 +28,7 @@ export function RequireAuth({
   description = "Budget, Invest, and Retire are available after you sign in. Your plans are stored in Supabase.",
 }: RequireAuthProps) {
   const { user, isLoading } = useAuth();
+  const signupEnabled = usePublicSignupEnabled();
   const goToMarketingHome = useGoToMarketingHome();
 
   if (isLoading) {
@@ -76,9 +78,11 @@ export function RequireAuth({
             <LogIn className="size-4" />
             Sign in
           </Button>
-          <Button variant="outline" render={<Link href={SIGNUP_PATH} />}>
-            Create account
-          </Button>
+          {signupEnabled ? (
+            <Button variant="outline" render={<Link href={SIGNUP_PATH} />}>
+              Create account
+            </Button>
+          ) : null}
         </CardContent>
       </Card>
     );

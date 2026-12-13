@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Landmark, PieChart, Sunrise, type LucideIcon } from "lucide-react";
 import { PublicChrome } from "@/components/layout/public-chrome";
 import { buttonVariants } from "@/components/ui/button";
+import { isPublicSignupEnabled } from "@/lib/auth/public-signup";
 import { SIGNUP_PATH } from "@/lib/routes";
 
 const EYEBROW = "Budget · Invest · Retire";
@@ -50,6 +51,7 @@ function HeroArt() {
 }
 
 export function MarketingHomePage() {
+  const signupOpen = isPublicSignupEnabled();
   return (
     <PublicChrome contentClassName="flex flex-col">
       <section className="mx-auto grid w-full max-w-5xl items-center gap-12 px-6 pb-6 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16 lg:pb-10 lg:pt-24">
@@ -59,17 +61,19 @@ export function MarketingHomePage() {
           <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-foreground sm:text-lg">
             {BENEFIT}
           </p>
-          <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <Link
-              href={SIGNUP_PATH}
-              className={buttonVariants({
-                size: "lg",
-                className: "premium-cta w-full sm:w-auto",
-              })}
-            >
-              Create account
-            </Link>
-          </div>
+          {signupOpen ? (
+            <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Link
+                href={SIGNUP_PATH}
+                className={buttonVariants({
+                  size: "lg",
+                  className: "premium-cta w-full sm:w-auto",
+                })}
+              >
+                Create account
+              </Link>
+            </div>
+          ) : null}
           <p className="type-small mt-4 text-[var(--fg-muted)]">Educational, not advice.</p>
         </div>
         <HeroArt />
@@ -95,17 +99,19 @@ export function MarketingHomePage() {
           <h2 className="type-h2 max-w-xl text-balance">
             Money you can still assign, what you own, and when you can stop working.
           </h2>
-          <div className="mt-8">
-            <Link
-              href={SIGNUP_PATH}
-              className={buttonVariants({
-                size: "lg",
-                className: "premium-cta w-full sm:w-auto",
-              })}
-            >
-              Create account
-            </Link>
-          </div>
+          {signupOpen ? (
+            <div className="mt-8">
+              <Link
+                href={SIGNUP_PATH}
+                className={buttonVariants({
+                  size: "lg",
+                  className: "premium-cta w-full sm:w-auto",
+                })}
+              >
+                Create account
+              </Link>
+            </div>
+          ) : null}
           <p className="type-small mt-4 text-[var(--fg-muted)]">Educational, not advice.</p>
         </div>
       </section>

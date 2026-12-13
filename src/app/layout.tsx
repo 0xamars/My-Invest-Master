@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono } from "next/font/google";
+import { PublicSignupProvider } from "@/components/auth/public-signup-provider";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/layout/app-shell";
+import { isPublicSignupEnabled } from "@/lib/auth/public-signup";
 import {
   BRAND,
   BRAND_SIZE,
@@ -66,9 +68,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full font-sans">
-        <Providers>
-          <AppShell>{children}</AppShell>
-        </Providers>
+        <PublicSignupProvider enabled={isPublicSignupEnabled()}>
+          <Providers>
+            <AppShell>{children}</AppShell>
+          </Providers>
+        </PublicSignupProvider>
       </body>
     </html>
   );

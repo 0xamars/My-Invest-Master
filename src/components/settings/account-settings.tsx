@@ -10,12 +10,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { usePublicSignupEnabled } from "@/components/auth/public-signup-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { useGoToMarketingHome } from "@/lib/navigation/marketing-home";
 import { LOGIN_PATH, SIGNUP_PATH } from "@/lib/routes";
 
 export function AccountSettings() {
   const { user, isLoading, isConfigured, signOut } = useAuth();
+  const signupEnabled = usePublicSignupEnabled();
   const goToMarketingHome = useGoToMarketingHome();
 
   if (isLoading) {
@@ -91,9 +93,11 @@ export function AccountSettings() {
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
         <Button render={<Link href={LOGIN_PATH} />}>Sign in</Button>
-        <Button variant="outline" render={<Link href={SIGNUP_PATH} />}>
-          Create account
-        </Button>
+        {signupEnabled ? (
+          <Button variant="outline" render={<Link href={SIGNUP_PATH} />}>
+            Create account
+          </Button>
+        ) : null}
       </CardContent>
     </Card>
   );
