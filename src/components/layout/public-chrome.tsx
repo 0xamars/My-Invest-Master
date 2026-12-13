@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo, PasoMark } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
+import { usePublicSignupEnabled } from "@/components/auth/public-signup-provider";
 import { useAuth } from "@/hooks/use-auth";
 import {
   LOGIN_PATH,
@@ -17,10 +18,11 @@ import { cn } from "@/lib/utils";
 function PublicHeader({ innerClassName }: { innerClassName?: string }) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const signupEnabled = usePublicSignupEnabled();
   const onSignIn = pathname === LOGIN_PATH || pathname === SIGNIN_PATH;
   const onCreateAccount = pathname === SIGNUP_PATH;
   const showSignIn = !user && !onSignIn;
-  const showCreateAccount = !user && !onCreateAccount;
+  const showCreateAccount = signupEnabled && !user && !onCreateAccount;
 
   return (
     <header className="portal-header sticky top-0 z-20">

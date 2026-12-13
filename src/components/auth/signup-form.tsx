@@ -8,7 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
-import { CHECK_YOUR_EMAIL_MESSAGE, signupNextStep } from "@/lib/auth/confirmation";
+import {
+  CHECK_YOUR_EMAIL_MESSAGE,
+  explainSignupError,
+  signupNextStep,
+} from "@/lib/auth/confirmation";
 import { signedInLandingPath } from "@/lib/journey/landing";
 import { LOGIN_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/routes";
 
@@ -20,6 +24,7 @@ export function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [needsEmailConfirmation, setNeedsEmailConfirmation] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const errorText = explainSignupError(error);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -29,7 +34,7 @@ export function SignupForm() {
     setIsSubmitting(false);
     const next = signupNextStep(result);
     if (next === "show-error") {
-      setError(result.error);
+      setError(explainSignupError(result.error));
       return;
     }
     if (next === "check-email") {
@@ -95,7 +100,11 @@ export function SignupForm() {
             />
           </div>
 
-          {error ? <p className="type-small text-[var(--fg-danger)]">{error}</p> : null}
+          {errorText ? (
+            <p className="type-small text-[var(--fg-danger)]" role="alert">
+              {errorText}
+            </p>
+          ) : null}
 
           <Button type="submit" className="premium-cta w-full" disabled={isSubmitting}>
             {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : null}

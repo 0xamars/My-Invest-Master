@@ -38,7 +38,7 @@ Learn/Do tabs and the Money Profile quiz are unshipped. `/money-profile` redirec
 
 ## Middleware and landing
 
-- Signed-out public marketing (`/`) leads with Budget, Invest, and Retire. The only **Freedom** is the hero **Freedom, Engineered.** The benefit line is leftover cash, what you own, and when you can stop working. The hero and the bottom CTA are Create account. Trust is Educational, not advice. Three feature cards are the page focus. No example plan, no example dollar numbers, no Canada-only claim, and no couples-only pitch. After logout, marketing shows Sign in.
+- Signed-out public marketing (`/`) leads with Budget, Invest, and Retire. The only **Freedom** is the hero **Freedom, Engineered.** The benefit line is leftover cash, what you own, and when you can stop working. While `PUBLIC_SIGNUP_ENABLED` is unset, the homepage has no signup CTA and `/signup` says signups are closed, with a link to sign in. When that flag is on, the hero and the bottom CTA are Create account. Trust is Educational, not advice. Three feature cards are the page focus. No example plan, no example dollar numbers, no Canada-only claim, and no couples-only pitch. After logout, marketing shows Sign in.
 - Signed-in `/` goes to Home (`/home`).
 - Logo click when signed in goes to Home. Logo when signed out goes to `/`.
 - Signed-in header is Logo, Budget | Invest | Retire, and an account menu with Settings and Sign out. Home is not a nav pillar.

@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { usePublicSignupEnabled } from "@/components/auth/public-signup-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { CHECK_YOUR_EMAIL_MESSAGE } from "@/lib/auth/confirmation";
 import { SIGNUP_PATH, safeAuthNextPath } from "@/lib/routes";
@@ -21,6 +22,7 @@ export function LoginForm({
   confirmEmailNotice?: boolean;
 }) {
   const { isConfigured, signIn, requestPasswordReset } = useAuth();
+  const signupEnabled = usePublicSignupEnabled();
   const router = useRouter();
   const next = safeAuthNextPath(nextPath);
 
@@ -134,12 +136,14 @@ export function LoginForm({
         </form>
       )}
 
-      <p className="type-small text-[var(--fg-muted)]">
-        Need an account?{" "}
-        <Link href={SIGNUP_PATH} className="text-[var(--brand-green-text)] hover:underline">
-          Create account
-        </Link>
-      </p>
+      {signupEnabled ? (
+        <p className="type-small text-[var(--fg-muted)]">
+          Need an account?{" "}
+          <Link href={SIGNUP_PATH} className="text-[var(--brand-green-text)] hover:underline">
+            Create account
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

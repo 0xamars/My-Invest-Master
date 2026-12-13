@@ -12,6 +12,7 @@ const e2eEnv = {
   NEXT_PUBLIC_SUPABASE_ANON_KEY:
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "e2e-anon-key",
   NEXT_PUBLIC_HOME_OVERVIEW_V2_ENABLED: "1",
+  PUBLIC_SIGNUP_ENABLED: "0",
 };
 
 export default defineConfig({

@@ -56,17 +56,28 @@ test("signed-out marketing, login, and signup render", async ({ page }) => {
   await expect(page.getByText("Budget · Invest · Retire")).toBeVisible();
   await expect(page.getByText("Educational, not advice.").first()).toBeVisible();
   await expect(page.getByText(/YNAB|Simply Wall St/i)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Create account" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create account" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Sign up" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Get started" })).toHaveCount(0);
   await shot(page, "marketing-home");
 
-  await page.getByRole("link", { name: "Create account" }).first().click();
-  await expect(page).toHaveURL(/\/signup/);
-  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.goto("/signup");
+  await expect(page.getByRole("heading", { name: "Signups are closed for now" })).toBeVisible();
+  await expect(page.locator("form")).toHaveCount(0);
+  await expect(page.getByLabel("Email")).toHaveCount(0);
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await expect(page.getByText(/waitlist/i)).toHaveCount(0);
+  const signIn = page.getByRole("link", { name: "Sign in" });
+  await expect(signIn.first()).toBeVisible();
+  await expect(signIn.first()).toHaveAttribute("href", "/login");
   await shot(page, "signup");
 
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create account" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create account" })).toHaveCount(0);
   await shot(page, "login");
 
   await page.goto("/privacy");

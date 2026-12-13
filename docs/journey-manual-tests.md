@@ -47,7 +47,7 @@ Sandbox and production setup are in `docs/plaid.md`.
 
 ## 6. Signed-out public page still works. Chat still gone.
 
-1. Open `/` signed out. Marketing loads in the first HTML, with no full-page spinner. Hero is **Freedom, Engineered.** The benefit line is leftover cash, what you own, and when you can stop working. The hero and the bottom CTA are Create account. Trust is Educational, not advice. Budget, Invest, and Retire are three feature cards. No example dollar numbers, no account-order comparison, no Canada-only claim, and no couples-only pitch.
+1. Open `/` signed out. Marketing loads in the first HTML, with no full-page spinner. Hero is **Freedom, Engineered.** The benefit line is leftover cash, what you own, and when you can stop working. With public signup off (the default), the homepage has no Create account, Sign up, or Get started link, and `/signup` says signups are closed with a link to sign in and no form. With `PUBLIC_SIGNUP_ENABLED` on, the hero and the bottom CTA are Create account. Trust is Educational, not advice. Budget, Invest, and Retire are three feature cards. No example dollar numbers, no account-order comparison, no Canada-only claim, and no couples-only pitch.
 2. `/chat` and `/assistant` redirect to Invest. No assistant FAB.
 3. `/freedom` redirects to Retire. `/money-profile` redirects to Home. Signed-out `/home` asks for sign-in.
 

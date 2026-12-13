@@ -12,9 +12,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { usePublicSignupEnabled } from "@/components/auth/public-signup-provider";
 import { useAuth } from "@/hooks/use-auth";
 import {
   CHECK_YOUR_EMAIL_MESSAGE,
+  explainSignupError,
+  SIGNUPS_CLOSED_MESSAGE,
   signupNextStep,
 } from "@/lib/auth/confirmation";
 
@@ -32,20 +35,24 @@ export function AuthDialog({
   onSuccess,
 }: AuthDialogProps) {
   const { isConfigured, signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<"sign-in" | "sign-up">(defaultMode);
+  const signupEnabled = usePublicSignupEnabled();
+  const [mode, setMode] = useState<"sign-in" | "sign-up">(
+    defaultMode === "sign-up" && signupEnabled ? "sign-up" : "sign-in",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const errorText = explainSignupError(error);
 
   useEffect(() => {
     if (open) {
-      setMode(defaultMode);
+      setMode(defaultMode === "sign-up" && signupEnabled ? "sign-up" : "sign-in");
       setError(null);
       setMessage(null);
     }
-  }, [open, defaultMode]);
+  }, [open, defaultMode, signupEnabled]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -65,11 +72,18 @@ export function AuthDialog({
       return;
     }
 
+    if (!signupEnabled) {
+      setIsSubmitting(false);
+      setMode("sign-in");
+      setError(SIGNUPS_CLOSED_MESSAGE);
+      return;
+    }
+
     const result = await signUp(email, password);
     setIsSubmitting(false);
     const next = signupNextStep(result);
     if (next === "show-error") {
-      setError(result.error);
+      setError(explainSignupError(result.error));
       return;
     }
     if (next === "check-email") {
@@ -129,7 +143,7 @@ export function AuthDialog({
               />
             </div>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {errorText ? <p className="text-sm text-destructive">{errorText}</p> : null}
             {message && (
               <p className="text-sm text-muted-foreground">{message}</p>
             )}
@@ -139,19 +153,21 @@ export function AuthDialog({
                 {isSubmitting && <Loader2 className="size-4 animate-spin" />}
                 {mode === "sign-in" ? "Sign in" : "Create account"}
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setMode(mode === "sign-in" ? "sign-up" : "sign-in");
-                  setError(null);
-                  setMessage(null);
-                }}
-              >
-                {mode === "sign-in"
-                  ? "Need an account? Create account"
-                  : "Already have an account? Sign in"}
-              </Button>
+              {signupEnabled ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setMode(mode === "sign-in" ? "sign-up" : "sign-in");
+                    setError(null);
+                    setMessage(null);
+                  }}
+                >
+                  {mode === "sign-in"
+                    ? "Need an account? Create account"
+                    : "Already have an account? Sign in"}
+                </Button>
+              ) : null}
             </div>
           </form>
         )}
