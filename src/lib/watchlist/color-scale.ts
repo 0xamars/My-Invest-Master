@@ -95,12 +95,28 @@ export function scaleTintCss(rgb: ScaleRgb, alpha = SCALE_TINT_ALPHA): string {
 export function columnColorTints(
   values: readonly unknown[],
   kind: ColorScaleKind,
+  options?: { negativeIsWorst?: boolean },
 ): Array<string | null> {
   if (kind === "none") return values.map(() => null);
-  const ranks = scalePercentileRanks(values);
-  return ranks.map((rank) =>
-    rank == null ? null : scaleTintCss(rgbForPercentile(rank, kind)),
+  if (!options?.negativeIsWorst) {
+    const ranks = scalePercentileRanks(values);
+    return ranks.map((rank) =>
+      rank == null ? null : scaleTintCss(rgbForPercentile(rank, kind)),
+    );
+  }
+
+  const parsed = values.map((value) => parseScaleValue(value));
+  const positive = parsed.map((value) =>
+    value != null && value > 0 ? value : null,
   );
+  const ranks = scalePercentileRanks(positive);
+  return parsed.map((value, index) => {
+    if (value == null) return null;
+    if (value < 0) return scaleTintCss(SCOUT_RED);
+    if (value === 0) return null;
+    const rank = ranks[index];
+    return rank == null ? null : scaleTintCss(rgbForPercentile(rank, kind));
+  });
 }
 
 /**

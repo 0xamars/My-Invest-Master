@@ -189,6 +189,13 @@ function quoteChangeRatio(row: Row | null, key: string): number | null {
 
 function earningsMultiple(value: number | null, negativeEarnings: boolean): CriterionCell {
   if (negativeEarnings || (value != null && value < 0)) return naCell();
+  if (value === 0) return missingCell();
+  return valueCell(value);
+}
+
+/** A multiple of exactly 0 is missing data, not a real cheap reading. */
+function multipleCell(value: number | null): CriterionCell {
+  if (value === 0) return missingCell();
   return valueCell(value);
 }
 
@@ -244,11 +251,11 @@ export function assembleWatchlistCells(
     salesQuarterYoy: valueCell(quarterVsYearAgo(quarter)),
     epsGrowth: valueCell(pick(growth, "epsgrowth") ?? pick(growth, "epsGrowth")),
     pe: earningsMultiple(pe, negativeEarnings && (pe == null || pe < 0)),
-    ps: valueCell(pick(ratios, "priceToSalesRatioTTM")),
-    pb: valueCell(pick(ratios, "priceToBookRatioTTM")),
-    pfcf: valueCell(pick(ratios, "priceToFreeCashFlowRatioTTM")),
-    peg: valueCell(pick(ratios, "priceToEarningsGrowthRatioTTM")),
-    forwardPe: forward,
+    ps: multipleCell(pick(ratios, "priceToSalesRatioTTM")),
+    pb: multipleCell(pick(ratios, "priceToBookRatioTTM")),
+    pfcf: multipleCell(pick(ratios, "priceToFreeCashFlowRatioTTM")),
+    peg: multipleCell(pick(ratios, "priceToEarningsGrowthRatioTTM")),
+    forwardPe: forward.kind === "value" && forward.value === 0 ? missingCell() : forward,
     fcfYield: valueCell(pick(metrics, "freeCashFlowYieldTTM")),
     grossMargin: valueCell(pick(ratios, "grossProfitMarginTTM")),
     operatingMargin: valueCell(pick(ratios, "operatingProfitMarginTTM")),
