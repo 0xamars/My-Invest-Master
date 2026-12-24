@@ -1,9 +1,9 @@
-import Link from "next/link";
+import { DiscoverCategoryBrowser } from "@/components/invest/discover-category-browser";
 import { DiscoverLeadersChart } from "@/components/invest/discover-leaders-chart";
 import { DiscoverLeadersTable } from "@/components/invest/discover-leaders-table";
 import { DiscoverThemeSelect } from "@/components/invest/discover-theme-select";
 import { EmptyState } from "@/components/ui/empty-state";
-import { discoverGroupPath, discoverThemePath } from "@/lib/chrome/nav";
+import { discoverThemePath } from "@/lib/chrome/nav";
 import {
   DISCOVER_LEADERS_LABEL,
   DISCOVER_NOT_A_RECOMMENDATION,
@@ -15,59 +15,8 @@ import {
   discoverThemeMenu,
   findDiscoverTheme,
   listDiscoverGroups,
-  type DiscoverCategoryCluster,
   type DiscoverGroupId,
 } from "@/lib/invest/discover-themes";
-import { cn } from "@/lib/utils";
-
-function clusterRows(clusters: DiscoverCategoryCluster[]): (
-  | { kind: "flat"; themes: { id: string; label: string }[] }
-  | { kind: "nested"; cluster: DiscoverCategoryCluster }
-)[] {
-  const rows: (
-    | { kind: "flat"; themes: { id: string; label: string }[] }
-    | { kind: "nested"; cluster: DiscoverCategoryCluster }
-  )[] = [];
-  let flat: { id: string; label: string }[] = [];
-  for (const cluster of clusters) {
-    if (cluster.nested) {
-      if (flat.length > 0) {
-        rows.push({ kind: "flat", themes: flat });
-        flat = [];
-      }
-      rows.push({ kind: "nested", cluster });
-      continue;
-    }
-    flat.push(...cluster.themes);
-  }
-  if (flat.length > 0) rows.push({ kind: "flat", themes: flat });
-  return rows;
-}
-
-function ThemePill({
-  id,
-  label,
-  selected,
-}: {
-  id: string;
-  label: string;
-  selected: boolean;
-}) {
-  return (
-    <Link
-      href={discoverThemePath(id)}
-      className={cn(
-        "type-caption inline-flex rounded-full border px-3 py-1.5 transition-colors duration-200",
-        selected
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-card text-foreground hover:border-primary/40",
-      )}
-      aria-current={selected ? "page" : undefined}
-    >
-      {label}
-    </Link>
-  );
-}
 
 export function DiscoverCategorySection({
   themeId,
@@ -91,7 +40,11 @@ export function DiscoverCategorySection({
       : null) ??
     groups[0]?.id ??
     "sectors";
-  const rows = clusterRows(discoverGroupClusters(groupId));
+  const browserGroups = groups.map((group) => ({
+    id: group.id,
+    label: group.label,
+    clusters: discoverGroupClusters(group.id),
+  }));
   const returnPath = discoverThemePath(theme?.id);
 
   return (
@@ -109,57 +62,11 @@ export function DiscoverCategorySection({
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         Pick a theme. The list is maintained, then ranked by cached market cap.
       </p>
-      <div
-        className="mt-4 flex w-full min-w-0 max-w-full gap-1 overflow-x-auto border-b border-border"
-        role="tablist"
-        aria-label="Category groups"
-        data-discover-groups="true"
-      >
-        {groups.map((group) => {
-          const selected = group.id === groupId;
-          return (
-            <Link
-              key={group.id}
-              href={selected && theme ? discoverThemePath(theme.id) : discoverGroupPath(group.id)}
-              role="tab"
-              aria-selected={selected}
-              data-discover-group={group.id}
-              className={cn(
-                "type-caption shrink-0 border-b-2 px-3 py-2 transition-colors duration-200",
-                selected
-                  ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {group.label}
-            </Link>
-          );
-        })}
-      </div>
-      <div className="mt-4 space-y-4" data-discover-active-group={groupId}>
-        {rows.map((row) =>
-          row.kind === "nested" ? (
-            <div key={row.cluster.id}>
-              <p className="type-caption text-muted-foreground">{row.cluster.label}</p>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {row.cluster.themes.map((item) => (
-                  <li key={item.id}>
-                    <ThemePill id={item.id} label={item.label} selected={themeId === item.id} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <ul key={row.themes.map((item) => item.id).join("-")} className="flex flex-wrap gap-2">
-              {row.themes.map((item) => (
-                <li key={item.id}>
-                  <ThemePill id={item.id} label={item.label} selected={themeId === item.id} />
-                </li>
-              ))}
-            </ul>
-          ),
-        )}
-      </div>
+      <DiscoverCategoryBrowser
+        groups={browserGroups}
+        activeGroupId={groupId}
+        themeId={theme?.id ?? null}
+      />
       <DiscoverThemeSelect themeId={theme?.id ?? null} menu={discoverThemeMenu()} />
 
       {theme ? (

@@ -13,6 +13,8 @@ const KNOWN: Record<string, { name: string; price: number; exchange: string }> =
   SPY: { name: "SPDR S&P 500 ETF Trust", price: 562.14, exchange: "NYSE" },
   XOM: { name: "Exxon Mobil Corporation", price: 118.4, exchange: "NYSE" },
   CVX: { name: "Chevron Corporation", price: 154.2, exchange: "NYSE" },
+  NEM: { name: "Newmont Corporation", price: 108.5, exchange: "NYSE" },
+  AEM: { name: "Agnico Eagle Mines Limited", price: 171.4, exchange: "NYSE" },
 };
 
 function symbolFrom(query: FixtureOptions["query"]): string {
