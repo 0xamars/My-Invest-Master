@@ -22,6 +22,8 @@
  * FMP lists SPCX as Space Exploration Technologies Corp. (NASDAQ) and ANT
  * as Anthropic PBC (NASDAQ). Both have live quotes, so they stay.
  * Quantum is pure-plays plus IBM and Honeywell, not the mega-cap platform names.
+ * Narrow themes keep pure-plays so mega-caps and legacy primes do not
+ * crowd the market-cap top 5. Each leaf is meant to rank a distinct top 5.
  */
 
 export const DISCOVER_GROUPS = [
@@ -110,31 +112,31 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "utilities",
     label: "Utilities",
     group: "sectors",
-    tickers: ["NEE", "SO", "DUK", "CEG", "AEP", "D", "SRE", "XEL", "EXC", "ED", "ETR", "VST"],
+    tickers: ["NEE", "SO", "DUK", "AEP", "D", "SRE", "XEL", "EXC", "ED", "ETR", "PEG", "EIX"],
   },
   {
     id: "real-estate",
     label: "Real Estate",
     group: "sectors",
-    tickers: ["PLD", "WELL", "EQIX", "AMT", "SPG", "PSA", "O", "DLR", "VICI", "MAA", "SBAC", "EXR"],
+    tickers: ["WELL", "PLD", "EQIX", "AMT", "SPG", "CBRE", "DLR", "PSA", "O", "VICI", "EXR", "MAA"],
   },
   {
     id: "oil-gas",
     label: "Oil & Gas",
     group: "industries",
-    tickers: ["XOM", "CVX", "COP", "EOG", "OXY", "SLB", "HAL", "MPC", "VLO", "PSX", "WMB", "OKE"],
+    tickers: ["XOM", "CVX", "COP", "EOG", "CNQ", "OXY", "FANG", "DVN", "EQT", "APA", "OVV", "PR"],
   },
   {
     id: "metals-mining",
     label: "Metals & Mining",
     group: "industries",
-    tickers: ["FCX", "NEM", "SCCO", "STLD", "NUE", "MP", "ALB", "B", "TECK", "RIO", "BHP", "AA"],
+    tickers: ["FCX", "NEM", "SCCO", "STLD", "NUE", "MP", "ALB", "B", "TECK", "AA", "HBM", "CLF"],
   },
   {
     id: "aerospace",
     label: "Aerospace",
     group: "industries",
-    tickers: ["SPCX", "GE", "RTX", "BA", "LMT", "NOC", "GD", "TDG", "LHX", "HII", "AXON", "HON"],
+    tickers: ["SPCX", "GE", "BA", "HWM", "TDG", "HEI", "TXT", "HON", "RTX", "LHX", "AXON", "GD"],
   },
   {
     id: "machinery",
@@ -224,7 +226,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "media",
     label: "Media & Entertainment",
     group: "industries",
-    tickers: ["NFLX", "DIS", "CMCSA", "LYV", "GOOGL", "META", "CHTR", "SPOT", "RBLX", "TTWO", "RDDT"],
+    tickers: ["DIS", "NFLX", "CMCSA", "LYV", "SPOT", "FOXA", "NWSA", "NYT", "RBLX", "TTWO", "SIRI", "NXST"],
   },
   {
     id: "chemicals-specialty",
@@ -242,7 +244,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "copper-critical-minerals",
     label: "Copper & Critical Minerals",
     group: "industries",
-    tickers: ["FCX", "SCCO", "TECK", "BHP", "RIO", "HBM", "MP", "ALB", "AA", "SQM", "VALE"],
+    tickers: ["FCX", "SCCO", "TECK", "HBM", "ERO", "MP", "ALB", "SQM", "LAC", "SGML", "CCJ", "UUUU"],
   },
   {
     id: "steel-aluminum",
@@ -266,7 +268,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "airlines-travel",
     label: "Airlines & Travel",
     group: "industries",
-    tickers: ["DAL", "UAL", "LUV", "AAL", "ALK", "BKNG", "ABNB", "EXPE", "MAR", "HLT", "H", "RCL"],
+    tickers: ["DAL", "UAL", "LUV", "AAL", "RYAAY", "ALK", "CCL", "RCL", "NCLH", "CPA", "SKYW"],
   },
   {
     id: "apparel-luxury",
@@ -308,19 +310,19 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "capital-markets-brokerages",
     label: "Capital Markets & Brokerages",
     group: "industries",
-    tickers: ["GS", "MS", "SCHW", "HOOD", "IBKR", "RJF", "LPLA", "EVR", "VIRT", "JPM", "C", "BAC"],
+    tickers: ["GS", "MS", "SCHW", "IBKR", "HOOD", "RJF", "SF", "JEF", "EVR", "LAZ", "HLI", "PJT", "VIRT"],
   },
   {
     id: "gaming-streaming-social",
     label: "Gaming Streaming & Social",
     group: "industries",
-    tickers: ["NFLX", "DIS", "RBLX", "TTWO", "SPOT", "SNAP", "PINS", "RDDT", "U", "META", "GOOGL", "DKNG"],
+    tickers: ["NFLX", "SPOT", "RBLX", "TTWO", "RDDT", "SNAP", "PINS", "U", "SONY", "NTES", "DKNG"],
   },
   {
     id: "advertising-adtech",
     label: "Advertising & AdTech",
     group: "industries",
-    tickers: ["APP", "TTD", "OMC", "MGNI", "PUBM", "META", "GOOGL", "PINS", "SNAP", "RDDT", "AMZN", "U"],
+    tickers: ["APP", "TTD", "OMC", "WPP", "PINS", "SNAP", "ZETA", "MGNI", "PUBM", "CRTO", "DSP"],
   },
   {
     id: "oilfield-services-refining",
@@ -332,7 +334,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "pipelines-midstream",
     label: "Pipelines & Midstream",
     group: "industries",
-    tickers: ["WMB", "OKE", "KMI", "EPD", "MPLX", "PAA", "TRGP", "LNG", "WES", "AM", "HESM", "ENB"],
+    tickers: ["ENB", "WMB", "KMI", "TRGP", "OKE", "LNG", "DTM", "PBA", "KNTK"],
   },
   {
     id: "ai",
@@ -342,23 +344,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
       {
         id: "ai-chips",
         label: "Chips",
-        tickers: [
-          "NVDA",
-          "AVGO",
-          "TSM",
-          "AMD",
-          "MU",
-          "ASML",
-          "AMAT",
-          "INTC",
-          "TXN",
-          "LRCX",
-          "KLAC",
-          "ARM",
-          "QCOM",
-          "ADI",
-          "MRVL",
-        ],
+        tickers: ["NVDA", "AVGO", "AMD", "ARM", "MRVL", "ALAB", "CRDO", "MPWR"],
       },
       {
         id: "ai-networking",
@@ -374,25 +360,25 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
         id: "ai-software",
         label: "Software",
         tickers: [
-          "MSFT",
-          "GOOGL",
-          "AMZN",
-          "META",
-          "PLTR",
-          "ORCL",
-          "IBM",
           "ANT",
-          "SNOW",
-          "ADBE",
+          "PLTR",
+          "APP",
           "NOW",
           "CRM",
+          "SNOW",
           "DDOG",
+          "PATH",
+          "GTLB",
+          "ESTC",
+          "SOUN",
+          "TEM",
+          "AI",
         ],
       },
       {
         id: "ai-memory-storage",
         label: "Memory & Storage",
-        tickers: ["MU", "WDC", "STX", "P", "NTAP", "SMCI", "DELL", "NTNX", "HPQ", "SNDK", "ANET", "CLS"],
+        tickers: ["MU", "STX", "WDC", "NTAP", "SNDK", "SIMO", "RMBS", "SMTC"],
       },
       {
         id: "ai-edge",
@@ -409,7 +395,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
       {
         id: "power-utilities",
         label: "Utilities & Generation",
-        tickers: ["NEE", "SO", "DUK", "AEP", "D", "SRE", "XEL", "EXC", "ED", "CEG", "VST", "ETR"],
+        tickers: ["CEG", "VST", "NRG", "TLN", "PCG", "EXC", "ETR", "PEG", "EIX"],
       },
       {
         id: "power-equipment",
@@ -424,12 +410,12 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
       {
         id: "power-solar",
         label: "Solar & Clean Energy",
-        tickers: ["FSLR", "ENPH", "SEDG", "RUN", "NXT", "ARRY", "CSIQ", "SHLS", "NEE", "BE", "NRG", "PCG"],
+        tickers: ["FSLR", "ENPH", "NXT", "RUN", "SEDG", "ARRY", "SHLS", "CSIQ", "JKS", "BEP", "CWEN", "BE"],
       },
       {
         id: "power-storage",
         label: "Energy Storage",
-        tickers: ["FLNC", "BE", "TSLA", "ALB", "QS", "ENPH", "GNRC", "GEV", "EOSE", "PLUG", "NRG", "NEE"],
+        tickers: ["FLNC", "ENS", "ALB", "SQM", "QS", "EOSE", "ENVX", "AMPX", "SLDP", "STEM"],
       },
     ],
   },
@@ -443,7 +429,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "autonomy",
     label: "Autonomy",
     group: "themes",
-    tickers: ["TSLA", "GOOGL", "GM", "MBLY", "AUR", "AEVA", "HSAI", "OUST", "APTV", "AMBA", "F"],
+    tickers: ["TSLA", "MBLY", "AUR", "PONY", "WRD", "HSAI", "OUST", "INVZ", "AEVA", "APTV", "UBER"],
   },
   {
     id: "space",
@@ -461,13 +447,13 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "consumer",
     label: "Consumer",
     group: "themes",
-    tickers: ["AMZN", "SHOP", "NKE", "SBUX", "HD", "WMT", "COST", "TGT", "MCD", "LULU", "ULTA", "BKNG"],
+    tickers: ["NKE", "SBUX", "MCD", "CMG", "LULU", "DECK", "MNST", "ELF", "ONON", "CAVA", "CELH", "DUOL"],
   },
   {
     id: "materials-commodities",
     label: "Materials & Commodities",
     group: "themes",
-    tickers: ["LIN", "SHW", "ECL", "FCX", "NEM", "APD", "NUE", "SCCO", "AA", "CF", "MOS", "CLF"],
+    tickers: ["BHP", "RIO", "FCX", "SCCO", "NEM", "VALE", "CCJ", "NTR", "NUE", "STLD", "AA"],
   },
   {
     id: "cybersecurity",
@@ -513,13 +499,13 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "defense",
     label: "Defense",
     group: "themes",
-    tickers: ["LMT", "RTX", "NOC", "GD", "BA", "LHX", "HII", "TDG", "AXON", "KTOS", "LDOS", "GE"],
+    tickers: ["LMT", "RTX", "NOC", "GD", "LHX", "HII", "AXON", "KTOS", "LDOS", "BA", "TDG", "TXT"],
   },
   {
     id: "evs-batteries",
     label: "EVs & Batteries",
     group: "themes",
-    tickers: ["TSLA", "GM", "F", "RIVN", "ALB", "QS", "LCID", "SQM", "MP", "APTV"],
+    tickers: ["TSLA", "RIVN", "LI", "XPEV", "NIO", "LCID", "ALB", "SQM", "QS", "CHPT", "EVGO"],
   },
   {
     id: "semiconductor-equipment",
@@ -537,31 +523,31 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "drones-defense",
     label: "Drones & Autonomous Defense",
     group: "themes",
-    tickers: ["AVAV", "KTOS", "AXON", "LHX", "RCAT", "ONDS", "LMT", "NOC", "RTX", "TXT", "HEI", "TDG"],
+    tickers: ["AVAV", "KTOS", "DRS", "TDY", "ESLT", "RCAT", "ONDS", "UMAC", "MRCY"],
   },
   {
     id: "evtol-air-mobility",
     label: "eVTOL & Air Mobility",
     group: "themes",
-    tickers: ["JOBY", "ACHR", "EH", "BA", "HON", "GE", "RTX", "LMT", "SPCX", "TXT", "HEI"],
+    tickers: ["JOBY", "ACHR", "EH", "EVEX", "EVTL", "SRFM", "HOVR", "BETA", "UP"],
   },
   {
     id: "digital-health",
     label: "Digital Health & Telemedicine",
     group: "themes",
-    tickers: ["TDOC", "DOCS", "HIMS", "VEEV", "HQY", "OSCR", "AMWL", "UNH", "CVS", "ISRG", "DXCM"],
+    tickers: ["HIMS", "VEEV", "DOCS", "TDOC", "OSCR", "LFST", "PHR", "WAY", "TEM", "GDRX", "CERT"],
   },
   {
     id: "gene-editing-oncology",
     label: "Gene Editing & Precision Oncology",
     group: "themes",
-    tickers: ["CRSP", "NTLA", "BEAM", "EDIT", "RXRX", "ILMN", "VRTX", "REGN", "NTRA", "GH", "MRNA", "BNTX"],
+    tickers: ["CRSP", "NTLA", "BEAM", "NTRA", "ILMN", "GH", "TWST", "PACB", "RXRX", "RVMD", "ALNY", "ARWR", "IOVA"],
   },
   {
     id: "medtech-surgical-robotics",
     label: "MedTech & Surgical Robotics",
     group: "themes",
-    tickers: ["ISRG", "SYK", "MDT", "BSX", "PRCT", "ALGN", "DXCM", "PODD", "EW", "ZBH", "BDX", "ABT"],
+    tickers: ["ISRG", "SYK", "BSX", "EW", "DXCM", "PODD", "PRCT", "GMED", "TNDM", "RMD", "ALGN"],
   },
   {
     id: "water-waste",
@@ -573,13 +559,13 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "reshoring-infrastructure",
     label: "Reshoring & US Infrastructure",
     group: "themes",
-    tickers: ["CAT", "DE", "URI", "VMC", "MLM", "PWR", "FIX", "STRL", "NUE", "EMR", "ETN", "GEV"],
+    tickers: ["PWR", "URI", "VMC", "MLM", "EME", "FIX", "MTZ", "STRL", "J", "ACM", "FLR", "NUE", "STLD"],
   },
   {
     id: "supply-chain-logistics",
     label: "Supply Chain & Logistics",
     group: "themes",
-    tickers: ["UPS", "FDX", "UNP", "CSX", "ODFL", "EXPD", "CHRW", "XPO", "JBHT", "GXO", "NSC", "UBER"],
+    tickers: ["UPS", "FDX", "ODFL", "XPO", "JBHT", "EXPD", "CHRW", "SAIA", "GXO", "MATX", "ZIM", "MANH", "DSGX"],
   },
   {
     id: "enterprise-saas",
@@ -591,7 +577,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "gig-economy",
     label: "Gig Economy & Digital Commerce",
     group: "themes",
-    tickers: ["UBER", "LYFT", "DASH", "ABNB", "CART", "ETSY", "SHOP", "AMZN", "EBAY", "CHWY", "SE", "MELI"],
+    tickers: ["UBER", "DASH", "ABNB", "LYFT", "CART", "GRAB", "FVRR", "UPWK", "ETSY", "TASK"],
   },
   {
     id: "sports-betting-gaming",
@@ -603,7 +589,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "travel-experience",
     label: "Travel & Experience Economy",
     group: "themes",
-    tickers: ["BKNG", "ABNB", "MAR", "HLT", "EXPE", "RCL", "CCL", "NCLH", "LYV", "DAL", "UAL", "H"],
+    tickers: ["BKNG", "ABNB", "MAR", "HLT", "LYV", "EXPE", "TCOM", "MGM", "WYNN", "TRIP"],
   },
   {
     id: "agtech-food-security",
@@ -621,7 +607,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "inflation-hedges",
     label: "Inflation & Commodity Hedges",
     group: "themes",
-    tickers: ["GLD", "SLV", "GDX", "XLE", "DBC", "PDBC", "TIP", "VTIP", "USO", "IAU", "XOP", "GDXJ"],
+    tickers: ["TIP", "VTIP", "STIP", "SCHP", "PDBC", "DBC", "GSG", "GUNR", "INFL", "RINF"],
   },
   {
     id: "dividend",
@@ -633,7 +619,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "reits",
     label: "REITs",
     group: "income",
-    tickers: ["PLD", "WELL", "EQIX", "AMT", "SPG", "PSA", "O", "DLR", "VICI", "MAA", "SBAC", "EXR"],
+    tickers: ["O", "VICI", "PSA", "EXR", "NNN", "STAG", "WPC", "EPRT", "AGNC", "GLPI", "ADC"],
   },
   {
     id: "dividend-aristocrats",
@@ -645,7 +631,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "high-yield-mlps",
     label: "High-Yield & MLPs",
     group: "income",
-    tickers: ["EPD", "MPLX", "PAA", "WES", "HESM", "AM", "MO", "VZ", "OKE", "WMB", "KMI", "ENB"],
+    tickers: ["EPD", "MPLX", "PAA", "WES", "HESM", "AM", "AMLP", "MLPA", "JEPI", "JEPQ", "MO", "BTI"],
   },
   {
     id: "bdcs-preferred",
@@ -657,7 +643,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "data-center-tower-reits",
     label: "Data Center & Tower REITs",
     group: "income",
-    tickers: ["EQIX", "DLR", "AMT", "CCI", "SBAC", "IRM", "UNIT", "WELL", "PLD", "EXR"],
+    tickers: ["EQIX", "DLR", "AMT", "CCI", "SBAC", "IRM", "UNIT", "SRVR"],
   },
   {
     id: "industrial-retail-reits",
@@ -741,7 +727,7 @@ export const DISCOVER_CATEGORIES: readonly DiscoverCategory[] = [
     id: "wide-moat-quality",
     label: "Wide-Moat Quality",
     group: "regions-styles",
-    tickers: ["AAPL", "MSFT", "GOOGL", "V", "MA", "COST", "JNJ", "PG", "KO", "HD", "CAT", "LIN", "SPGI", "MCO"],
+    tickers: ["BRK.B", "V", "MA", "COST", "SPGI", "MCO", "MSCI", "FICO", "CPRT", "ORLY", "CTAS", "HEI"],
   },
   {
     id: "high-growth-leaders",
