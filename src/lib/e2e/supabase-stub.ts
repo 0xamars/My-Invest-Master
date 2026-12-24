@@ -1,8 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { e2eAuthUser } from "@/lib/e2e/session";
+import { e2eWatchlistPlanRows } from "@/lib/e2e/watchlist-fixtures";
 
-function queryBuilder() {
-  const result = { data: [] as unknown[], error: null, count: 0, status: 200, statusText: "OK" };
+function queryBuilder(table: string, signedIn: boolean) {
+  const data =
+    signedIn && table === "user_watchlist_plans" ? e2eWatchlistPlanRows() : [];
+  const result = { data, error: null, count: data.length, status: 200, statusText: "OK" };
   const builder: Record<string, unknown> = {};
   const chain = () => builder;
   for (const method of [
@@ -70,7 +73,7 @@ export function e2eSupabase(signedIn: boolean): SupabaseClient {
         error: null,
       }),
     },
-    from: () => queryBuilder(),
+    from: (table: string) => queryBuilder(table, signedIn),
     rpc: async () => ({ data: null, error: null }),
   } as unknown as SupabaseClient;
 }

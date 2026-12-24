@@ -9,9 +9,22 @@ import {
 } from "../src/lib/portfolio/below-high.ts";
 import { assembleWatchlistCells } from "../src/lib/watchlist/assemble.ts";
 import {
+  CRITERIA,
   defaultWatchlistGroups,
   parseWatchlistGroups,
 } from "../src/lib/watchlist/criteria.ts";
+import {
+  columnColorTints,
+  parseScaleValue,
+  rgbForPercentile,
+  scalePercentileRanks,
+  scaleTintCss,
+  SCOUT_GREEN,
+  SCOUT_RED,
+  SCOUT_YELLOW,
+  targetVsPriceTint,
+} from "../src/lib/watchlist/color-scale.ts";
+import { criterionShortLabel } from "../src/lib/watchlist/present.ts";
 import {
   averageMatchScores,
   percentileRanks,
@@ -264,5 +277,114 @@ assert(crypto.belowHistoryHigh.kind === "missing", "crypto has no history high")
 assert(crypto.marketCap.kind === "value" && crypto.marketCap.value === 80, "crypto can still show company size");
 close(crypto.below1yHigh.value, -0.5, "crypto can still show the quote high");
 close(crypto.perf1m.value, 0.05, "quote change percent points become a ratio");
+
+for (const criterion of CRITERIA) {
+  assert(
+    criterion.shortLabel.trim().length > 0,
+    `${criterion.id} needs a short desktop label`,
+  );
+  assert(
+    criterion.colorScale === "higher-green" ||
+      criterion.colorScale === "higher-red" ||
+      criterion.colorScale === "none",
+    `${criterion.id} needs a colorScale`,
+  );
+  if (criterion.colorScale === "higher-green") {
+    assert(
+      criterion.direction === "higher",
+      `${criterion.id} higher-green must agree with direction higher`,
+    );
+  }
+  if (criterion.colorScale === "higher-red") {
+    assert(
+      criterion.direction === "lower",
+      `${criterion.id} higher-red must agree with direction lower`,
+    );
+  }
+}
+assert(
+  criterionShortLabel("belowHistoryHigh", "Below all-time high") === "vs ATH",
+  "full history uses the ATH short label",
+);
+assert(
+  criterionShortLabel("belowHistoryHigh", "Below 6-year high") === "vs 6Y high",
+  "a short history uses the 6-year short label",
+);
+
+assert(parseScaleValue(null) == null, "null is skipped");
+assert(parseScaleValue(Number.NaN) == null, "NaN is skipped");
+assert(parseScaleValue("n/a") == null, "n/a is skipped");
+assert(parseScaleValue("—") == null, "a dash is skipped");
+assert(parseScaleValue(12.5) === 12.5, "a finite number is kept");
+
+const ranks = scalePercentileRanks([1, 2, 3, null, "n/a", "—"]);
+assert(ranks[0] === 0 && ranks[1] === 50 && ranks[2] === 100, "three values rank 0, 50, 100");
+assert(ranks[3] == null && ranks[4] == null && ranks[5] == null, "null, n/a, and dash stay unranked");
+assert(
+  scalePercentileRanks([4]).every((rank) => rank == null),
+  "one value cannot be ranked",
+);
+assert(
+  scalePercentileRanks([null, "—"]).every((rank) => rank == null),
+  "no numeric values means no ranks",
+);
+
+const median = rgbForPercentile(50, "higher-green");
+assert(
+  median.r === SCOUT_YELLOW.r && median.g === SCOUT_YELLOW.g && median.b === SCOUT_YELLOW.b,
+  "the median percentile is yellow",
+);
+const lowGreen = rgbForPercentile(0, "higher-green");
+assert(
+  lowGreen.r === SCOUT_RED.r && lowGreen.g === SCOUT_RED.g && lowGreen.b === SCOUT_RED.b,
+  "higher-green paints the lowest rank red",
+);
+const highGreen = rgbForPercentile(100, "higher-green");
+assert(
+  highGreen.r === SCOUT_GREEN.r && highGreen.g === SCOUT_GREEN.g && highGreen.b === SCOUT_GREEN.b,
+  "higher-green paints the highest rank green",
+);
+const lowRed = rgbForPercentile(0, "higher-red");
+assert(
+  lowRed.r === SCOUT_GREEN.r && lowRed.g === SCOUT_GREEN.g && lowRed.b === SCOUT_GREEN.b,
+  "higher-red paints the lowest rank green",
+);
+const highRed = rgbForPercentile(100, "higher-red");
+assert(
+  highRed.r === SCOUT_RED.r && highRed.g === SCOUT_RED.g && highRed.b === SCOUT_RED.b,
+  "higher-red paints the highest rank red",
+);
+const medianRed = rgbForPercentile(50, "higher-red");
+assert(
+  medianRed.r === SCOUT_YELLOW.r &&
+    medianRed.g === SCOUT_YELLOW.g &&
+    medianRed.b === SCOUT_YELLOW.b,
+  "higher-red still paints the median yellow",
+);
+
+const greenTints = columnColorTints([10, 20, 30], "higher-green");
+assert(greenTints[0] === scaleTintCss(SCOUT_RED), "lowest higher-green cell is a red tint");
+assert(greenTints[1] === scaleTintCss(SCOUT_YELLOW), "median higher-green cell is a yellow tint");
+assert(greenTints[2] === scaleTintCss(SCOUT_GREEN), "highest higher-green cell is a green tint");
+const redTints = columnColorTints([10, 20, 30], "higher-red");
+assert(redTints[0] === scaleTintCss(SCOUT_GREEN), "lowest higher-red cell is a green tint");
+assert(redTints[2] === scaleTintCss(SCOUT_RED), "highest higher-red cell is a red tint");
+assert(
+  columnColorTints([1, null, "n/a"], "higher-green").every((tint) => tint == null),
+  "fewer than two numeric values get no color",
+);
+assert(
+  columnColorTints([1, 2, 3], "none").every((tint) => tint == null),
+  "colorScale none never tints",
+);
+assert(
+  targetVsPriceTint(120, 100) === scaleTintCss(SCOUT_GREEN),
+  "an average target above the price is green",
+);
+assert(
+  targetVsPriceTint(80, 100) === scaleTintCss(SCOUT_RED),
+  "an average target below the price is red",
+);
+assert(targetVsPriceTint(null, 100) == null, "a missing target stays uncolored");
 
 console.log("watchlist compare unit tests passed");

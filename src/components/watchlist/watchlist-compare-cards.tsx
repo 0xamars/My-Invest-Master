@@ -8,6 +8,7 @@ import {
   CompareCheck,
   MatchBadge,
   OwnershipLabel,
+  scaleTintStyle,
 } from "@/components/watchlist/watchlist-compare-ui";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +19,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { investTickerPath } from "@/lib/chrome/nav";
-import { profitLossClass } from "@/lib/portfolio/format";
 import {
   criterionById,
   toggledCriteria,
@@ -49,11 +49,9 @@ function cardKeys(groups: WatchlistGroupPrefs): Criterion[] {
 function FigureText({
   row,
   criterion,
-  historyLabel,
 }: {
   row: WatchlistCompareRow | undefined;
   criterion: Criterion;
-  historyLabel: "Below all-time high" | "Below 6-year high";
 }) {
   const cell = row?.cells[criterion.id];
   const fundamental =
@@ -69,13 +67,7 @@ function FigureText({
     return <Skeleton className="h-4 w-16" />;
   }
   const text = formatCriterionCell(criterion, cell);
-  const signed =
-    criterion.tone === "change" && cell?.kind === "value" && cell.value != null;
-  return (
-    <span className={cn("tabular-nums", signed && profitLossClass(cell?.value ?? 0))}>
-      {text}
-    </span>
-  );
+  return <span className="tabular-nums text-foreground">{text}</span>;
 }
 
 export function WatchlistCompareCards({
@@ -84,6 +76,7 @@ export function WatchlistCompareCards({
   scores,
   groups,
   historyLabel,
+  tints,
   heldKeys,
   selected,
   onToggleSelected,
@@ -94,6 +87,7 @@ export function WatchlistCompareCards({
   scores: Map<string, number | null>;
   groups: WatchlistGroupPrefs;
   historyLabel: "Below all-time high" | "Below 6-year high";
+  tints: Map<string, Record<string, string | null>>;
   heldKeys: Set<string>;
   selected: Set<string>;
   onToggleSelected: (symbol: string) => void;
@@ -115,6 +109,7 @@ export function WatchlistCompareCards({
           keys={keys}
           rest={rest}
           historyLabel={historyLabel}
+          tints={tints.get(item.symbol.toUpperCase())}
           owned={heldKeys.has(`${item.symbol.toUpperCase()}:${item.type}`)}
           selected={selected.has(item.symbol.toUpperCase())}
           selectionFull={selected.size >= 3}
@@ -133,6 +128,7 @@ function TickerCard({
   keys,
   rest,
   historyLabel,
+  tints,
   owned,
   selected,
   selectionFull,
@@ -145,6 +141,7 @@ function TickerCard({
   keys: Criterion[];
   rest: Criterion[];
   historyLabel: "Below all-time high" | "Below 6-year high";
+  tints: Record<string, string | null> | undefined;
   owned: boolean;
   selected: boolean;
   selectionFull: boolean;
@@ -235,9 +232,8 @@ function TickerCard({
           <Number
             key={criterion.id}
             label={criterionLabel(criterion.id, historyLabel)}
-            value={
-              <FigureText row={row} criterion={criterion} historyLabel={historyLabel} />
-            }
+            tint={tints?.[criterion.id]}
+            value={<FigureText row={row} criterion={criterion} />}
           />
         ))}
       </dl>
@@ -260,13 +256,8 @@ function TickerCard({
                 <Number
                   key={criterion.id}
                   label={criterionLabel(criterion.id, historyLabel)}
-                  value={
-                    <FigureText
-                      row={row}
-                      criterion={criterion}
-                      historyLabel={historyLabel}
-                    />
-                  }
+                  tint={tints?.[criterion.id]}
+                  value={<FigureText row={row} criterion={criterion} />}
                 />
               ))}
             </dl>
@@ -277,11 +268,24 @@ function TickerCard({
   );
 }
 
-function Number({ label, value }: { label: string; value: ReactNode }) {
+function Number({
+  label,
+  value,
+  tint,
+}: {
+  label: string;
+  value: ReactNode;
+  tint?: string | null;
+}) {
   return (
-    <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium">{value}</dd>
+    <div
+      className="min-w-0 rounded-md px-1.5 py-1"
+      style={scaleTintStyle(tint)}
+    >
+      <dt className="text-[11px] font-medium leading-tight tracking-tight text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="mt-0.5 text-sm font-medium tabular-nums">{value}</dd>
     </div>
   );
 }

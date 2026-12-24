@@ -19,6 +19,7 @@ jobs:
       - run: npm run test:signup
       - run: npm run test:ticker
       - run: npm run test:market
+      - run: npm run test:watchlist
 
   smoke:
     runs-on: ubuntu-latest

@@ -34,6 +34,8 @@ import {
   highestCloseFromBars,
   historyCoversFullLife,
 } from "@/lib/portfolio/below-high";
+import { isE2eTestMode } from "@/lib/e2e/mode";
+import { e2eWatchlistCompareRow } from "@/lib/e2e/watchlist-fixtures";
 import { assembleWatchlistCells } from "@/lib/watchlist/assemble";
 import type { WatchlistCompareRow } from "@/lib/watchlist/present";
 
@@ -551,6 +553,14 @@ export async function loadWatchlistCompare(input: {
   fill: boolean;
 }): Promise<{ rows: WatchlistCompareRow[]; pending: string[] }> {
   const items = input.items.slice(0, 40);
+  if (isE2eTestMode()) {
+    return {
+      rows: items.map((item) =>
+        e2eWatchlistCompareRow(item.symbol, item.name, item.asset),
+      ),
+      pending: [],
+    };
+  }
   const quotes = await getCachedQuotes(
     items.map((item) => ({ symbol: item.symbol, asset: item.asset })),
   );

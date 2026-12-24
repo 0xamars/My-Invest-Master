@@ -110,6 +110,22 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   const investPages = page.getByRole("navigation", { name: "Invest pages" });
   await investPages.getByRole("link", { name: /Watchlist/ }).click();
   await expect(page).toHaveURL(/\/invest\/watchlist/);
+  await page.goto("/invest/watchlist/00000000-0000-4000-8000-00000000e201");
+  await expect(page.getByText("Compare companies on this list.")).toBeVisible();
+  await expect(
+    page.getByText("Colors rank each column across this list: green is better, red is weaker."),
+  ).toBeVisible();
+  await expect(page.getByText(/YNAB|Simply Wall St/i)).toHaveCount(0);
+  if (testInfo.project.name === "desktop") {
+    await expect(page.getByRole("button", { name: "Sales growth last year" })).toBeVisible();
+    await expect(page.getByText("Sales 1Y", { exact: true })).toBeVisible();
+    await expect(page.getByText("P/E", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "AAPL" })).toBeVisible();
+  } else {
+    await expect(page.getByText("Sales growth last year").first()).toBeVisible();
+    await expect(page.getByText("AAPL").first()).toBeVisible();
+  }
+  await shot(page, `invest-watchlist-detail-${testInfo.project.name}`);
   await page.goto("/invest");
   await investPages.getByRole("link", { name: /Portfolio/ }).click();
   await expect(page).toHaveURL(/\/invest\/portfolio/);
