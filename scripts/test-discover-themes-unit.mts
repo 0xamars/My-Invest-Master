@@ -32,6 +32,7 @@ function assert(condition: unknown, message: string): asserts condition {
 const TICKER = /^[A-Z][A-Z0-9.]{0,9}$/;
 const themes = listDiscoverThemes();
 
+assert(themes.length === 111, "Discover keeps 111 selectable categories");
 assert(themes.length >= 90, "Discover covers sectors, industries, themes, income, funds, and regions");
 assert(
   DISCOVER_GROUPS.map((group) => group.id).join(",") ===
@@ -76,6 +77,7 @@ for (const theme of themes) {
   assert(theme.tickers.length > 0, `${theme.label} resolves to zero tickers`);
   assert(theme.tickers.length >= 6, `${theme.label} has at least 6 candidates`);
   assert(theme.tickers.length >= 8, `${theme.label} has at least 8 candidates`);
+  assert(theme.tickers.length >= 5, `${theme.label} has at least 5 unique valid tickers`);
   assert(theme.tickers.length <= 15, `${theme.label} stays within about 15 candidates`);
   const seen = new Set<string>();
   for (const ticker of theme.tickers) {
@@ -84,6 +86,112 @@ for (const theme of themes) {
     seen.add(ticker);
   }
 }
+
+const tickerPools = new Map<string, string>();
+for (const theme of themes) {
+  const pool = [...theme.tickers].map((ticker) => ticker.toUpperCase()).sort().join(",");
+  const prior = tickerPools.get(pool);
+  assert(!prior, `${theme.id} shares its ticker pool with ${prior}`);
+  tickerPools.set(pool, theme.id);
+}
+
+function themeTickers(id: string): readonly string[] {
+  const theme = findDiscoverTheme(id);
+  assert(theme, `${id} is a selectable theme`);
+  return theme.tickers;
+}
+
+function assertExcludes(id: string, banned: readonly string[]): void {
+  const tickers = new Set(themeTickers(id));
+  for (const ticker of banned) {
+    assert(!tickers.has(ticker), `${id} excludes ${ticker}`);
+  }
+}
+
+function assertIncludes(id: string, required: readonly string[]): void {
+  const tickers = new Set(themeTickers(id));
+  for (const ticker of required) {
+    assert(tickers.has(ticker), `${id} includes ${ticker}`);
+  }
+}
+
+assertExcludes("drones-defense", ["RTX", "LMT", "NOC", "BA", "GE", "TDG", "LHX"]);
+assertIncludes("drones-defense", ["AVAV", "KTOS", "DRS", "TDY", "ESLT"]);
+assertExcludes("evtol-air-mobility", ["BA", "GE", "RTX", "LMT", "SPCX", "HON"]);
+assertIncludes("evtol-air-mobility", ["JOBY", "ACHR", "EH", "EVEX", "EVTL"]);
+assertExcludes("data-center-tower-reits", ["WELL", "PLD", "SPG", "O"]);
+assertIncludes("data-center-tower-reits", ["EQIX", "DLR", "AMT", "CCI", "SBAC"]);
+assertIncludes("airlines-travel", ["DAL", "UAL", "LUV", "AAL", "RYAAY"]);
+assertExcludes("airlines-travel", ["BKNG", "ABNB", "MAR", "HLT"]);
+assertIncludes("travel-experience", ["BKNG", "ABNB", "MAR", "HLT", "LYV"]);
+assertExcludes("travel-experience", ["DAL", "UAL", "LUV", "AAL", "RCL", "CCL"]);
+assertExcludes("gaming-streaming-social", ["GOOGL", "DIS", "META"]);
+assertIncludes("gaming-streaming-social", ["NFLX", "SPOT", "RBLX", "TTWO", "RDDT"]);
+assertExcludes("oil-gas", ["MPC", "VLO", "PSX", "SLB", "HAL"]);
+assertIncludes("oil-gas", ["XOM", "CVX", "COP", "EOG", "CNQ"]);
+assertExcludes("materials-commodities", ["LIN", "ECL", "SHW", "APD"]);
+assertIncludes("materials-commodities", ["BHP", "RIO", "FCX", "SCCO", "NEM"]);
+assertExcludes("power-utilities", ["NEE", "SO", "DUK", "AEP"]);
+assertIncludes("power-utilities", ["CEG", "VST", "NRG", "TLN"]);
+assertIncludes("utilities", ["NEE", "SO", "DUK", "AEP", "SRE"]);
+assertExcludes("utilities", ["CEG", "VST"]);
+assertExcludes("ai-chips", ["TSM", "MU", "ASML", "AMAT"]);
+assertIncludes("ai-chips", ["NVDA", "AVGO", "AMD", "ARM", "MRVL"]);
+assertIncludes("semiconductors", ["TSM", "NVDA", "AVGO"]);
+assertExcludes("ai-memory-storage", ["ANET", "DELL", "SMCI", "HPQ"]);
+assertIncludes("ai-memory-storage", ["MU", "STX", "WDC", "NTAP", "SNDK"]);
+assertExcludes("ai-software", ["GOOGL", "MSFT", "AMZN", "META", "ORCL", "IBM"]);
+assertIncludes("ai-software", ["ANT", "PLTR", "APP", "NOW", "CRM"]);
+assertIncludes("cloud", ["AMZN", "MSFT", "GOOGL", "ORCL"]);
+assertExcludes("power-solar", ["PCG", "NRG", "NEE"]);
+assertIncludes("power-solar", ["FSLR", "ENPH", "NXT", "RUN", "SEDG"]);
+assertExcludes("power-storage", ["GEV", "NEE", "NRG", "TSLA", "BE"]);
+assertIncludes("power-storage", ["FLNC", "ENS", "ALB", "SQM", "QS"]);
+assertExcludes("autonomy", ["GOOGL", "GM", "F"]);
+assertIncludes("autonomy", ["TSLA", "MBLY", "AUR", "APTV"]);
+assertExcludes("evs-batteries", ["GM", "F"]);
+assertIncludes("evs-batteries", ["TSLA", "RIVN", "LI", "XPEV", "NIO"]);
+assertIncludes("automobiles", ["GM", "F", "TSLA"]);
+assertExcludes("digital-health", ["UNH", "CVS", "ISRG"]);
+assertIncludes("digital-health", ["HIMS", "VEEV", "DOCS", "TDOC", "OSCR"]);
+assertExcludes("capital-markets-brokerages", ["JPM", "BAC", "WFC", "C"]);
+assertIncludes("capital-markets-brokerages", ["GS", "MS", "SCHW", "IBKR", "HOOD"]);
+assertExcludes("advertising-adtech", ["GOOGL", "AMZN", "META"]);
+assertIncludes("advertising-adtech", ["APP", "TTD", "OMC", "PINS"]);
+assertExcludes("gig-economy", ["AMZN", "SHOP", "MELI"]);
+assertIncludes("gig-economy", ["UBER", "DASH", "ABNB", "LYFT", "CART"]);
+assertExcludes("consumer", ["AMZN", "WMT", "COST", "HD"]);
+assertIncludes("consumer", ["NKE", "SBUX", "MCD", "CMG", "LULU"]);
+assertExcludes("reshoring-infrastructure", ["CAT", "DE", "ETN", "GEV"]);
+assertIncludes("reshoring-infrastructure", ["PWR", "URI", "VMC", "MLM"]);
+assertExcludes("supply-chain-logistics", ["UNP", "CSX", "NSC"]);
+assertIncludes("supply-chain-logistics", ["UPS", "FDX", "ODFL", "XPO"]);
+assertIncludes("transportation", ["UNP", "CSX", "NSC"]);
+assertExcludes("gene-editing-oncology", ["VRTX", "REGN", "MRNA"]);
+assertIncludes("gene-editing-oncology", ["CRSP", "NTLA", "BEAM", "NTRA", "ILMN"]);
+assertExcludes("medtech-surgical-robotics", ["ABT", "MDT", "TMO", "DHR"]);
+assertIncludes("medtech-surgical-robotics", ["ISRG", "SYK", "BSX", "EW"]);
+assertExcludes("inflation-hedges", ["GLD", "IAU", "GDX", "XLE"]);
+assertIncludes("inflation-hedges", ["TIP", "VTIP", "STIP", "SCHP"]);
+assertExcludes("pipelines-midstream", ["EPD", "MPLX", "PAA", "WES"]);
+assertIncludes("pipelines-midstream", ["ENB", "WMB", "KMI", "TRGP", "OKE"]);
+assertIncludes("high-yield-mlps", ["EPD", "MPLX", "PAA", "WES", "MO"]);
+assertExcludes("copper-critical-minerals", ["BHP", "RIO", "VALE"]);
+assertIncludes("copper-critical-minerals", ["FCX", "SCCO", "TECK", "MP", "ALB"]);
+assertExcludes("wide-moat-quality", ["AAPL", "GOOGL", "MSFT", "NVDA", "AMZN"]);
+assertIncludes("wide-moat-quality", ["BRK.B", "V", "MA", "COST", "SPGI"]);
+assertExcludes("reits", ["WELL", "PLD", "EQIX", "AMT", "SPG"]);
+assertIncludes("reits", ["O", "VICI", "PSA", "EXR"]);
+assertIncludes("real-estate", ["WELL", "PLD", "EQIX", "AMT", "SPG"]);
+assert(
+  themeTickers("oil-gas").join(",") !== themeTickers("energy").join(","),
+  "oil and gas is not the energy sector pool",
+);
+assert(
+  [...themeTickers("media")].sort().join(",") !==
+    [...themeTickers("gaming-streaming-social")].sort().join(","),
+  "media and gaming keep distinct ticker pools",
+);
 
 assert(findDiscoverTheme("ai") === null, "a parent category is not a selectable theme");
 assert(findDiscoverTheme("AI-CHIPS")?.id === "ai-chips", "theme ids are matched loosely");
