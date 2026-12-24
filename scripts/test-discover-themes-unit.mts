@@ -32,11 +32,17 @@ function assert(condition: unknown, message: string): asserts condition {
 const TICKER = /^[A-Z][A-Z0-9.]{0,9}$/;
 const themes = listDiscoverThemes();
 
-assert(themes.length >= 40, "Discover covers sectors, industries, themes, income, and funds");
+assert(themes.length >= 90, "Discover covers sectors, industries, themes, income, funds, and regions");
 assert(
   DISCOVER_GROUPS.map((group) => group.id).join(",") ===
-    "sectors,industries,themes,income,funds",
+    "sectors,industries,themes,income,funds,regions-styles",
   "groups stay in display order",
+);
+assert(DISCOVER_GROUPS.length === 6, "Discover has six category groups");
+assert(
+  DISCOVER_GROUPS.map((group) => group.label).join(",") ===
+    "Sectors,Industries,Themes,Income,Funds,Regions & Styles",
+  "group labels stay readable",
 );
 assert(
   DISCOVER_CATEGORIES.some((category) => (category.themes?.length ?? 0) > 1),
@@ -68,7 +74,8 @@ for (const theme of themes) {
   assert(!ids.has(theme.id) || theme.id === theme.categoryId, `duplicate theme id ${theme.id}`);
   if (theme.id !== theme.categoryId) ids.add(theme.id);
   assert(theme.tickers.length > 0, `${theme.label} resolves to zero tickers`);
-  assert(theme.tickers.length >= 5, `${theme.label} has at least 5 candidates`);
+  assert(theme.tickers.length >= 6, `${theme.label} has at least 6 candidates`);
+  assert(theme.tickers.length >= 8, `${theme.label} has at least 8 candidates`);
   assert(theme.tickers.length <= 15, `${theme.label} stays within about 15 candidates`);
   const seen = new Set<string>();
   for (const ticker of theme.tickers) {
@@ -91,7 +98,8 @@ assert(
 
 const menu = discoverThemeMenu();
 assert(
-  menu.map((group) => group.id).join(",") === "sectors,industries,themes,income,funds",
+  menu.map((group) => group.id).join(",") ===
+    "sectors,industries,themes,income,funds,regions-styles",
   "the menu groups themes for the long list",
 );
 const themeGroup = menu.find((group) => group.id === "themes");
@@ -162,9 +170,84 @@ for (const id of [
   "reits",
   "broad-etfs",
   "sector-etfs",
+  "chemicals-specialty",
+  "gold-precious-metals",
+  "copper-critical-minerals",
+  "steel-aluminum",
+  "construction-engineering",
+  "homebuilders-building",
+  "airlines-travel",
+  "apparel-luxury",
+  "food-beverage-agribusiness",
+  "ecommerce-marketplaces",
+  "managed-care",
+  "life-sciences-diagnostics",
+  "asset-management-exchanges",
+  "capital-markets-brokerages",
+  "gaming-streaming-social",
+  "advertising-adtech",
+  "oilfield-services-refining",
+  "pipelines-midstream",
+  "ai-memory-storage",
+  "ai-edge",
+  "power-solar",
+  "power-storage",
+  "drones-defense",
+  "evtol-air-mobility",
+  "digital-health",
+  "gene-editing-oncology",
+  "medtech-surgical-robotics",
+  "water-waste",
+  "reshoring-infrastructure",
+  "supply-chain-logistics",
+  "enterprise-saas",
+  "gig-economy",
+  "sports-betting-gaming",
+  "travel-experience",
+  "agtech-food-security",
+  "private-credit",
+  "inflation-hedges",
+  "dividend-aristocrats",
+  "high-yield-mlps",
+  "bdcs-preferred",
+  "data-center-tower-reits",
+  "industrial-retail-reits",
+  "factor-style-etfs",
+  "dividend-income-etfs",
+  "bond-treasury-etfs",
+  "international-em-etfs",
+  "commodity-gold-etfs",
+  "tech-ai-etfs",
+  "canada-us-listed",
+  "europe-us-listed",
+  "asia-em-us-listed",
+  "mega-cap-leaders",
+  "wide-moat-quality",
+  "high-growth-leaders",
+  "deep-value-turnarounds",
 ]) {
   assert(themes.some((theme) => theme.id === id), `${id} is a selectable theme`);
 }
+assert(
+  findDiscoverTheme("information-technology")?.tickers.includes("ANT"),
+  "Anthropic stays on Information Technology",
+);
+assert(
+  findDiscoverTheme("industrials")?.tickers.includes("SPCX"),
+  "SpaceX stays on Industrials",
+);
+assert(
+  findDiscoverTheme("space")?.tickers.includes("SPCX"),
+  "SpaceX stays on Space",
+);
+assert(
+  findDiscoverTheme("ai-software")?.tickers.includes("ANT"),
+  "Anthropic stays on AI software",
+);
+assert(
+  !findDiscoverTheme("quantum")?.tickers.includes("MSFT"),
+  "Quantum stays off the mega-cap platforms",
+);
 const emptyMenu = discoverThemeMenu([
   { id: "empty", label: "Empty", group: "sectors", tickers: [] },
   {
@@ -238,6 +321,7 @@ function source(path: string): string {
 }
 
 const category = source("src/components/invest/discover-category.tsx");
+const browser = source("src/components/invest/discover-category-browser.tsx");
 const table = source("src/components/invest/discover-leaders-table.tsx");
 const stocks = source("src/components/invest/discover-stock-search.tsx");
 const landing = source("src/components/invest/discover-landing.tsx");
@@ -261,7 +345,12 @@ assert(
   "the category shows that this is not a recommendation",
 );
 assert(category.includes("Educational, not advice."), "the category carries the educational note");
-assert(category.includes("data-discover-groups"), "categories are grouped in the list");
+assert(category.includes("DiscoverCategoryBrowser"), "the category view uses the browser");
+assert(browser.includes("data-discover-groups"), "categories are grouped in the list");
+assert(browser.includes("data-discover-filter"), "the category browser can filter a long list");
+assert(browser.includes("overflow-x-auto"), "group tabs stay horizontally scrollable");
+assert(browser.includes("flex-wrap"), "category pills wrap on small screens");
+assert(browser.includes('"use client"'), "the category browser is a client component");
 assert(category.includes("DiscoverLeadersTable"), "leaders render from the client table");
 assert(!category.includes("DataTable"), "the server category view does not render DataTable");
 assert(!category.includes("getKey"), "the server category view does not pass getKey");
@@ -320,6 +409,7 @@ const copy = [
   source("src/components/invest/discover-stocks.tsx"),
   source("src/lib/invest/discover-leaders.ts"),
   source("src/data/discover-themes.ts"),
+  browser,
 ].join("\n");
 assert(!/freedom|leftover|ynab|simply wall/i.test(copy), "Discover theme copy stays plain");
 
