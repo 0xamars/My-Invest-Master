@@ -10,6 +10,7 @@ import {
 import { assembleWatchlistCells } from "../src/lib/watchlist/assemble.ts";
 import {
   CRITERIA,
+  criterionById,
   defaultWatchlistGroups,
   parseWatchlistGroups,
 } from "../src/lib/watchlist/criteria.ts";
@@ -24,7 +25,12 @@ import {
   SCOUT_YELLOW,
   targetVsPriceTint,
 } from "../src/lib/watchlist/color-scale.ts";
-import { criterionShortLabel } from "../src/lib/watchlist/present.ts";
+import {
+  criterionShortLabel,
+  formatCriterionCell,
+  sortWatchlistRows,
+  type WatchlistCompareRow,
+} from "../src/lib/watchlist/present.ts";
 import {
   averageMatchScores,
   percentileRanks,
@@ -301,6 +307,13 @@ for (const criterion of CRITERIA) {
       `${criterion.id} higher-red must agree with direction lower`,
     );
   }
+  assert(
+    typeof criterion.negativeIsWorst === "boolean",
+    `${criterion.id} needs negativeIsWorst`,
+  );
+}
+for (const id of ["pe", "forwardPe", "ps", "pb", "pfcf", "peg"] as const) {
+  assert(criterionById(id).negativeIsWorst, `${id} treats a negative multiple as worst`);
 }
 assert(
   criterionShortLabel("belowHistoryHigh", "Below all-time high") === "vs ATH",
@@ -386,5 +399,113 @@ assert(
   "an average target below the price is red",
 );
 assert(targetVsPriceTint(null, 100) == null, "a missing target stays uncolored");
+
+const multipleTints = columnColorTints([-63.2, 12, 22, 40, 0, null], "higher-red", {
+  negativeIsWorst: true,
+});
+assert(
+  multipleTints[0] === scaleTintCss(SCOUT_RED),
+  "a negative valuation multiple gets the full red tint",
+);
+assert(
+  multipleTints[1] === scaleTintCss(SCOUT_GREEN),
+  "the cheapest positive multiple stays green",
+);
+assert(
+  multipleTints[2] === scaleTintCss(SCOUT_YELLOW),
+  "positive multiples still rank by percentile, median yellow",
+);
+assert(
+  multipleTints[3] === scaleTintCss(SCOUT_RED),
+  "the richest positive multiple stays red",
+);
+assert(multipleTints[4] == null, "a zero multiple stays uncolored");
+assert(multipleTints[5] == null, "a missing multiple stays uncolored");
+
+const zeroPeg = assembleWatchlistCells({
+  asset: "stock",
+  price: 20,
+  marketCap: 1_000,
+  yearHigh: 25,
+  priceAvg50: null,
+  priceAvg200: null,
+  ratios: {
+    priceToEarningsGrowthRatioTTM: 0,
+    priceToFreeCashFlowRatioTTM: -63.2,
+    priceToSalesRatioTTM: 0,
+  },
+  keyMetrics: null,
+  growthRows: [],
+  incomeAnnual: [],
+  incomeQuarter: [],
+  estimates: [],
+  scores: null,
+  street: null,
+  quoteChange: null,
+  highestClose: null,
+});
+assert(zeroPeg.peg.kind === "missing" && zeroPeg.peg.value == null, "PEG of exactly 0 is missing");
+assert(zeroPeg.ps.kind === "missing", "a sales multiple of exactly 0 is missing");
+assert(
+  zeroPeg.pfcf.kind === "value" && zeroPeg.pfcf.value === -63.2,
+  "a negative cash-profit multiple stays visible",
+);
+assert(
+  formatCriterionCell(criterionById("peg"), zeroPeg.peg) === "—",
+  "zero PEG renders as missing",
+);
+assert(
+  formatCriterionCell(criterionById("peg"), { kind: "value", value: 0, text: null }) === "—",
+  "a leftover zero PEG still renders as missing",
+);
+assert(
+  formatCriterionCell(criterionById("pfcf"), zeroPeg.pfcf) === "-63.2",
+  "a negative cash-profit multiple still shows the figure",
+);
+
+function stubRow(
+  symbol: string,
+  pfcf: number | null,
+): WatchlistCompareRow {
+  const cells = assembleWatchlistCells({
+    asset: "stock",
+    price: 20,
+    marketCap: 1_000,
+    yearHigh: 25,
+    priceAvg50: null,
+    priceAvg200: null,
+    ratios: pfcf == null ? {} : { priceToFreeCashFlowRatioTTM: pfcf },
+    keyMetrics: null,
+    growthRows: [],
+    incomeAnnual: [],
+    incomeQuarter: [],
+    estimates: [],
+    scores: null,
+    street: null,
+    quoteChange: null,
+    highestClose: null,
+  });
+  return {
+    symbol,
+    name: symbol,
+    asset: "stock",
+    price: 20,
+    marketCap: 1_000,
+    asOf: null,
+    fullHistory: true,
+    pending: false,
+    cells,
+  };
+}
+
+const sortedMultiples = sortWatchlistRows(
+  [stubRow("NEG", -63.2), stubRow("CHEAP", 12), stubRow("RICH", 40)],
+  [null, null, null],
+  { key: "pfcf", direction: "asc" },
+);
+assert(
+  sortedMultiples.map((row) => row.symbol).join(",") === "CHEAP,RICH,NEG",
+  "ascending cash-profit sort keeps negatives after positive multiples",
+);
 
 console.log("watchlist compare unit tests passed");

@@ -115,7 +115,10 @@ export function formatCriterionCell(
   if (criterion.format === "mix") return cell.text ?? "—";
   if (criterion.format === "money") return formatCompactMoney(cell.value);
   if (criterion.format === "score") return formatScore(cell.value);
-  if (criterion.format === "multiple") return formatMultiple(cell.value);
+  if (criterion.format === "multiple") {
+    if (criterion.negativeIsWorst && cell.value === 0) return "—";
+    return formatMultiple(cell.value);
+  }
   if (criterion.tone === "change") return formatSignedPercent(cell.value);
   return formatPlainPercent(cell.value);
 }
@@ -140,6 +143,12 @@ export function scoresForRows(
       values: rows.map((row) => {
         const cell = row.cells[criterion.id];
         if (!cell || cell.kind !== "value") return null;
+        if (
+          criterion.negativeIsWorst &&
+          (cell.value == null || cell.value <= 0)
+        ) {
+          return null;
+        }
         return cell.value;
       }),
     })),
@@ -206,7 +215,9 @@ export function watchlistColumnTints(
     }
     if (criterion.colorScale === "none") continue;
     const values = rows.map((row) => scaleValueFromCell(row.cells[criterion.id]));
-    const colors = columnColorTints(values, criterion.colorScale);
+    const colors = columnColorTints(values, criterion.colorScale, {
+      negativeIsWorst: criterion.negativeIsWorst,
+    });
     rows.forEach((row, index) => {
       tints.get(row.symbol.toUpperCase())![criterion.id] = colors[index] ?? null;
     });
@@ -232,16 +243,30 @@ function numericSortValue(
   return cell.value;
 }
 
+function criterionSortsNegativesLast(key: WatchlistSortKey): boolean {
+  if (key === "symbol" || key === "match" || key === "price" || key === "marketCap") {
+    return false;
+  }
+  return criterionById(key).negativeIsWorst;
+}
+
 function compareMissingLast(
   a: number | null,
   b: number | null,
   direction: SortDirection,
+  negativesLast = false,
 ): number {
   const aMissing = a == null || !Number.isFinite(a);
   const bMissing = b == null || !Number.isFinite(b);
   if (aMissing && bMissing) return 0;
   if (aMissing) return 1;
   if (bMissing) return -1;
+  if (negativesLast) {
+    const aNeg = a <= 0;
+    const bNeg = b <= 0;
+    if (aNeg && !bNeg) return 1;
+    if (!aNeg && bNeg) return -1;
+  }
   const diff = a - b;
   return direction === "asc" ? diff : -diff;
 }
@@ -264,6 +289,7 @@ export function sortWatchlistRows<T extends WatchlistCompareRow>(
         numericSortValue(a.row, scores[a.index] ?? null, sort.key),
         numericSortValue(b.row, scores[b.index] ?? null, sort.key),
         sort.direction,
+        criterionSortsNegativesLast(sort.key),
       );
       if (diff !== 0) return diff;
     }

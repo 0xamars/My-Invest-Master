@@ -82,6 +82,11 @@ export type Criterion = {
    * higher-green agrees with direction "higher"; higher-red with "lower".
    */
   colorScale: ColorScaleKind;
+  /**
+   * Valuation multiples at or below zero are not cheap.
+   * Negatives tint full red and stay out of the positive percentile rank.
+   */
+  negativeIsWorst: boolean;
   /** Absolute prices are shown and are left out of the match. */
   scored: boolean;
 };
@@ -106,6 +111,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -117,6 +123,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -128,6 +135,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -139,6 +147,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -150,6 +159,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-red",
+    negativeIsWorst: true,
     scored: true,
   },
   {
@@ -161,6 +171,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-red",
+    negativeIsWorst: true,
     scored: true,
   },
   {
@@ -172,6 +183,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-red",
+    negativeIsWorst: true,
     scored: true,
   },
   {
@@ -183,6 +195,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-red",
+    negativeIsWorst: true,
     scored: true,
   },
   {
@@ -194,6 +207,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-red",
+    negativeIsWorst: true,
     scored: true,
   },
   {
@@ -205,6 +219,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-red",
+    negativeIsWorst: true,
     scored: true,
   },
   {
@@ -216,6 +231,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -227,6 +243,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -238,6 +255,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -249,6 +267,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -260,6 +279,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -271,6 +291,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "plain",
     colorScale: "higher-red",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -282,6 +303,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-red",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -293,6 +315,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -304,6 +327,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -315,6 +339,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "multiple",
     tone: "plain",
     colorScale: "higher-red",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -326,6 +351,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "score",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -337,6 +363,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "score",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -348,6 +375,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -359,6 +387,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -370,6 +399,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -381,6 +411,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -392,6 +423,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -403,6 +435,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -414,6 +447,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -425,6 +459,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -436,6 +471,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -447,6 +483,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "money",
     tone: "plain",
     colorScale: "none",
+    negativeIsWorst: false,
     scored: false,
   },
   {
@@ -458,6 +495,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "money",
     tone: "plain",
     colorScale: "none",
+    negativeIsWorst: false,
     scored: false,
   },
   {
@@ -469,6 +507,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "money",
     tone: "plain",
     colorScale: "none",
+    negativeIsWorst: false,
     scored: false,
   },
   {
@@ -480,6 +519,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "percent",
     tone: "change",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -491,6 +531,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "mix",
     tone: "plain",
     colorScale: "higher-green",
+    negativeIsWorst: false,
     scored: true,
   },
   {
@@ -502,6 +543,7 @@ export const CRITERIA: readonly Criterion[] = [
     format: "money",
     tone: "plain",
     colorScale: "none",
+    negativeIsWorst: false,
     scored: true,
   },
 ];
