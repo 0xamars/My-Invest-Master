@@ -55,7 +55,14 @@ function quote(symbol: string) {
       change: 1.25,
       changePercentage: 0.66,
       changesPercentage: 0.66,
-      marketCap: 1_000_000_000_000,
+      marketCap:
+        symbol === "NVDA"
+          ? 3_200_000_000_000
+          : symbol === "MSFT"
+            ? 3_100_000_000_000
+            : symbol === "AAPL"
+              ? 2_900_000_000_000
+              : 1_000_000_000_000,
       volume: 1_000_000,
       avgVolume: 2_000_000,
       dayLow: row.price - 1,

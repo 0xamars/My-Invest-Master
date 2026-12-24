@@ -5,7 +5,7 @@ import { RefreshCw, SlidersHorizontal } from "lucide-react";
 import { WatchlistCompareCards } from "@/components/watchlist/watchlist-compare-cards";
 import { WatchlistComparePanel } from "@/components/watchlist/watchlist-compare-panel";
 import { WatchlistCompareTable } from "@/components/watchlist/watchlist-compare-table";
-import { FilterChip } from "@/components/watchlist/watchlist-compare-ui";
+import { ColorScaleNote, FilterChip } from "@/components/watchlist/watchlist-compare-ui";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -20,6 +20,8 @@ import {
   GROUP_LABELS,
   MATCH_SCORE_HELP,
   WATCHLIST_GROUP_IDS,
+  criterionById,
+  toggledCriteria,
   type WatchlistGroupId,
   type WatchlistGroupPrefs,
 } from "@/lib/watchlist/criteria";
@@ -32,6 +34,7 @@ import {
   rowIsMissingVisibleData,
   scoresForRows,
   sortWatchlistRows,
+  watchlistColumnTints,
   type WatchlistCompareRow,
   type WatchlistSortState,
 } from "@/lib/watchlist/present";
@@ -129,6 +132,32 @@ export function WatchlistCompare({
     selected.includes(item.symbol.toUpperCase()),
   );
   const selectedSet = useMemo(() => new Set(selected), [selected]);
+  const visibleRows = useMemo(
+    () =>
+      visibleItems
+        .map((item) => rowBySymbol.get(item.symbol.toUpperCase()))
+        .filter((row): row is WatchlistCompareRow => row != null),
+    [rowBySymbol, visibleItems],
+  );
+  const scaleCriteria = useMemo(
+    () => [criterionById("marketCap"), ...toggledCriteria(groups)],
+    [groups],
+  );
+  const listTints = useMemo(
+    () => watchlistColumnTints(visibleRows, scaleCriteria),
+    [scaleCriteria, visibleRows],
+  );
+  const selectedRows = useMemo(
+    () =>
+      selectedItems
+        .map((item) => rowBySymbol.get(item.symbol.toUpperCase()))
+        .filter((row): row is WatchlistCompareRow => row != null),
+    [rowBySymbol, selectedItems],
+  );
+  const compareTints = useMemo(
+    () => watchlistColumnTints(selectedRows, scaleCriteria),
+    [scaleCriteria, selectedRows],
+  );
 
   function toggleSelected(symbol: string) {
     setSelected((current) => {
@@ -149,6 +178,7 @@ export function WatchlistCompare({
           {asOf ? ` Data as of ${asOf}.` : isLoading ? " Loading figures." : " Data as of —."}
         </p>
         <p className="text-xs text-muted-foreground">{MATCH_SCORE_HELP}</p>
+        <ColorScaleNote />
         <div className="flex flex-wrap items-center gap-2">
           <FilterChip pressed={inPortfolio} onClick={() => setInPortfolio((value) => !value)}>
             In my portfolio
@@ -217,6 +247,7 @@ export function WatchlistCompare({
           scores={scoreBySymbol}
           groups={groups}
           historyLabel={historyLabel}
+          tints={compareTints}
           onClose={() => setComparing(false)}
         />
       ) : (
@@ -227,6 +258,7 @@ export function WatchlistCompare({
             scores={scoreBySymbol}
             groups={groups}
             historyLabel={historyLabel}
+            tints={listTints}
             heldKeys={heldKeys}
             selected={selectedSet}
             onToggleSelected={toggleSelected}
@@ -238,6 +270,7 @@ export function WatchlistCompare({
             scores={scoreBySymbol}
             groups={groups}
             historyLabel={historyLabel}
+            tints={listTints}
             sort={sort}
             onSort={(column) => setSort((current) => nextWatchlistSort(current, column))}
             heldKeys={heldKeys}

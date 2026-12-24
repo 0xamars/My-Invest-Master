@@ -1,8 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { MatchBadge } from "@/components/watchlist/watchlist-compare-ui";
-import { profitLossClass } from "@/lib/portfolio/format";
+import {
+  MatchBadge,
+  scaleTintStyle,
+} from "@/components/watchlist/watchlist-compare-ui";
 import {
   criterionById,
   toggledCriteria,
@@ -27,13 +29,7 @@ function CellText({
 }) {
   const cell = row.cells[criterion.id];
   const text = formatCriterionCell(criterion, cell);
-  const signed =
-    criterion.tone === "change" && cell?.kind === "value" && cell.value != null;
-  return (
-    <span className={cn("tabular-nums", signed && profitLossClass(cell?.value ?? 0))}>
-      {text}
-    </span>
-  );
+  return <span className="tabular-nums text-foreground">{text}</span>;
 }
 
 export function WatchlistComparePanel({
@@ -42,6 +38,7 @@ export function WatchlistComparePanel({
   scores,
   groups,
   historyLabel,
+  tints,
   onClose,
 }: {
   items: WatchlistItem[];
@@ -49,10 +46,16 @@ export function WatchlistComparePanel({
   scores: Map<string, number | null>;
   groups: WatchlistGroupPrefs;
   historyLabel: "Below all-time high" | "Below 6-year high";
+  tints: Map<string, Record<string, string | null>>;
   onClose: () => void;
 }) {
   const criteria = toggledCriteria(groups);
-  const lines: Array<{ id: string; label: string; render: (item: WatchlistItem) => ReactNode }> = [
+  const lines: Array<{
+    id: string;
+    label: string;
+    tintKey?: string;
+    render: (item: WatchlistItem) => ReactNode;
+  }> = [
     {
       id: "price",
       label: "Price",
@@ -75,6 +78,7 @@ export function WatchlistComparePanel({
     ...criteria.map((criterion) => ({
       id: criterion.id,
       label: criterionLabel(criterion.id, historyLabel),
+      tintKey: criterion.id,
       render: (item: WatchlistItem) => {
         const row = rows.get(item.symbol.toUpperCase());
         if (!row) return "—";
@@ -99,7 +103,7 @@ export function WatchlistComparePanel({
         <table className="w-full min-w-[36rem] border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
-              <th className="sticky left-0 z-20 w-36 min-w-36 max-w-36 bg-card px-3 py-3 text-left text-xs font-medium text-muted-foreground">
+              <th className="sticky left-0 z-20 w-36 min-w-36 max-w-36 bg-card px-3 py-3 text-left text-[11px] font-medium leading-tight tracking-tight text-muted-foreground">
                 Figure
               </th>
               {items.map((item, index) => (
@@ -121,20 +125,26 @@ export function WatchlistComparePanel({
           <tbody>
             {lines.map((line) => (
               <tr key={line.id} className="border-t border-border/70">
-                <th className="sticky left-0 z-10 w-36 min-w-36 max-w-36 bg-card px-3 py-2.5 text-left text-xs font-normal text-muted-foreground">
+                <th className="sticky left-0 z-10 w-36 min-w-36 max-w-36 bg-card px-3 py-2.5 text-left text-[11px] font-medium leading-tight tracking-tight text-muted-foreground">
                   {line.label}
                 </th>
-                {items.map((item, index) => (
-                  <td
-                    key={item.id}
-                    className={cn(
-                      "bg-card px-3 py-2.5 align-top",
-                      index === 0 && "sticky left-36 z-10",
-                    )}
-                  >
-                    {line.render(item)}
-                  </td>
-                ))}
+                {items.map((item, index) => {
+                  const tint = line.tintKey
+                    ? tints.get(item.symbol.toUpperCase())?.[line.tintKey]
+                    : null;
+                  return (
+                    <td
+                      key={item.id}
+                      className={cn(
+                        "bg-card px-3 py-2.5 align-top tabular-nums",
+                        index === 0 && "sticky left-36 z-10",
+                      )}
+                      style={scaleTintStyle(tint)}
+                    >
+                      {line.render(item)}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>

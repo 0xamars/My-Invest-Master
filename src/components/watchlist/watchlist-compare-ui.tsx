@@ -1,9 +1,23 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MATCH_SCORE_HELP } from "@/lib/watchlist/criteria";
+import { COLOR_SCALE_LEGEND } from "@/lib/watchlist/color-scale";
 import { cn } from "@/lib/utils";
+
+export function ColorScaleNote() {
+  return (
+    <p className="text-xs leading-snug text-muted-foreground">{COLOR_SCALE_LEGEND}</p>
+  );
+}
+
+export function scaleTintStyle(
+  tint: string | null | undefined,
+): CSSProperties | undefined {
+  if (!tint) return undefined;
+  return { backgroundColor: tint };
+}
 
 export function MatchBadge({ score }: { score: number | null }) {
   if (score == null) {

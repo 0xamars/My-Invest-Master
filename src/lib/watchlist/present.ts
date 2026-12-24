@@ -14,6 +14,10 @@ import {
 } from "@/lib/watchlist/criteria";
 import type { CriterionCell } from "@/lib/watchlist/assemble";
 import {
+  columnColorTints,
+  targetVsPriceTint,
+} from "@/lib/watchlist/color-scale";
+import {
   averageMatchScores,
   roundMatchScore,
 } from "@/lib/watchlist/match-score";
@@ -161,6 +165,53 @@ export function criterionLabel(
 ): string {
   if (id === "belowHistoryHigh") return historyLabel;
   return criterionById(id).label;
+}
+
+export function criterionShortLabel(
+  id: CriterionId,
+  historyLabel: "Below all-time high" | "Below 6-year high",
+): string {
+  if (id === "belowHistoryHigh") {
+    return historyLabel === "Below 6-year high" ? "vs 6Y high" : "vs ATH";
+  }
+  return criterionById(id).shortLabel;
+}
+
+export function scaleValueFromCell(
+  cell: CriterionCell | undefined,
+): number | null {
+  if (!cell || cell.kind !== "value") return null;
+  if (cell.value == null || !Number.isFinite(cell.value)) return null;
+  return cell.value;
+}
+
+/** Soft tints keyed by ticker, then by criterion or `targetConsensus`. */
+export function watchlistColumnTints(
+  rows: readonly WatchlistCompareRow[],
+  criteria: readonly Criterion[],
+): Map<string, Record<string, string | null>> {
+  const tints = new Map<string, Record<string, string | null>>();
+  for (const row of rows) tints.set(row.symbol.toUpperCase(), {});
+
+  for (const criterion of criteria) {
+    if (criterion.id === "targetConsensus") {
+      for (const row of rows) {
+        const cell = row.cells.targetConsensus;
+        tints.get(row.symbol.toUpperCase())!.targetConsensus = targetVsPriceTint(
+          scaleValueFromCell(cell),
+          row.price,
+        );
+      }
+      continue;
+    }
+    if (criterion.colorScale === "none") continue;
+    const values = rows.map((row) => scaleValueFromCell(row.cells[criterion.id]));
+    const colors = columnColorTints(values, criterion.colorScale);
+    rows.forEach((row, index) => {
+      tints.get(row.symbol.toUpperCase())![criterion.id] = colors[index] ?? null;
+    });
+  }
+  return tints;
 }
 
 export function rowHistoryLabel(fullHistory: boolean): "Below all-time high" | "Below 6-year high" {

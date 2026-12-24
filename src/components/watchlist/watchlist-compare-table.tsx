@@ -7,6 +7,7 @@ import {
   CompareCheck,
   MatchBadge,
   OwnershipLabel,
+  scaleTintStyle,
 } from "@/components/watchlist/watchlist-compare-ui";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,8 +25,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { investTickerPath } from "@/lib/chrome/nav";
-import { profitLossClass } from "@/lib/portfolio/format";
 import {
   GROUP_LABELS,
   criterionById,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/watchlist/criteria";
 import {
   criterionLabel,
+  criterionShortLabel,
   formatCriterionCell,
   formatPriceCell,
   visibleGroupSpans,
@@ -46,17 +48,23 @@ import { cn } from "@/lib/utils";
 import type { WatchlistItem } from "@/types/watchlist";
 
 const STICKY = "sticky z-10 bg-card";
+const HEADER_BTN =
+  "h-8 min-h-8 gap-1 px-2 text-[11px] font-medium leading-tight tracking-tight text-muted-foreground hover:bg-muted/50 hover:text-foreground";
 
 function SortableHeader({
   label,
+  fullLabel,
   column,
   sort,
   onSort,
+  align = "right",
 }: {
   label: string;
+  fullLabel?: string;
   column: WatchlistSortKey;
   sort: WatchlistSortState;
   onSort: (column: WatchlistSortKey) => void;
+  align?: "left" | "right";
 }) {
   const active = sort.key === column;
   const Icon = active
@@ -64,20 +72,41 @@ function SortableHeader({
       ? ArrowUp
       : ArrowDown
     : ArrowUpDown;
+  const accessible = fullLabel ?? label;
+  const button = (
+    <Button
+      variant="ghost"
+      size="xs"
+      onClick={() => onSort(column)}
+      className={cn(
+        HEADER_BTN,
+        align === "right" ? "ml-auto" : "-ml-2",
+      )}
+      aria-label={accessible}
+      title={accessible}
+      aria-sort={
+        active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"
+      }
+    >
+      <span className="whitespace-nowrap leading-tight tracking-tight">{label}</span>
+      <Icon className="size-3 shrink-0" />
+    </Button>
+  );
   return (
-    <TableHead className="px-2 text-right">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => onSort(column)}
-        className="ml-auto h-8 max-w-40 gap-1 px-2 text-xs font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-        aria-sort={
-          active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"
-        }
-      >
-        <span className="whitespace-normal text-right leading-tight">{label}</span>
-        <Icon className="size-3.5 shrink-0" />
-      </Button>
+    <TableHead
+      className={cn(
+        "h-8 px-2",
+        align === "right" ? "text-right" : "text-left",
+      )}
+    >
+      {fullLabel && fullLabel !== label ? (
+        <Tooltip>
+          <TooltipTrigger render={button} />
+          <TooltipContent className="max-w-64">{fullLabel}</TooltipContent>
+        </Tooltip>
+      ) : (
+        button
+      )}
     </TableHead>
   );
 }
@@ -105,15 +134,13 @@ function Figure({
     return <Skeleton className="ml-auto h-4 w-14" />;
   }
   const text = formatCriterionCell(criterion, cell);
-  const signed =
-    criterion.tone === "change" && cell?.kind === "value" && cell.value != null;
   const showAllTime =
     criterion.id === "belowHistoryHigh" &&
     historyLabel === "Below 6-year high" &&
     row.fullHistory &&
     cell?.kind === "value";
   return (
-    <span className={cn(signed && profitLossClass(cell?.value ?? 0))}>
+    <span className="tabular-nums text-foreground">
       {text}
       {showAllTime ? (
         <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
@@ -161,6 +188,7 @@ export function WatchlistCompareTable({
   scores,
   groups,
   historyLabel,
+  tints,
   sort,
   onSort,
   heldKeys,
@@ -173,6 +201,7 @@ export function WatchlistCompareTable({
   scores: Map<string, number | null>;
   groups: WatchlistGroupPrefs;
   historyLabel: "Below all-time high" | "Below 6-year high";
+  tints: Map<string, Record<string, string | null>>;
   sort: WatchlistSortState;
   onSort: (column: WatchlistSortKey) => void;
   heldKeys: Set<string>;
@@ -188,47 +217,50 @@ export function WatchlistCompareTable({
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className={cn(STICKY, "left-0 z-20")} colSpan={2} />
-            <TableHead colSpan={4} />
+            <TableHead className={cn(STICKY, "left-0 z-20 h-8 px-2")} colSpan={2} />
+            <TableHead colSpan={4} className="h-8 px-2" />
             {spans.map((span) => (
               <TableHead
                 key={span.id}
                 colSpan={span.count}
-                className="text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+                className="h-8 px-2 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
               >
                 {GROUP_LABELS[span.id as keyof typeof GROUP_LABELS] ?? span.label}
               </TableHead>
             ))}
-            <TableHead />
+            <TableHead className="h-8 px-2" />
           </TableRow>
           <TableRow className="hover:bg-transparent">
-            <TableHead className={cn(STICKY, "left-0 z-20 w-12 px-0")} />
-            <TableHead className={cn(STICKY, "left-12 z-20 min-w-44 px-3")}>
+            <TableHead className={cn(STICKY, "left-0 z-20 h-8 w-12 px-0")} />
+            <TableHead className={cn(STICKY, "left-12 z-20 h-8 min-w-44 px-2")}>
               <Button
                 variant="ghost"
-                size="sm"
+                size="xs"
                 onClick={() => onSort("symbol")}
-                className="-ml-2 h-8 gap-1 px-2 text-xs font-medium text-muted-foreground"
+                className={cn(HEADER_BTN, "-ml-2")}
+                aria-label="Ticker"
+                title="Ticker"
               >
                 Ticker
                 {sort.key === "symbol" ? (
                   sort.direction === "asc" ? (
-                    <ArrowUp className="size-3.5" />
+                    <ArrowUp className="size-3" />
                   ) : (
-                    <ArrowDown className="size-3.5" />
+                    <ArrowDown className="size-3" />
                   )
                 ) : (
-                  <ArrowUpDown className="size-3.5" />
+                  <ArrowUpDown className="size-3" />
                 )}
               </Button>
             </TableHead>
-            <TableHead className="px-3 text-xs font-medium text-muted-foreground">
+            <TableHead className="h-8 px-2 text-left text-[11px] font-medium leading-tight tracking-tight text-muted-foreground">
               Owned
             </TableHead>
             <SortableHeader label="Match" column="match" sort={sort} onSort={onSort} />
             <SortableHeader label="Price" column="price" sort={sort} onSort={onSort} />
             <SortableHeader
-              label="Company size"
+              label="Mkt cap"
+              fullLabel="Company size"
               column="marketCap"
               sort={sort}
               onSort={onSort}
@@ -236,13 +268,14 @@ export function WatchlistCompareTable({
             {criteria.map((criterion) => (
               <SortableHeader
                 key={criterion.id}
-                label={criterionLabel(criterion.id, historyLabel)}
+                label={criterionShortLabel(criterion.id, historyLabel)}
+                fullLabel={criterionLabel(criterion.id, historyLabel)}
                 column={criterion.id}
                 sort={sort}
                 onSort={onSort}
               />
             ))}
-            <TableHead className="w-12 px-2">
+            <TableHead className="h-8 w-12 px-2">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
@@ -253,6 +286,7 @@ export function WatchlistCompareTable({
             const row = rows.get(symbol);
             const owned = heldKeys.has(`${symbol}:${item.type}`);
             const waiting = !row || row.price == null;
+            const rowTints = tints.get(symbol);
             return (
               <TableRow key={item.id}>
                 <TableCell className={cn(STICKY, "left-0 w-12 px-0")}>
@@ -263,7 +297,7 @@ export function WatchlistCompareTable({
                     onToggle={() => onToggleSelected(symbol)}
                   />
                 </TableCell>
-                <TableCell className={cn(STICKY, "left-12 min-w-44 px-3")}>
+                <TableCell className={cn(STICKY, "left-12 min-w-44 px-2")}>
                   <div className="flex items-center gap-2">
                     <AssetLogo
                       symbol={item.symbol}
@@ -288,24 +322,24 @@ export function WatchlistCompareTable({
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="px-3">
+                <TableCell className="px-2">
                   <OwnershipLabel owned={owned} />
                 </TableCell>
-                <TableCell className="px-3 text-right">
+                <TableCell className="px-2 text-right">
                   {row ? (
                     <MatchBadge score={scores.get(symbol) ?? null} />
                   ) : (
                     <Skeleton className="ml-auto h-5 w-9" />
                   )}
                 </TableCell>
-                <TableCell className="px-3 text-right text-sm tabular-nums">
+                <TableCell className="px-2 text-right text-sm tabular-nums">
                   {waiting && !row ? (
                     <Skeleton className="ml-auto h-4 w-16" />
                   ) : (
                     formatPriceCell(row?.price ?? null, item.type)
                   )}
                 </TableCell>
-                <TableCell className="px-3 text-right text-sm tabular-nums">
+                <TableCell className="px-2 text-right text-sm tabular-nums">
                   {!row ? (
                     <Skeleton className="ml-auto h-4 w-16" />
                   ) : (
@@ -313,7 +347,11 @@ export function WatchlistCompareTable({
                   )}
                 </TableCell>
                 {criteria.map((criterion) => (
-                  <TableCell key={criterion.id} className="px-3 text-right text-sm tabular-nums">
+                  <TableCell
+                    key={criterion.id}
+                    className="px-2 text-right text-sm tabular-nums"
+                    style={scaleTintStyle(rowTints?.[criterion.id])}
+                  >
                     <Figure row={row} criterion={criterion} historyLabel={historyLabel} />
                   </TableCell>
                 ))}
