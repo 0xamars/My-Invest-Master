@@ -31,6 +31,7 @@ import {
   emptyTrendPoint,
   formatAxisValue,
   formatCagr,
+  formatCagrSpanLabel,
   formatFiscalYear,
   formatMetricValue,
   formatPoints,
@@ -126,8 +127,12 @@ function headerCopy(stats: ChartHeaderStats, series: SeriesDef, sequential: bool
     latest,
     lines: [
       `YoY ${formatYoy(stats.yoy, series.kind)}`,
-      sequential ? null : `5y CAGR ${formatCagr(stats.cagr5y)}`,
-      sequential ? null : `10y CAGR ${formatCagr(stats.cagr10y)}`,
+      sequential
+        ? null
+        : `${formatCagrSpanLabel("CAGR", stats.cagr5y.years, 5)} ${formatCagr(stats.cagr5y.value)}`,
+      sequential
+        ? null
+        : `${formatCagrSpanLabel("CAGR", stats.cagr10y.years, 10)} ${formatCagr(stats.cagr10y.value)}`,
     ].filter((line): line is string => Boolean(line)),
   };
 }

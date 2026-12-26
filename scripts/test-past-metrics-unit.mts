@@ -13,6 +13,7 @@ import {
   fillAnnualGaps,
   formatAxisValue,
   formatCagr,
+  formatCagrSpanLabel,
   formatCompactMoney,
   formatEps,
   formatFiscalYear,
@@ -22,6 +23,9 @@ import {
   formatYoy,
   marginPointChange,
   seriesCagr,
+  seriesCagr10y,
+  seriesCagr5y,
+  slowestYearLabel,
   yoyChangeSafe,
 } from "../src/lib/ticker/past-metrics.ts";
 import type { TickerChartPoint, TickerTrendPoint } from "../src/lib/ticker/score-types.ts";
@@ -54,13 +58,30 @@ const fromLoss = yoyChangeSafe(10, -5);
 assert(fromLoss.status === "abs" && fromLoss.value === 15, "negative base YoY is an absolute change");
 const stillLoss = yoyChangeSafe(-2, -8);
 assert(stillLoss.status === "abs" && stillLoss.value === 6, "loss-to-smaller-loss YoY is absolute");
+const profitToLoss = yoyChangeSafe(-18_700_000_000, 1_700_000_000);
+assert(
+  profitToLoss.status === "abs" && profitToLoss.value === -20_400_000_000,
+  "profit-to-loss YoY is an absolute change",
+);
 assert(yoyChangeSafe(10, 0).status === "nm", "zero base YoY is n/m");
 assert(yoyChangeSafe(null, 10).status === "na", "missing latest YoY is n/a");
 assert(yoyChangeSafe(10, null).status === "na", "missing prior YoY is n/a");
-assert(formatYoy(fromLoss, "money") === "+$15", "negative-base money YoY prints the absolute change");
+assert(
+  formatYoy(fromLoss, "money") === "n/m · +$15 vs prior year",
+  "negative-base money YoY prints n/m and the absolute change",
+);
+assert(
+  formatYoy(profitToLoss, "money") === "n/m · -$20.4B vs prior year",
+  "sign-flipping money YoY prints n/m and the absolute change",
+);
 assert(formatYoy({ status: "nm" }, "eps") === PAST_NM, "zero-base YoY prints n/m");
 assert(formatYoy({ status: "na" }, "money") === PAST_NA, "missing YoY prints n/a");
 assert(formatYoy(up, "money") === "+20.0%", "positive YoY prints a signed percent");
+assert(formatCagrSpanLabel("Revenue CAGR", 9, 10) === "Revenue CAGR 9y", "CAGR label uses the actual span");
+assert(formatCagrSpanLabel("EPS CAGR", null, 5) === "EPS CAGR 5y", "missing span keeps the requested label");
+assert(slowestYearLabel(0.084) === "Slowest year · revenue growth", "positive minimum growth is Slowest year");
+assert(slowestYearLabel(-0.02) === "Worst year · revenue growth", "negative minimum growth is Worst year");
+assert(formatEps(4.9) === "$4.90", "diluted EPS prints as dollars");
 
 assert(formatCompactMoney(1_200_000_000) === "$1.2B", "compact billions");
 assert(formatCompactMoney(350_000_000) === "$350M", "compact millions");
@@ -120,6 +141,17 @@ close(
   (end5 / start5) ** (1 / 5) - 1,
   "series 5y CAGR uses T and T-5",
 );
+assert(seriesCagr5y(decade, "revenue").years === 5, "5y CAGR reports a 5-year span");
+assert(seriesCagr10y(decade, "revenue").years === 10, "10y CAGR reports a 10-year span when T-10 exists");
+
+const nineYear: TickerChartPoint[] = decade.filter((row) => row.period !== "2015");
+const nine = seriesCagr10y(nineYear, "revenue");
+assert(nine.years === 9, "a 2017-to-2026 style window reports a 9-year span");
+assert(nine.value != null, "a 9-year window still computes a CAGR");
+assert(
+  formatCagrSpanLabel("Revenue CAGR", nine.years, 10) === "Revenue CAGR 9y",
+  "a 9-year rate is labeled 9y CAGR",
+);
 assert(seriesCagr(decade, "epsDiluted", 5) != null, "positive EPS CAGR computes");
 const lossEnd = decade.map((row) =>
   row.period === "2025" ? { ...row, epsDiluted: -1 } : row,
@@ -129,7 +161,8 @@ assert(seriesCagr(lossEnd, "epsDiluted", 5) == null, "CAGR ending negative is n/
 const header = chartHeaderStats(decade, "revenue", "money");
 assert(header.latestYear === "2025", "header latest year is the newest fiscal year");
 assert(header.yoy.status === "pct", "header YoY is a percent on a positive base");
-assert(header.cagr5y != null && header.cagr10y != null, "header carries 5y and 10y CAGR");
+assert(header.cagr5y.value != null && header.cagr10y.value != null, "header carries 5y and 10y CAGR");
+assert(header.cagr10y.years === 10, "header 10y CAGR keeps the actual span");
 
 const lossHeader = chartHeaderStats(
   [
@@ -140,7 +173,10 @@ const lossHeader = chartHeaderStats(
   "money",
 );
 assert(lossHeader.yoy.status === "abs", "header YoY from a loss is an absolute change");
-assert(formatYoy(lossHeader.yoy, "money") === "+$11", "loss-to-profit YoY prints the dollar change");
+assert(
+  formatYoy(lossHeader.yoy, "money") === "n/m · +$11 vs prior year",
+  "loss-to-profit YoY prints n/m and the dollar change",
+);
 
 const marginHeader = chartHeaderStats(
   [
@@ -181,7 +217,12 @@ assert(
   "best year growth is at least the worst year",
 );
 close(summary.fcfMarginPointChange, 5, "FCF margin trend is latest vs 5y ago in points");
-assert(summary.revenueCagr5y != null, "summary includes revenue 5y CAGR");
+assert(summary.revenueCagr5y.value != null, "summary includes revenue 5y CAGR");
+assert(summary.revenueCagr10y.years === 10, "summary 10y CAGR uses a true 10-year span when present");
+assert(
+  slowestYearLabel(summary.worstYear?.growth) === "Slowest year · revenue growth",
+  "an all-growth window labels the minimum as Slowest year",
+);
 
 const domain = chartDomain([-4, 10, null]);
 assert(domain[0] < -4, "domain pads below the most negative value");
