@@ -278,7 +278,7 @@ export function RetirementPlanProjectionsChart({
       items.push({
         x: depletionLineX,
         year: depletionYear,
-        caption: "Depletion Year",
+        caption: "Depletion year",
         color: PROJECTION_DEPLETION_LINE_COLOR,
       });
     }
@@ -371,7 +371,7 @@ export function RetirementPlanProjectionsChart({
           <ComposedChart
             key={`${view}-${chartRevision}`}
             data={chartData}
-            margin={{ top: 12, right: 16, left: 4, bottom: 72 }}
+            margin={{ top: 12, right: 16, left: 4, bottom: narrow ? 96 : 72 }}
             barCategoryGap={isBarView ? "18%" : undefined}
           >
             <defs>

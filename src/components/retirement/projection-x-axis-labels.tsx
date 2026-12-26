@@ -5,6 +5,9 @@ import { useXAxisScale, usePlotArea } from "recharts";
 import { CHART_AXIS_COLOR } from "@/lib/portfolio/chart-theme";
 import {
   formatProjectionAxisYear,
+  milestoneCaptionRows,
+  milestoneYearRows,
+  projectionMilestoneCaption,
   PROJECTION_TICK_MIN_GAP_PX,
 } from "@/lib/retirement/chart-data";
 
@@ -60,11 +63,17 @@ export function ProjectionXAxisLabels({
       .map((milestone) => {
         const pixelX = xScale(milestone.x);
         if (pixelX == null || Number.isNaN(pixelX)) return null;
-        return { ...milestone, pixelX };
+        return {
+          ...milestone,
+          pixelX,
+          caption: projectionMilestoneCaption(milestone.caption, narrow),
+        };
       })
       .filter((entry): entry is ProjectionMilestone & { pixelX: number } =>
         entry != null,
       );
+    const captionRows = milestoneCaptionRows(milestoneLayout);
+    const yearRows = milestoneYearRows(milestoneLayout);
 
     const mappedTicks = xAxisTicks
       .map((tick) => {
@@ -83,8 +92,8 @@ export function ProjectionXAxisLabels({
       if (!crowded) regularTicks.push(candidate);
     }
 
-    return { labelY, milestoneLayout, regularTicks };
-  }, [milestones, plotArea, xAxisTicks, xScale]);
+    return { labelY, milestoneLayout, regularTicks, captionRows, yearRows };
+  }, [milestones, narrow, plotArea, xAxisTicks, xScale]);
 
   if (!layout) return null;
 
@@ -106,14 +115,14 @@ export function ProjectionXAxisLabels({
         </text>
       ))}
 
-      {layout.milestoneLayout.map((milestone) => (
+      {layout.milestoneLayout.map((milestone, index) => (
         <g
           key={`${milestone.year}-${milestone.caption}`}
           transform={`translate(${milestone.pixelX}, ${layout.labelY})`}
           textAnchor="middle"
         >
           <text
-            y={0}
+            y={(layout.yearRows[index] ?? 0) * MILESTONE_LINE_GAP * 2}
             fill={milestone.color}
             fontSize={MILESTONE_YEAR_FONT_SIZE}
             fontWeight={600}
@@ -124,7 +133,11 @@ export function ProjectionXAxisLabels({
             {formatProjectionAxisYear(milestone.year, narrow)}
           </text>
           <text
-            y={MILESTONE_LINE_GAP}
+            y={
+              MILESTONE_LINE_GAP +
+              (layout.captionRows[index] ?? 0) * MILESTONE_LINE_GAP +
+              (layout.yearRows[index] ?? 0) * MILESTONE_LINE_GAP * 2
+            }
             fill={milestone.color}
             fontSize={MILESTONE_CAPTION_FONT_SIZE}
             fontWeight={500}

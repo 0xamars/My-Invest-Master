@@ -534,15 +534,18 @@ assert(
 const pastSection = tickerPageFiles[1]!;
 assert(
   pastSection.includes("past-statement-scroll") &&
+    pastSection.includes("past-statement-year") &&
+    pastSection.includes("past-statement-metrics") &&
     pastSection.includes("overflow-x-auto") &&
     pastSection.includes("Diluted shares"),
-  "Past statement table scrolls horizontally and keeps the year column sticky",
+  "Past statement table pins Year and scrolls the remaining columns",
 );
+const pastCss = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
 assert(
-  readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8").includes(
-    ".past-statement-scroll .desk-table th:first-child",
-  ),
-  "Past statement year column stays sticky while the table scrolls",
+  pastCss.includes(".past-statement-year") &&
+    pastCss.includes("border-right: 1px solid var(--border)") &&
+    pastCss.includes(".past-statement-metrics"),
+  "Past statement Year column has a solid edge and metrics scroll beside it",
 );
 
 const street = assembleTickerSnapshot(

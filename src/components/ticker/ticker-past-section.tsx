@@ -241,53 +241,67 @@ export function TickerPastSection({
 
       {past.years.length > 0 ? (
         <div
-          className="past-statement-scroll mt-5 overflow-x-auto"
+          className="past-statement-scroll mt-5"
           data-past-statement-table=""
         >
-          <table className="desk-table">
-            <thead>
-              <tr>
-                <th>Year</th>
-                <th className="whitespace-nowrap">Revenue</th>
-                <th className="whitespace-nowrap">Net income</th>
-                <th className="whitespace-nowrap">Diluted EPS</th>
-                <th className="whitespace-nowrap">Diluted shares</th>
-              </tr>
-            </thead>
-            <tbody>
-              {past.years.map((year) => (
-                <tr key={year.fiscalYear ?? "unknown"}>
-                  <td>
-                    {year.fiscalYear ?? TICKER_UNKNOWN}
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
-                    {formatTickerField({
-                      label: "",
-                      value: year.revenue,
-                      kind: "money",
-                    })}
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
-                    {formatTickerField({
-                      label: "",
-                      value: year.netIncome,
-                      kind: "money",
-                    })}
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
-                    {formatEps(year.epsDiluted)}
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
-                    {formatTickerField({
-                      label: "",
-                      value: year.sharesDiluted,
-                      kind: "shares",
-                    })}
-                  </td>
+          <div className="past-statement-year">
+            <table className="desk-table">
+              <thead>
+                <tr>
+                  <th>Year</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {past.years.map((year) => (
+                  <tr key={year.fiscalYear ?? "unknown"}>
+                    <td>{year.fiscalYear ?? TICKER_UNKNOWN}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="past-statement-metrics overflow-x-auto">
+            <table className="desk-table">
+              <thead>
+                <tr>
+                  <th className="whitespace-nowrap">Revenue</th>
+                  <th className="whitespace-nowrap">Net income</th>
+                  <th className="whitespace-nowrap">Diluted EPS</th>
+                  <th className="whitespace-nowrap">Diluted shares</th>
+                </tr>
+              </thead>
+              <tbody>
+                {past.years.map((year) => (
+                  <tr key={year.fiscalYear ?? "unknown"}>
+                    <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
+                      {formatTickerField({
+                        label: "",
+                        value: year.revenue,
+                        kind: "money",
+                      })}
+                    </td>
+                    <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
+                      {formatTickerField({
+                        label: "",
+                        value: year.netIncome,
+                        kind: "money",
+                      })}
+                    </td>
+                    <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
+                      {formatEps(year.epsDiluted)}
+                    </td>
+                    <td className="py-2 pr-3 tabular-nums whitespace-nowrap">
+                      {formatTickerField({
+                        label: "",
+                        value: year.sharesDiluted,
+                        kind: "shares",
+                      })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">

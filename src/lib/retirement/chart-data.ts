@@ -503,6 +503,95 @@ export function formatProjectionAxisYear(year: number, narrow: boolean): string 
   return `'${String(year).slice(-2)}`;
 }
 
+const MILESTONE_CAPTION_CHAR_PX = 5.6;
+const MILESTONE_CAPTION_GAP_PX = 4;
+
+/** Narrow charts use short milestone captions; wide charts keep sentence case. */
+export function projectionMilestoneCaption(
+  caption: string,
+  narrow: boolean,
+): string {
+  if (caption === "Depletion Year" || caption === "Depletion year") {
+    return narrow ? "Depletes" : "Depletion year";
+  }
+  if (narrow && (caption === "Target year" || caption === "Target")) {
+    return "Target";
+  }
+  return caption;
+}
+
+export function estimateMilestoneCaptionWidthPx(caption: string): number {
+  return Math.max(24, caption.length * MILESTONE_CAPTION_CHAR_PX);
+}
+
+/** True when two centered captions sit closer than their combined half-widths. */
+export function milestoneCaptionsCollide(
+  leftPixelX: number,
+  leftCaption: string,
+  rightPixelX: number,
+  rightCaption: string,
+): boolean {
+  const combinedHalf =
+    (estimateMilestoneCaptionWidthPx(leftCaption) +
+      estimateMilestoneCaptionWidthPx(rightCaption)) /
+    2;
+  return (
+    Math.abs(leftPixelX - rightPixelX) <
+    combinedHalf + MILESTONE_CAPTION_GAP_PX
+  );
+}
+
+function staggerRows(
+  milestones: Array<{ pixelX: number; caption: string }>,
+  collides: (
+    earlier: { pixelX: number; caption: string },
+    current: { pixelX: number; caption: string },
+  ) => boolean,
+): number[] {
+  const rows = milestones.map(() => 0);
+  const order = milestones
+    .map((milestone, index) => ({ ...milestone, index }))
+    .sort((left, right) => left.pixelX - right.pixelX);
+
+  for (let i = 0; i < order.length; i += 1) {
+    const current = order[i]!;
+    for (let j = 0; j < i; j += 1) {
+      const earlier = order[j]!;
+      if (rows[current.index] === rows[earlier.index] && collides(earlier, current)) {
+        rows[current.index] = rows[earlier.index]! + 1;
+      }
+    }
+  }
+  return rows;
+}
+
+/** Row index for each milestone year. Years closer than 28px stagger. */
+export function milestoneYearRows(
+  milestones: Array<{ pixelX: number; caption: string }>,
+): number[] {
+  return staggerRows(
+    milestones,
+    (earlier, current) =>
+      Math.abs(current.pixelX - earlier.pixelX) < PROJECTION_TICK_MIN_GAP_PX,
+  );
+}
+
+/** Row index for each caption. Colliding captions stagger onto the next row. */
+export function milestoneCaptionRows(
+  milestones: Array<{ pixelX: number; caption: string }>,
+): number[] {
+  const yearRows = milestoneYearRows(milestones);
+  const captionRows = staggerRows(milestones, (earlier, current) =>
+    milestoneCaptionsCollide(
+      earlier.pixelX,
+      earlier.caption,
+      current.pixelX,
+      current.caption,
+    ),
+  );
+  return captionRows.map((row, index) => Math.max(row, yearRows[index] ?? 0));
+}
+
 /** Even Y ticks whose compact labels stay distinct after million rounding. */
 export function projectionYTicks(domain: [number, number]): number[] {
   const [min, max] = domain;
