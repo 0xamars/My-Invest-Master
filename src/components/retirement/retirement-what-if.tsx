@@ -35,9 +35,7 @@ export function RetirementWhatIf({
       <div>
         <h3 className="text-sm font-semibold tracking-tight">Try a change</h3>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          Go earlier or later, spend more or less, save more or less. The
-          sentence and ages update right away. Apply when you want it as the
-          plan.
+          Preview a change, then apply it to the plan.
         </p>
       </div>
 

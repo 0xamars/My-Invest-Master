@@ -1,10 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { e2eRetirementPlanRows } from "@/lib/e2e/retire-fixtures";
 import { e2eAuthUser } from "@/lib/e2e/session";
 import { e2eWatchlistPlanRows } from "@/lib/e2e/watchlist-fixtures";
 
 function queryBuilder(table: string, signedIn: boolean) {
   const data =
-    signedIn && table === "user_watchlist_plans" ? e2eWatchlistPlanRows() : [];
+    signedIn && table === "user_watchlist_plans"
+      ? e2eWatchlistPlanRows()
+      : signedIn && table === "user_retirement_plans"
+        ? e2eRetirementPlanRows()
+        : [];
   const result = { data, error: null, count: data.length, status: 200, statusText: "OK" };
   const builder: Record<string, unknown> = {};
   const chain = () => builder;

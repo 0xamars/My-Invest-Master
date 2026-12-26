@@ -204,7 +204,19 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await expect(page.getByRole("heading", { name: "Retire", exact: true })).toBeVisible();
   await expect(page.getByText(/Educational illustration only/)).toBeVisible();
   await expect(page.getByText(/\bFreedom\b/)).toHaveCount(0);
+  await expect(page.locator("[data-retire-hero]")).toBeVisible();
+  await expect(page.getByText("Assumptions", { exact: true })).toHaveCount(0);
   await shot(page, `retire-${testInfo.project.name}`);
+
+  await page.goto("/retire/plans/00000000-0000-4000-8000-00000000e301");
+  await expect(page.getByText("Sample Retire plan").first()).toBeVisible();
+  await expect(page.locator("[data-retire-hero]")).toBeVisible();
+  await expect(page.getByText("Assumptions", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Generic tax parameters, not your income or a retire date.")).toHaveCount(0);
+  await expect(page.getByLabel("Meltdown target income, per person")).toHaveCount(0);
+  await expect(page.getByText(/\bFreedom\b/)).toHaveCount(0);
+  await expect(page.getByText(/leftover/i)).toHaveCount(0);
+  await shot(page, `retire-plan-${testInfo.project.name}`);
 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();

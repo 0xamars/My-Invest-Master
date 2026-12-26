@@ -8,7 +8,6 @@ import {
   missingRetirementInputs,
   retirementInputPrompt,
 } from "@/lib/retirement/inputs";
-import { Button } from "@/components/ui/button";
 import {
   DEFAULT_MONTE_CARLO_PATHS,
   runRetirementMonteCarlo,
@@ -51,8 +50,6 @@ export function RetirementMonteCarloPanel({
   const [selectedId, setSelectedId] = useState<RetirementScenarioId | null>(
     null,
   );
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-
   useEffect(() => {
     setPreview(null);
     setSelectedId(null);
@@ -181,27 +178,18 @@ export function RetirementMonteCarloPanel({
         </div>
       ) : null}
 
-      <div className="mt-5 border-t border-border/60 pt-4">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="-ml-2 text-muted-foreground"
-          onClick={() => setAdvancedOpen((open) => !open)}
-          aria-expanded={advancedOpen}
-        >
-          How this is estimated
-        </Button>
-
-        {advancedOpen ? (
-          <AdvancedEstimate
-            plan={displayed}
-            result={displayedResult}
-          />
-        ) : null}
-      </div>
     </RetirePanel>
   );
+}
+
+export function RetirementMonteCarloMethod({
+  plan,
+  result,
+}: {
+  plan: RetirementPlan;
+  result: MonteCarloResult | null;
+}) {
+  return <AdvancedEstimate plan={plan} result={result} />;
 }
 
 function AdvancedEstimate({

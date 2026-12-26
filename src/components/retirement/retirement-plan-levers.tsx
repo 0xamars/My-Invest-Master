@@ -28,8 +28,7 @@ export function RetirementPlanLevers({
         <div>
           <h2 className="text-sm font-semibold tracking-tight">Person and horizon</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Canada-first defaults: longevity 90. Target year stays in sync
-            with your ages.
+            Target year follows the ages you enter.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -183,7 +182,7 @@ export function RetirementPlanLevers({
             <RetireField
               id="pension-split"
               label="Pension income split %"
-              hint="Share of pension income assigned to the other person, up to 50%. CPP and OAS stay with the person who receives them. The household total does not change. Withdrawal order also uses this percent for RRIF income when the owner is 65 or older."
+              hint="Up to 50%. CPP and OAS stay with the person who receives them."
             >
               <Input
                 id="pension-split"
@@ -200,14 +199,9 @@ export function RetirementPlanLevers({
                 className="tabular-nums"
               />
             </RetireField>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Each person retires at their own target age. Household spending
-              starts when the first person reaches theirs. Add each CPP, OAS,
-              and pension as its own income row.
-            </p>
             <details className="text-xs leading-relaxed text-muted-foreground">
               <summary className="cursor-pointer font-medium text-foreground">
-                Assumptions for two people
+                How two people are modeled
               </summary>
               <ul className="mt-2 list-disc space-y-1 pl-4">
                 {RETIRE_ENGINE_ASSUMPTIONS.map((item) => (
@@ -223,9 +217,7 @@ export function RetirementPlanLevers({
         <div>
           <h2 className="text-sm font-semibold tracking-tight">Spend, save, withdraw</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Target nest egg is spending ÷ withdrawal rate. Plan savings are
-            added each year until your target age. An account can also carry
-            its own annual contribution.
+            Spending, savings, withdrawal rate, and inflation for this plan.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">

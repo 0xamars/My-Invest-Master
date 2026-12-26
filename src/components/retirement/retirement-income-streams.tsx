@@ -45,9 +45,7 @@ export function RetirementIncomeStreams({
         <div>
           <h2 className="text-sm font-semibold tracking-tight">Income streams</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            CPP, OAS, pension, or other. Amounts stay at zero until you enter
-            them. A stream pays after that person reaches both their target age
-            and the start age. Portfolio withdrawal is spending minus that income.
+            CPP, OAS, pension, or other. Amounts stay at zero until you enter them.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
