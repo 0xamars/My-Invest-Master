@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useXAxisScale, usePlotArea } from "recharts";
 import { CHART_AXIS_COLOR } from "@/lib/portfolio/chart-theme";
+import { formatProjectionAxisYear } from "@/lib/retirement/chart-data";
 
 export interface ProjectionMilestone {
   /** X-axis data value — must match the corresponding ReferenceLine `x`. */
@@ -15,6 +16,7 @@ export interface ProjectionMilestone {
 interface ProjectionXAxisLabelsProps {
   xAxisTicks: number[];
   milestones: ProjectionMilestone[];
+  narrow?: boolean;
 }
 
 const AXIS_DY = 4;
@@ -41,6 +43,7 @@ function overlapsMilestone(
 export function ProjectionXAxisLabels({
   xAxisTicks,
   milestones,
+  narrow = false,
 }: ProjectionXAxisLabelsProps) {
   const plotArea = usePlotArea();
   const xScale = useXAxisScale();
@@ -88,7 +91,7 @@ export function ProjectionXAxisLabels({
           textAnchor="middle"
           dominantBaseline="hanging"
         >
-          {tick}
+          {formatProjectionAxisYear(tick, narrow)}
         </text>
       ))}
 
@@ -107,7 +110,7 @@ export function ProjectionXAxisLabels({
             dominantBaseline="hanging"
             letterSpacing="0.01em"
           >
-            {milestone.year}
+            {formatProjectionAxisYear(milestone.year, narrow)}
           </text>
           <text
             y={MILESTONE_LINE_GAP}

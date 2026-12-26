@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   Area,
   Bar,
@@ -33,6 +33,7 @@ import {
 import {
   buildProjectionChartConfig,
   buildProjectionChartData,
+  buildProjectionXAxisTicks,
   computeProjectionYDomain,
   projectionYTicks,
   findDepletionYear,
@@ -78,15 +79,6 @@ interface RetirementPlanProjectionsChartProps {
 }
 
 const AXIS_TICK = { fill: CHART_AXIS_COLOR, fontSize: 11, fontWeight: 500 };
-
-function buildXAxisTicks(years: number[]): number[] {
-  if (years.length <= 8) return years;
-
-  const step = years.length > 24 ? 5 : years.length > 16 ? 4 : 3;
-  return years.filter((_, index) => {
-    return index % step === 0 || index === years.length - 1;
-  });
-}
 
 function ProjectionChartTooltip({
   active,
@@ -178,7 +170,16 @@ export function RetirementPlanProjectionsChart({
   emptyMessage = "Add assets to generate projection charts.",
 }: RetirementPlanProjectionsChartProps) {
   const [view, setView] = useState<ProjectionChartView>("total-closing");
+  const [narrow, setNarrow] = useState(false);
   const gradientIdPrefix = useId().replace(/:/g, "");
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const sync = () => setNarrow(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   const chartData = useMemo(
     () => buildProjectionChartData(projections, assets, percentiles),
@@ -213,7 +214,10 @@ export function RetirementPlanProjectionsChart({
     [chartData],
   );
 
-  const xAxisTicks = useMemo(() => buildXAxisTicks(yearValues), [yearValues]);
+  const xAxisTicks = useMemo(
+    () => buildProjectionXAxisTicks(yearValues, narrow),
+    [yearValues, narrow],
+  );
 
   const balanceView =
     view === "total-closing" ||
@@ -486,6 +490,7 @@ export function RetirementPlanProjectionsChart({
             <ProjectionXAxisLabels
               xAxisTicks={xAxisTicks}
               milestones={milestoneLabels}
+              narrow={narrow}
             />
 
             {view === "total-closing" && (
@@ -565,6 +570,7 @@ export function RetirementPlanProjectionsChart({
                       fill={`url(#${gradientIdPrefix}-line-fill)`}
                       stroke="none"
                       isAnimationActive={false}
+                      legendType="none"
                     />
                     <Line
                       type="monotone"

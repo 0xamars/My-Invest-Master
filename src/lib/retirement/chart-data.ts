@@ -334,6 +334,41 @@ export function computeProjectionYDomain(
   return [paddedMin, paddedMax];
 }
 
+/** Year ticks for the projection chart. Narrow screens keep at most 5 labels. */
+export function buildProjectionXAxisTicks(
+  years: number[],
+  narrow = false,
+): number[] {
+  if (years.length === 0) return [];
+  if (narrow) {
+    if (years.length <= 5) return years;
+    const first = years[0]!;
+    const last = years[years.length - 1]!;
+    const decade = years.filter(
+      (year) =>
+        year !== first &&
+        year !== last &&
+        year % 10 === 0 &&
+        year - first >= 4 &&
+        last - year >= 4,
+    );
+    const picked = [first, ...decade, last];
+    if (picked.length <= 5) return picked;
+    const inner = picked.slice(1, -1);
+    const step = Math.ceil(inner.length / 3);
+    return [first, ...inner.filter((_, index) => index % step === 0).slice(0, 3), last];
+  }
+
+  if (years.length <= 8) return years;
+  const step = years.length > 24 ? 5 : years.length > 16 ? 4 : 3;
+  return years.filter((_, index) => index % step === 0 || index === years.length - 1);
+}
+
+export function formatProjectionAxisYear(year: number, narrow: boolean): string {
+  if (!narrow) return String(year);
+  return `'${String(year).slice(-2)}`;
+}
+
 /** Even Y ticks whose compact labels stay distinct after million rounding. */
 export function projectionYTicks(domain: [number, number]): number[] {
   const [min, max] = domain;

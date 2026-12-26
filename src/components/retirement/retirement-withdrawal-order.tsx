@@ -107,14 +107,15 @@ export function RetirementWithdrawalOrder({
 
   const comparedOrders = comparison?.orders ?? [];
   const shared = comparison ? sharedTaxComparison(comparedOrders) : null;
-  const lowestTax =
+  const taxValues =
     shared && comparedOrders.length > 0
-      ? Math.min(
-          ...comparedOrders.map(
-            (order) => shared.taxes[order.id]?.totalTax ?? order.totals.totalTax,
-          ),
+      ? comparedOrders.map(
+          (order) => shared.taxes[order.id]?.totalTax ?? order.totals.totalTax,
         )
-      : 0;
+      : [];
+  const lowestTax = taxValues.length > 0 ? Math.min(...taxValues) : 0;
+  const uniqueLowestTax =
+    taxValues.filter((value) => Math.abs(value - lowestTax) <= 0.01).length === 1;
   const estateValues = comparison
     ? comparison.orders.map((order) => order.totals.endingAfterTaxEstate)
     : [];
@@ -172,8 +173,9 @@ export function RetirementWithdrawalOrder({
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {comparison.orders.map((order) => {
               const orderTax = shared?.taxes[order.id];
+              const orderTaxValue = orderTax?.totalTax ?? order.totals.totalTax;
               const lowTax =
-                (orderTax?.totalTax ?? order.totals.totalTax) <= lowestTax + 0.01;
+                uniqueLowestTax && Math.abs(orderTaxValue - lowestTax) <= 0.01;
               const highEstate =
                 uniqueHighestEstate &&
                 Math.abs(order.totals.endingAfterTaxEstate - highestEstate) <=
