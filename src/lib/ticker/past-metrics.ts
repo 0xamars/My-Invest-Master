@@ -21,11 +21,16 @@ export type YearExtreme = {
   growth: number;
 };
 
+export type SeriesCagr = {
+  value: number | null;
+  years: number | null;
+};
+
 export type PastSummary = {
-  revenueCagr5y: number | null;
-  revenueCagr10y: number | null;
-  epsCagr5y: number | null;
-  epsCagr10y: number | null;
+  revenueCagr5y: SeriesCagr;
+  revenueCagr10y: SeriesCagr;
+  epsCagr5y: SeriesCagr;
+  epsCagr10y: SeriesCagr;
   fcfMarginLatest: number | null;
   fcfMarginFiveYearsAgo: number | null;
   fcfMarginPointChange: number | null;
@@ -38,10 +43,12 @@ export type ChartHeaderStats = {
   latestYear: string | null;
   yoy: YoyChange;
   yoyPoints: number | null;
-  cagr5y: number | null;
-  cagr10y: number | null;
+  cagr5y: SeriesCagr;
+  cagr10y: SeriesCagr;
   vsFiveYearsPoints: number | null;
 };
+
+const EMPTY_CAGR: SeriesCagr = { value: null, years: null };
 
 const YEAR_RE = /^(\d{4})/;
 
@@ -113,8 +120,8 @@ export function cagr(
 }
 
 /**
- * Year-over-year change. A zero or negative base is not shown as a percent.
- * Negative bases report the absolute change; a zero base is n/m.
+ * Year-over-year change. A zero, negative, or sign-flipping base is not a percent.
+ * Those cases keep the absolute change so the label can say n/m.
  */
 export function yoyChangeSafe(
   latest: number | null | undefined,
@@ -124,7 +131,7 @@ export function yoyChangeSafe(
   const then = asFinite(prior);
   if (now == null || then == null) return { status: "na" };
   if (then === 0) return { status: "nm" };
-  if (then < 0) return { status: "abs", value: now - then };
+  if (then < 0 || now < 0) return { status: "abs", value: now - then };
   const value = (now - then) / then;
   return Number.isFinite(value) ? { status: "pct", value } : { status: "na" };
 }
@@ -143,7 +150,7 @@ export function marginPointChange(
 
 function trimCompact(value: number): string {
   const abs = Math.abs(value);
-  if (abs >= 10) return abs.toFixed(0);
+  if (abs >= 100) return abs.toFixed(0);
   const text = abs.toFixed(1);
   return text.endsWith(".0") ? text.slice(0, -2) : text;
 }
@@ -193,6 +200,18 @@ export function formatPoints(value: number | null | undefined): string {
   return `${sign}${n.toFixed(1)} pp`;
 }
 
+export function formatAbsoluteChange(
+  value: number,
+  kind: PastMetricKind,
+): string {
+  if (kind === "eps") {
+    const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+    return `${sign}$${Math.abs(value).toFixed(2)}`;
+  }
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${formatCompactMoney(value)}`;
+}
+
 export function formatYoy(
   change: YoyChange,
   kind: PastMetricKind,
@@ -200,14 +219,23 @@ export function formatYoy(
   if (change.status === "na") return PAST_NA;
   if (change.status === "nm") return PAST_NM;
   if (change.status === "abs") {
-    if (kind === "eps") {
-      const sign = change.value > 0 ? "+" : change.value < 0 ? "-" : "";
-      return `${sign}$${Math.abs(change.value).toFixed(2)}`;
-    }
-    const sign = change.value > 0 ? "+" : "";
-    return `${sign}${formatCompactMoney(change.value)}`;
+    return `${PAST_NM} · ${formatAbsoluteChange(change.value, kind)} vs prior year`;
   }
   return formatSignedPercent(change.value);
+}
+
+export function formatCagrSpanLabel(
+  metric: string,
+  years: number | null | undefined,
+  fallbackYears: number,
+): string {
+  const span = years != null && years > 0 ? years : fallbackYears;
+  return `${metric} ${span}y`;
+}
+
+export function slowestYearLabel(growth: number | null | undefined): string {
+  if (growth != null && growth >= 0) return "Slowest year · revenue growth";
+  return "Worst year · revenue growth";
 }
 
 export function formatMetricValue(
@@ -313,31 +341,53 @@ export function seriesCagr<T extends YearPoint>(
   key: string,
   lookbackYears: number,
 ): number | null {
-  const ordered = sortedByYear(points);
-  const endYear = latestYear(ordered);
-  if (endYear == null) return null;
-  const startYear = endYear - lookbackYears;
-  const start = readNumber(pointForYear(ordered, startYear), key);
-  const end = readNumber(pointForYear(ordered, endYear), key);
-  return cagr(start, end, lookbackYears);
+  return seriesCagrSpan(points, key, lookbackYears, lookbackYears).value;
 }
 
-/** 10-year CAGR uses year T-10 when present; otherwise the oldest year if the span is at least 8 years. */
+/**
+ * CAGR over a requested lookback. Uses T and T-N when that year exists.
+ * If it does not, falls back to the oldest year and reports the actual span.
+ * Never labels a shorter span as the requested N-year rate.
+ */
+export function seriesCagrSpan<T extends YearPoint>(
+  points: T[],
+  key: string,
+  lookbackYears: number,
+  minSpan: number,
+): SeriesCagr {
+  const ordered = sortedByYear(points);
+  const endYear = latestYear(ordered);
+  if (endYear == null) return EMPTY_CAGR;
+  const exactStartYear = endYear - lookbackYears;
+  const exactPoint = pointForYear(ordered, exactStartYear);
+  const end = readNumber(pointForYear(ordered, endYear), key);
+  if (exactPoint != null) {
+    const exact = cagr(readNumber(exactPoint, key), end, lookbackYears);
+    return exact == null ? EMPTY_CAGR : { value: exact, years: lookbackYears };
+  }
+
+  const startYear = oldestYear(ordered);
+  if (startYear == null) return EMPTY_CAGR;
+  const span = endYear - startYear;
+  if (span < minSpan || span >= lookbackYears) return EMPTY_CAGR;
+  const start = readNumber(pointForYear(ordered, startYear), key);
+  const value = cagr(start, end, span);
+  return value == null ? EMPTY_CAGR : { value, years: span };
+}
+
+export function seriesCagr5y<T extends YearPoint>(
+  points: T[],
+  key: string,
+): SeriesCagr {
+  return seriesCagrSpan(points, key, 5, 5);
+}
+
+/** 10-year window uses T-10 when present; otherwise the oldest year if the span is at least 8. */
 export function seriesCagr10y<T extends YearPoint>(
   points: T[],
   key: string,
-): number | null {
-  const exact = seriesCagr(points, key, 10);
-  if (exact != null) return exact;
-  const ordered = sortedByYear(points);
-  const endYear = latestYear(ordered);
-  const startYear = oldestYear(ordered);
-  if (endYear == null || startYear == null) return null;
-  const span = endYear - startYear;
-  if (span < 8) return null;
-  const start = readNumber(pointForYear(ordered, startYear), key);
-  const end = readNumber(pointForYear(ordered, endYear), key);
-  return cagr(start, end, span);
+): SeriesCagr {
+  return seriesCagrSpan(points, key, 10, 8);
 }
 
 export function revenueGrowthExtremes(
@@ -382,9 +432,9 @@ export function buildPastSummary(
       : readNumber(pointForYear(filledTrends, endYear - 5), "fcfMargin");
   const extremes = revenueGrowthExtremes(filledAnnual);
   return {
-    revenueCagr5y: seriesCagr(filledAnnual, "revenue", 5),
+    revenueCagr5y: seriesCagr5y(filledAnnual, "revenue"),
     revenueCagr10y: seriesCagr10y(filledAnnual, "revenue"),
-    epsCagr5y: seriesCagr(filledAnnual, "epsDiluted", 5),
+    epsCagr5y: seriesCagr5y(filledAnnual, "epsDiluted"),
     epsCagr10y: seriesCagr10y(filledAnnual, "epsDiluted"),
     fcfMarginLatest: asMarginRatio(latestFcf),
     fcfMarginFiveYearsAgo: asMarginRatio(priorFcf),
@@ -409,8 +459,8 @@ export function sequentialHeaderStats<T extends YearPoint>(
       latestYear: latestPoint?.period ?? null,
       yoy: { status: "na" },
       yoyPoints: marginPointChange(latest, prior),
-      cagr5y: null,
-      cagr10y: null,
+      cagr5y: EMPTY_CAGR,
+      cagr10y: EMPTY_CAGR,
       vsFiveYearsPoints: null,
     };
   }
@@ -419,8 +469,8 @@ export function sequentialHeaderStats<T extends YearPoint>(
     latestYear: latestPoint?.period ?? null,
     yoy: yoyChangeSafe(latest, prior),
     yoyPoints: null,
-    cagr5y: null,
-    cagr10y: null,
+    cagr5y: EMPTY_CAGR,
+    cagr10y: EMPTY_CAGR,
     vsFiveYearsPoints: null,
   };
 }
@@ -444,8 +494,8 @@ export function chartHeaderStats<T extends YearPoint>(
       latestYear: endYear == null ? null : String(endYear),
       yoy: { status: "na" },
       yoyPoints: marginPointChange(latest, prior),
-      cagr5y: null,
-      cagr10y: null,
+      cagr5y: EMPTY_CAGR,
+      cagr10y: EMPTY_CAGR,
       vsFiveYearsPoints: marginPointChange(latest, five),
     };
   }
@@ -454,7 +504,7 @@ export function chartHeaderStats<T extends YearPoint>(
     latestYear: endYear == null ? null : String(endYear),
     yoy: yoyChangeSafe(latest, prior),
     yoyPoints: null,
-    cagr5y: seriesCagr(ordered, key, 5),
+    cagr5y: seriesCagr5y(ordered, key),
     cagr10y: seriesCagr10y(ordered, key),
     vsFiveYearsPoints: null,
   };
