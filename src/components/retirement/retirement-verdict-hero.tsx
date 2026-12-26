@@ -10,7 +10,11 @@ import {
 import { Button } from "@/components/ui/button";
 import type { RetirementDashboard } from "@/lib/retirement/dashboard";
 import { retirementInputPrompt } from "@/lib/retirement/inputs";
-import { formatFreedomDate } from "@/lib/retirement/freedom-path";
+import {
+  formatFreedomDate,
+  freedomLeverSentence,
+  type FreedomLever,
+} from "@/lib/retirement/freedom-path";
 import { formatProjectionMoney } from "@/lib/retirement/format";
 import { cn } from "@/lib/utils";
 import type { DisplayCurrency, FxRates } from "@/types/currency";
@@ -23,6 +27,10 @@ export function RetirementVerdictHero({
   emptyActions,
   href,
   retirementAge,
+  retirementYear,
+  lever,
+  leverSentence,
+  assetsLabel = "Plan assets",
   emptyTitle = "Your budget or investments are missing",
   emptyDescription = "Retire uses Ready to Assign plus your investments.",
   currentYear = new Date().getFullYear(),
@@ -34,6 +42,10 @@ export function RetirementVerdictHero({
   emptyActions?: ReactNode;
   href?: string;
   retirementAge?: number | null;
+  retirementYear?: number | null;
+  lever?: FreedomLever;
+  leverSentence?: string;
+  assetsLabel?: string;
   emptyTitle?: string;
   emptyDescription?: string;
   currentYear?: number;
@@ -81,7 +93,17 @@ export function RetirementVerdictHero({
       : dashboard.freedomAge != null
         ? `${dateLabel} · age ${dashboard.freedomAge}`
         : dateLabel;
-  const gapLine = gapOrLever(dashboard, money, retirementAge);
+  const gapLine = gapLineFor(dashboard, money);
+  const growthLine = growthLineFor(dashboard);
+  const leverLine =
+    leverSentence ?? (lever ? freedomLeverSentence(lever) : null);
+  const targetLine = targetLineFor(
+    dashboard,
+    money,
+    retirementAge,
+    retirementYear,
+    assetsLabel,
+  );
 
   return (
     <section
@@ -105,16 +127,21 @@ export function RetirementVerdictHero({
       >
         {whenLine}
       </p>
-      <p className="mt-3 max-w-xl text-sm font-medium leading-relaxed">
-        {gapLine}
-      </p>
-      {dashboard.targetNestEgg != null ? (
-        <p className="mt-2 text-sm text-muted-foreground">
-          Target {money(dashboard.targetNestEgg)}
-          {dashboard.projectedNestEgg != null
-            ? ` · ${money(dashboard.projectedNestEgg)} at the target age`
-            : ""}
+      {gapLine ? (
+        <p className="mt-3 max-w-xl text-sm font-medium leading-relaxed">
+          {gapLine}
         </p>
+      ) : null}
+      {growthLine ? (
+        <p className="mt-2 max-w-xl text-sm font-medium leading-relaxed">
+          {growthLine}
+        </p>
+      ) : null}
+      {leverLine ? (
+        <p className="mt-2 max-w-xl text-sm leading-relaxed">{leverLine}</p>
+      ) : null}
+      {targetLine ? (
+        <p className="mt-2 text-sm text-muted-foreground">{targetLine}</p>
       ) : null}
       {href ? (
         <Button className="mt-4" render={<Link href={href} />}>
@@ -125,29 +152,51 @@ export function RetirementVerdictHero({
   );
 }
 
-function gapOrLever(
+function gapLineFor(
+  dashboard: RetirementDashboard,
+  money: (value: number) => string,
+): string | null {
+  if (dashboard.gapToday == null) return null;
+  if (dashboard.gapToday < 0) {
+    return `${money(Math.abs(dashboard.gapToday))} short of the target, in today's dollars.`;
+  }
+  return `${money(dashboard.gapToday)} ahead of the target, in today's dollars.`;
+}
+
+function growthLineFor(dashboard: RetirementDashboard): string | null {
+  if (dashboard.requiredGrowthRate == null) {
+    if (dashboard.verdict !== "empty" && (dashboard.targetNestEgg ?? 0) > 0) {
+      return "Not reachable by the target age at 40% growth.";
+    }
+    return null;
+  }
+  if (dashboard.requiredGrowthRate <= 0) {
+    return "The target is already covered at 0% growth.";
+  }
+  return `Needs ${dashboard.requiredGrowthRate.toFixed(1)}% a year to reach the target by the target age.`;
+}
+
+function targetLineFor(
   dashboard: RetirementDashboard,
   money: (value: number) => string,
   retirementAge?: number | null,
-): string {
-  if (dashboard.gapToday != null && dashboard.gapToday < 0) {
-    return `${money(Math.abs(dashboard.gapToday))} short of the target, in today's dollars.`;
-  }
-  if (
-    dashboard.freedomAge != null &&
-    retirementAge != null &&
-    dashboard.freedomAge !== retirementAge
-  ) {
-    const years = Math.abs(retirementAge - dashboard.freedomAge);
-    return dashboard.freedomAge < retirementAge
-      ? `${years} year${years === 1 ? "" : "s"} earlier than the target age.`
-      : `${years} year${years === 1 ? "" : "s"} later than the target age.`;
-  }
-  if (dashboard.gapToday != null && dashboard.gapToday >= 0) {
-    return `${money(dashboard.gapToday)} ahead of the target, in today's dollars.`;
-  }
-  if (dashboard.requiredGrowthRate != null && dashboard.requiredGrowthRate > 0) {
-    return `Needs ${dashboard.requiredGrowthRate.toFixed(1)}% a year to reach the target by the target age.`;
-  }
-  return "On this path by the target age.";
+  retirementYear?: number | null,
+  assetsLabel = "Plan assets",
+): string | null {
+  if (dashboard.targetNestEgg == null) return null;
+  const by =
+    retirementAge != null && retirementYear != null
+      ? ` by ${retirementAge} (${retirementYear})`
+      : retirementAge != null
+        ? ` by ${retirementAge}`
+        : "";
+  const projected =
+    dashboard.projectedNestEgg != null
+      ? ` · ${money(dashboard.projectedNestEgg)} projected`
+      : "";
+  const assets =
+    dashboard.currentPortfolio > 0
+      ? ` · ${assetsLabel} ${money(dashboard.currentPortfolio)}`
+      : "";
+  return `Target ${money(dashboard.targetNestEgg)}${by}${projected}${assets}`;
 }

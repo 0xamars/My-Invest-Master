@@ -270,7 +270,7 @@ export function RetirementPlanEditorContent({
       listHref="/retire"
       listLabel="Back to Retire"
     >
-      <div className="flex flex-1 flex-col gap-5">
+      <div className="flex flex-1 flex-col gap-5 pb-8 md:pb-0">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-3">
             <Button
@@ -304,6 +304,13 @@ export function RetirementPlanEditorContent({
           rates={rates}
           planName={workingPlan.name}
           retirementAge={workingPlan.retirementAge}
+          retirementYear={workingPlan.retirementYear}
+          leverSentence={
+            dashboard.verdict === "behind" || dashboard.freedomYear == null
+              ? "Spend less to pull the date closer, or save more."
+              : "Stay with this plan, or spend less to pull the date closer."
+          }
+          assetsLabel="Plan assets"
           emptyTitle="This plan has no assets yet"
           emptyDescription="Add a holding in Edit plan. The chart and date follow what you save."
           emptyActions={

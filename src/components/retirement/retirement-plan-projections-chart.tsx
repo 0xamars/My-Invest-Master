@@ -34,6 +34,7 @@ import {
   buildProjectionChartConfig,
   buildProjectionChartData,
   computeProjectionYDomain,
+  projectionYTicks,
   findDepletionYear,
   sortAssetsForCompositionStack,
   PROJECTION_CHART_VIEWS,
@@ -222,13 +223,8 @@ export function RetirementPlanProjectionsChart({
 
   const yDomain = useMemo(
     () =>
-      computeProjectionYDomain(
-        chartData,
-        view,
-        assetKeys,
-        showTargetLine ? [targetNominal] : [],
-      ),
-    [chartData, view, assetKeys, showTargetLine, targetNominal],
+      computeProjectionYDomain(chartData, view, assetKeys),
+    [chartData, view, assetKeys],
   );
 
   const depletionYear = useMemo(
@@ -310,7 +306,8 @@ export function RetirementPlanProjectionsChart({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          {projections.length} years projected · {assets.length} assets
+          {projections.length} years projected · {assets.length}{" "}
+          {assets.length === 1 ? "asset" : "assets"}
           {depletionYear !== null && (
             <span className="ml-2 text-xs text-[var(--chart-negative)]">
               Depletes {depletionYear}
@@ -430,7 +427,7 @@ export function RetirementPlanProjectionsChart({
               tickLine={false}
               width={54}
               domain={yDomain}
-              tickCount={6}
+              ticks={projectionYTicks(yDomain)}
               allowDataOverflow
               tickFormatter={(value) =>
                 formatProjectionCompactMoney(Number(value), currency, rates)

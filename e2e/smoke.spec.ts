@@ -211,6 +211,8 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await page.goto("/retire/plans/00000000-0000-4000-8000-00000000e301");
   await expect(page.getByText("Sample Retire plan").first()).toBeVisible();
   await expect(page.locator("[data-retire-hero]")).toBeVisible();
+  await expect(page.getByText(/Target \$/)).toBeVisible();
+  await expect(page.getByText(/short of the target|ahead of the target/)).toBeVisible();
   await expect(page.getByText("Assumptions", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Generic tax parameters, not your income or a retire date.")).toHaveCount(0);
   await expect(page.getByLabel("Meltdown target income, per person")).toHaveCount(0);
