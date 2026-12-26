@@ -27,6 +27,7 @@ import { computeRetirementDashboard } from "@/lib/retirement/dashboard";
 import {
   bindFreedomPathPlan,
   bookPresenceFromPortfolio,
+  pickFreedomLever,
 } from "@/lib/retirement/freedom-path";
 import { retirementPlanReady } from "@/lib/retirement/inputs";
 import { normalizeRetirementPlan } from "@/lib/retirement/normalize";
@@ -82,9 +83,7 @@ export function RetireHomeContent() {
     const assumptions = savedPlan ?? createEmptyPlan("Retire");
     return {
       assumptions: savedPlan,
-      path: savedPlan
-        ? savedPlan
-        : bindFreedomPathPlan(assumptions, leftover, book, prices, rates),
+      path: bindFreedomPathPlan(assumptions, leftover, book, prices, rates),
     };
   }, [savedPlan, leftover, book, prices, rates]);
 
@@ -93,6 +92,7 @@ export function RetireHomeContent() {
     () => computeRetirementDashboard(displayed),
     [displayed],
   );
+  const lever = pickFreedomLever(leftover, book, dashboard);
 
   const whatIfs = useMemo(
     () =>
@@ -111,7 +111,7 @@ export function RetireHomeContent() {
     leftover.status !== "present" && book.status === "missing";
 
   return (
-    <div className="desk-stack min-w-0">
+    <div className="desk-stack min-w-0 pb-8 md:pb-0">
       <RetirePageHeader
         title="Retire"
         action={
@@ -151,7 +151,10 @@ export function RetireHomeContent() {
             currency={displayed.currency}
             rates={rates}
             planName={savedPlan?.name}
-            retirementAge={savedPlan?.retirementAge ?? displayed.retirementAge}
+            retirementAge={displayed.retirementAge}
+            retirementYear={displayed.retirementYear}
+            lever={lever}
+            assetsLabel="Holdings and Ready to Assign"
             href={savedPlan ? `/retire/plans/${savedPlan.id}` : undefined}
             emptyActions={
               <Button render={<Link href="/retire/plans" />}>Open plans</Button>

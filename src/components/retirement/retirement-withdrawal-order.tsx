@@ -115,11 +115,14 @@ export function RetirementWithdrawalOrder({
           ),
         )
       : 0;
-  const highestEstate = comparison
-    ? Math.max(
-        ...comparison.orders.map((order) => order.totals.endingAfterTaxEstate),
-      )
-    : 0;
+  const estateValues = comparison
+    ? comparison.orders.map((order) => order.totals.endingAfterTaxEstate)
+    : [];
+  const highestEstate =
+    estateValues.length > 0 ? Math.max(...estateValues) : 0;
+  const uniqueHighestEstate =
+    estateValues.filter((value) => Math.abs(value - highestEstate) <= 0.01)
+      .length === 1;
   const taxLabel =
     shared?.throughYear == null ? "Lifetime tax" : `Tax through ${shared.throughYear}`;
   const taxBadge =
@@ -172,7 +175,9 @@ export function RetirementWithdrawalOrder({
               const lowTax =
                 (orderTax?.totalTax ?? order.totals.totalTax) <= lowestTax + 0.01;
               const highEstate =
-                order.totals.endingAfterTaxEstate === highestEstate;
+                uniqueHighestEstate &&
+                Math.abs(order.totals.endingAfterTaxEstate - highestEstate) <=
+                  0.01;
               const active = order.id === selectedOrder.id;
               return (
                 <Card
