@@ -591,7 +591,6 @@ assert(
 );
 
 const uiFiles = [
-  "src/components/ticker/ticker-score.tsx",
   "src/components/ticker/ticker-read-view.tsx",
   "src/components/ticker/ticker-past-section.tsx",
   "src/components/ticker/ticker-health-section.tsx",

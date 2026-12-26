@@ -186,6 +186,8 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await expect(nvdaChange).not.toContainText("66.0%");
   await page.getByRole("tab", { name: "Past" }).click();
   await expect(page.locator("[data-ticker-tab='past']")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Score", exact: true })).toHaveCount(0);
+  await expect(page.getByText("A large Score is not a buy.")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "NVDA price" }).locator("svg")).toBeVisible();
   await shot(page, `discover-nvda-${testInfo.project.name}`);
   await shot(page, `invest-watchlist-${testInfo.project.name}`);
@@ -206,6 +208,14 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await expect(price.locator("svg")).toBeVisible();
   await expect(price.getByText("Price history unavailable")).toHaveCount(0);
   await expect(page.getByText("NO FMP PRICE HISTORY")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Score", exact: true })).toHaveCount(0);
+  await expect(page.getByText("A large Score is not a buy.")).toHaveCount(0);
+  await expect(page.getByText(/inputs ·/i)).toHaveCount(0);
+  await expect(page.getByText("InvestSalsa Summary")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Past" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Now" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Future" })).toBeVisible();
+  await expect(page.locator("[data-ticker-tab='past']")).toBeVisible();
   await shot(page, `stock-aapl-${testInfo.project.name}`);
 
   if (testInfo.project.name === "desktop") {
