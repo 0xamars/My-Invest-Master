@@ -438,12 +438,24 @@ assert(
   "ticker passes FMP description into narrative context",
 );
 assert(
-  tickerView.indexOf("TickerRatingEngine") < tickerView.indexOf("TickerScoreGraphic"),
-  "Rating Engine sits above house Score",
+  tickerView.indexOf("TickerRatingEngine") < tickerView.indexOf("data-ticker-tabs"),
+  "Rating Engine sits above Past/Now/Future tabs",
 );
 assert(
-  tickerView.indexOf("TickerScoreGraphic") < tickerView.indexOf("data-ticker-tabs"),
-  "Score sits above Past/Now/Future tabs",
+  !tickerView.includes("TickerScoreGraphic"),
+  "ticker page does not mount the Score graphic",
+);
+assert(
+  !tickerView.includes("SCORE_NOT_A_BUY") && !/A large Score is not a buy/.test(tickerView),
+  "ticker page does not show the Score disclaimer",
+);
+assert(
+  !tickerView.includes(">Score<") && !/heading.*Score/.test(tickerView),
+  "ticker page has no Score heading",
+);
+assert(
+  !existsSync(join(process.cwd(), "src/components/ticker/ticker-score.tsx")),
+  "Score graphic component is gone",
 );
 
 const ratingEngine = readFileSync(
@@ -507,7 +519,6 @@ const tickerPageFiles = [
   "src/components/ticker/ticker-now-section.tsx",
   "src/components/ticker/ticker-future-section.tsx",
   "src/components/ticker/ticker-health-section.tsx",
-  "src/components/ticker/ticker-score.tsx",
   "src/components/ticker/ticker-rating-engine.tsx",
 ].map((path) => readFileSync(join(process.cwd(), path), "utf8"));
 const tickerPageText = tickerPageFiles.join("\n");
@@ -517,13 +528,8 @@ assert(
   "ticker files have no Market/Watchlist blurbs",
 );
 assert(
-  !tickerPageFiles[5]!.includes('"value"') ||
-    !/const ORDER[\s\S]*"value"/.test(tickerPageFiles[5]!),
-  "Value petal is not drawn until inputs exist",
-);
-assert(
-  !/const ORDER[\s\S]*"dividend"/.test(tickerPageFiles[5]!),
-  "Dividend petal is not drawn until inputs exist",
+  !/A large Score is not a buy/.test(tickerPageText),
+  "ticker files do not show the Score disclaimer",
 );
 
 const street = assembleTickerSnapshot(

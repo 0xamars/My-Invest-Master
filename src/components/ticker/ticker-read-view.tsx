@@ -9,7 +9,6 @@ import { TickerFutureSection } from "@/components/ticker/ticker-future-section";
 import { TickerNowSection } from "@/components/ticker/ticker-now-section";
 import { TickerPastSection } from "@/components/ticker/ticker-past-section";
 import { TickerRatingEngine } from "@/components/ticker/ticker-rating-engine";
-import { TickerScoreGraphic } from "@/components/ticker/ticker-score";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RetirePanel } from "@/components/retirement/retire-ui";
@@ -22,7 +21,6 @@ import {
 } from "@/lib/ticker/format";
 import { isFundLikeProfile } from "@/lib/ticker/vehicle";
 import { SHOW_THE_DETAILS_LABEL } from "@/lib/journey/first-run";
-import { SCORE_NOT_A_BUY } from "@/lib/ticker/score";
 import type { TickerSnapshot } from "@/lib/ticker/types";
 import { INVEST_PATH } from "@/lib/chrome/nav";
 import { profitLossClass } from "@/lib/portfolio/format";
@@ -103,7 +101,7 @@ export function TickerReadView({
             {profile.description ?? TICKER_UNKNOWN}
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            Missing figures stay {TICKER_UNKNOWN}. Score, Past, Now, and
+            Missing figures stay {TICKER_UNKNOWN}. Past, Now, and
             Future stay behind the details until you ask.
           </p>
           {onShowDetails ? (
@@ -135,24 +133,6 @@ export function TickerReadView({
           name={profile.name}
           description={profile.description}
         />
-      )}
-
-      {collapsed ? null : (
-      <RetirePanel className="px-5 py-5">
-        <h2 className="text-sm font-semibold">Score</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{SCORE_NOT_A_BUY}</p>
-        <div className="mt-4">
-          <TickerScoreGraphic
-            score={snapshot.score}
-            onSelect={(next) => {
-              setTab(next);
-              document
-                .querySelector("[data-ticker-tabs]")
-                ?.scrollIntoView({ block: "start" });
-            }}
-          />
-        </div>
-      </RetirePanel>
       )}
 
       {collapsed ? null : (

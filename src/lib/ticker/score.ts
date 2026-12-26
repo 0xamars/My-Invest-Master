@@ -35,9 +35,6 @@ export const FUTURE_LOOK_LINE =
 export const TREASURY_PROXY_NOTE =
   "10-year Treasury is a rate proxy, not a savings rate.";
 
-export const SCORE_NOT_A_BUY =
-  "A large Score is not a buy.";
-
 function money(value: number | null): string {
   return formatTickerField({ label: "", value, kind: "money" });
 }

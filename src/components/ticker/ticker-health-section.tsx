@@ -92,7 +92,7 @@ export function TickerHealthSection({ snapshot }: { snapshot: TickerSnapshot }) 
         />
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        Altman Z and Piotroski are extras. They are not a Score axis.
+        Altman Z and Piotroski are extra figures from Financial Modeling Prep.
       </p>
     </RetirePanel>
   );
