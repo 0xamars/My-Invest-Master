@@ -23,4 +23,4 @@ export const RETIRE_ENGINE_ASSUMPTIONS: readonly string[] = [
 ];
 
 export const RETIRE_DISCLAIMER =
-  "Educational illustration only. Not financial, tax, or retirement advice. The Withdrawal order section estimates federal and Ontario tax from published brackets and the assumptions listed there. It is not a tax return and it is not a recommendation.";
+  "Educational illustration only. Not financial, tax, or retirement advice.";

@@ -150,6 +150,39 @@ export function RetireMoney({
   );
 }
 
+export function RetireDisclosure({
+  title,
+  children,
+  defaultOpen = false,
+  testId,
+}: {
+  title: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  testId?: string;
+}) {
+  return (
+    <details
+      className="budget-panel group px-5 py-4 sm:px-6"
+      open={defaultOpen || undefined}
+      data-retire-disclosure={testId}
+    >
+      <summary className="cursor-pointer list-none text-sm font-semibold tracking-tight marker:content-none [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center justify-between gap-3">
+          {title}
+          <span className="text-xs font-medium text-muted-foreground group-open:hidden">
+            Show
+          </span>
+          <span className="hidden text-xs font-medium text-muted-foreground group-open:inline">
+            Hide
+          </span>
+        </span>
+      </summary>
+      <div className="mt-4 space-y-4">{children}</div>
+    </details>
+  );
+}
+
 export function RetireField({
   id,
   label,

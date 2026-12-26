@@ -8,7 +8,6 @@ import {
   Copy,
   Loader2,
   RefreshCw,
-  Settings2,
 } from "lucide-react";
 import {
   AddRetirementAssetButton,
@@ -16,9 +15,13 @@ import {
 } from "@/components/retirement/add-retirement-asset-dialog";
 import { CreateRetirementFromPortfolioDialog } from "@/components/retirement/create-retirement-from-portfolio-dialog";
 import { RetirementDisclaimer } from "@/components/retirement/retirement-disclaimer";
+import { RetireDisclosure } from "@/components/retirement/retire-ui";
 import { RetirementIncomeStreams } from "@/components/retirement/retirement-income-streams";
 import { RetirementSurvivorPanel } from "@/components/retirement/retirement-survivor-panel";
-import { RetirementMonteCarloPanel } from "@/components/retirement/retirement-monte-carlo-panel";
+import {
+  RetirementMonteCarloMethod,
+  RetirementMonteCarloPanel,
+} from "@/components/retirement/retirement-monte-carlo-panel";
 import { RetirementPlanAssetsTable } from "@/components/retirement/retirement-plan-assets-table";
 import { RetirementPlanLevers } from "@/components/retirement/retirement-plan-levers";
 import { RetirementPlanProjectionsChart } from "@/components/retirement/retirement-plan-projections-chart";
@@ -35,13 +38,11 @@ import {
 } from "@/components/ui/card";
 import { InlineTitle } from "@/components/ui/inline-title";
 import { FreeResourceOpenGuard } from "@/components/plans/free-resource-open-guard";
-import { useBudgetPlans } from "@/contexts/budget-plans-context";
 import { usePortfolioPlans } from "@/contexts/portfolio-plans-context";
 import { useFxRate } from "@/hooks/use-fx-rate";
 import { useRetirementPlanPrices } from "@/hooks/use-retirement-plan-prices";
 import { useRetirementPlansStorage } from "@/hooks/use-retirement-plans-storage";
 import { useUserPlan } from "@/hooks/use-user-preferences";
-import { leftoverPresenceFromBudgetPlans } from "@/lib/invest/leftover";
 import { canOpenRetirementPlanOnPlan } from "@/lib/plans/free-access";
 import { computeRetirementDashboard } from "@/lib/retirement/dashboard";
 import {
@@ -49,8 +50,11 @@ import {
   retirementInputPrompt,
   retirementPlanReady,
 } from "@/lib/retirement/inputs";
-import { bookPresenceFromPortfolio } from "@/lib/retirement/freedom-path";
 import { runRetirementMonteCarlo } from "@/lib/retirement/monte-carlo";
+import {
+  CA_TAX_LIMITATIONS,
+  CA_TAX_SOURCES,
+} from "@/lib/retirement/tax-ca";
 import { normalizeRetirementPlan } from "@/lib/retirement/normalize";
 import { isHoldingVisible } from "@/lib/portfolio/transactions";
 import { projectionsForSavedPlan } from "@/lib/retirement/plan-chart";
@@ -82,7 +86,6 @@ export function RetirementPlanEditorContent({
     primaryPortfolio,
     isLoaded: portfoliosLoaded,
   } = usePortfolioPlans();
-  const budget = useBudgetPlans();
 
   const [addAssetOpen, setAddAssetOpen] = useState(false);
   const [refreshOpen, setRefreshOpen] = useState(false);
@@ -107,15 +110,6 @@ export function RetirementPlanEditorContent({
     error: pricesError,
     refetch,
   } = useRetirementPlanPrices(assets);
-
-  const leftover = useMemo(
-    () => leftoverPresenceFromBudgetPlans(budget.plans),
-    [budget.plans],
-  );
-  const book = useMemo(
-    () => bookPresenceFromPortfolio(primaryPortfolio),
-    [primaryPortfolio],
-  );
 
   const inputGaps = workingPlan ? missingRetirementInputs(workingPlan) : [];
   const readyPlan =
@@ -293,10 +287,6 @@ export function RetirementPlanEditorContent({
               onCommit={(next) => persistPlan({ ...workingPlan, name: next })}
               ariaLabel="Retire plan name"
             />
-            <p className="text-sm text-muted-foreground">
-              Assets, savings, and income on this plan. The chart and target
-              date update as soon as they change.
-            </p>
             <RetirementDisclaimer />
           </div>
         </div>
@@ -313,24 +303,30 @@ export function RetirementPlanEditorContent({
           currency={currency}
           rates={rates}
           planName={workingPlan.name}
-          leftover={workingPlan.assets.length > 0 ? leftover : undefined}
-          book={workingPlan.assets.length > 0 ? book : undefined}
-          portfolioLabel="Plan assets"
+          retirementAge={workingPlan.retirementAge}
           emptyTitle="This plan has no assets yet"
-          emptyDescription="Add a holding or refresh from Invest. The chart, totals, and target date follow what you save here."
+          emptyDescription="Add a holding in Edit plan. The chart and date follow what you save."
           emptyActions={
-            <>
-              <Button render={<Link href="/budget" />}>Open Budget</Button>
-              <Button
-                variant="outline"
-                render={<Link href="/invest" />}
-              >
-                Open Invest
-              </Button>
-            </>
+            <Button render={<Link href="/invest" />}>Open Invest</Button>
           }
         />
 
+        <RetirementPlanProjectionsChart
+          projections={projections}
+          assets={workingPlan.assets}
+          currency={currency}
+          rates={rates}
+          retirementYear={workingPlan.retirementYear}
+          percentiles={monteCarlo?.percentiles}
+          targetNominal={targetNominal}
+          emptyMessage={inputPrompt?.title}
+        />
+
+        <RetireDisclosure
+          title="Edit plan"
+          testId="edit-plan"
+          defaultOpen={inputGaps.length > 0 || assets.length === 0}
+        >
         <RetirementPlanLevers
           plan={workingPlan}
           rates={rates}
@@ -349,31 +345,6 @@ export function RetirementPlanEditorContent({
             persistPlan({ ...workingPlan, incomeStreams })
           }
         />
-        {workingPlan.spouse ? (
-          <RetirementSurvivorPanel
-            plan={workingPlan}
-            currency={currency}
-            rates={rates}
-            currentYear={new Date().getFullYear()}
-          />
-        ) : null}
-
-        <RetirementMonteCarloPanel
-          plan={workingPlan}
-          result={monteCarlo}
-          currency={currency}
-          rates={rates}
-          onApply={(next) =>
-            persistPlan({
-              ...workingPlan,
-              annualLifestyleSpending: next.annualLifestyleSpending,
-              retirementAge: next.retirementAge,
-              retirementYear: next.retirementYear,
-              planEndAge: next.planEndAge,
-              annualContribution: next.annualContribution,
-            })
-          }
-        />
 
         <Card className="surface-card gap-0 py-0 shadow-none">
           <CardHeader className="flex flex-col gap-4 border-b border-border/60 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
@@ -384,9 +355,7 @@ export function RetirementPlanEditorContent({
               <CardDescription>
                 {lastUpdated
                   ? `Prices updated ${lastUpdated.toLocaleTimeString()}`
-                  : "Quantities and prices can refresh from Invest. CAGR stays yours."}{" "}
-                Tag each holding RRSP, TFSA, non-registered, or cash. An RRSP
-                becomes a RRIF at the end of the year its owner turns 71.
+                  : "RRSP, TFSA, non-registered, or cash."}
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -433,38 +402,7 @@ export function RetirementPlanEditorContent({
             />
           </CardContent>
         </Card>
-
-        <RetirementPlanProjectionsChart
-          projections={projections}
-          assets={workingPlan.assets}
-          currency={currency}
-          rates={rates}
-          retirementYear={workingPlan.retirementYear}
-          percentiles={monteCarlo?.percentiles}
-          targetNominal={targetNominal}
-          emptyMessage={inputPrompt?.title}
-        />
-
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Settings2 className="size-4 text-muted-foreground" />
-            <h2 className="text-lg font-semibold tracking-tight">
-              Year-by-year
-            </h2>
-          </div>
-          <RetirementPlanProjectionsTable
-            projections={projections}
-            assets={workingPlan.assets}
-            currency={currency}
-            rates={rates}
-            retirementYear={workingPlan.retirementYear}
-            emptyMessage={inputPrompt?.title}
-            personLabels={{
-              person1: personLabel(workingPlan, "person1"),
-              person2: personLabel(workingPlan, "person2"),
-            }}
-          />
-        </div>
+        </RetireDisclosure>
 
         <RetirementWithdrawalOrder
           plan={workingPlan}
@@ -473,6 +411,67 @@ export function RetirementPlanEditorContent({
           currentYear={new Date().getFullYear()}
           onChange={persistPlan}
         />
+
+        <RetireDisclosure title="Details" testId="retire-details">
+          <RetirementMonteCarloPanel
+            plan={workingPlan}
+            result={monteCarlo}
+            currency={currency}
+            rates={rates}
+            onApply={(next) =>
+              persistPlan({
+                ...workingPlan,
+                annualLifestyleSpending: next.annualLifestyleSpending,
+                retirementAge: next.retirementAge,
+                retirementYear: next.retirementYear,
+                planEndAge: next.planEndAge,
+                annualContribution: next.annualContribution,
+              })
+            }
+          />
+          {workingPlan.spouse ? (
+            <RetirementSurvivorPanel
+              plan={workingPlan}
+              currency={currency}
+              rates={rates}
+              currentYear={new Date().getFullYear()}
+            />
+          ) : null}
+          <div className="overflow-x-auto">
+            <RetirementPlanProjectionsTable
+              projections={projections}
+              assets={workingPlan.assets}
+              currency={currency}
+              rates={rates}
+              retirementYear={workingPlan.retirementYear}
+              emptyMessage={inputPrompt?.title}
+              personLabels={{
+                person1: personLabel(workingPlan, "person1"),
+                person2: personLabel(workingPlan, "person2"),
+              }}
+            />
+          </div>
+          <RetirementMonteCarloMethod plan={workingPlan} result={monteCarlo} />
+          <ul className="type-small space-y-1.5 leading-relaxed text-muted-foreground">
+            {CA_TAX_LIMITATIONS.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <ul className="space-y-1 text-xs text-muted-foreground">
+            {CA_TAX_SOURCES.map((source) => (
+              <li key={source.url}>
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline-offset-4 hover:underline"
+                >
+                  {source.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </RetireDisclosure>
 
         <AddRetirementAssetDialog
           open={addAssetOpen}

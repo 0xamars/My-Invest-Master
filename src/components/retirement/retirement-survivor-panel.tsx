@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RetirementDisclaimer } from "@/components/retirement/retirement-disclaimer";
 import { RetirementPlanProjectionsTable } from "@/components/retirement/retirement-plan-projections-table";
 import { RetireEmptyState, RetireField, RetirePanel } from "@/components/retirement/retire-ui";
 import {
@@ -21,14 +20,6 @@ import {
   type RetirementPersonId,
   type RetirementPlan,
 } from "@/types/retirement";
-
-const SURVIVOR_ASSUMPTIONS = [
-  "Death is applied at the start of the year that person reaches the age you enter. The planner does not choose that age.",
-  "Their accounts move to the survivor before growth that year, and stay there. An RRSP or RRIF stays that kind of account. Later RRIF minimums use the survivor's age at the start of each year.",
-  "CPP and OAS stop. A pension or other income continues only at the survivor percent on that row, which starts at zero.",
-  "Household spending stays the same number. This view does not model a CPP survivor pension or the OAS allowance.",
-  "The range below uses the same 750-path Monte Carlo as the household plan, with this death applied on every path.",
-];
 
 export function RetirementSurvivorPanel({
   plan,
@@ -197,12 +188,6 @@ export function RetirementSurvivorPanel({
         </p>
       )}
 
-      <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-        {SURVIVOR_ASSUMPTIONS.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-      <RetirementDisclaimer />
     </RetirePanel>
   );
 }

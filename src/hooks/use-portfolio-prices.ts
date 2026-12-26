@@ -28,22 +28,20 @@ export function usePortfolioPrices(holdings: PortfolioHolding[]) {
   const [error, setError] = useState<string | null>(null);
   const hasFetched = useRef(false);
 
+  const assetsKey = holdings
+    .filter((h) => isLivePricedAsset(h.type))
+    .map((h) => `${h.symbol}:${h.type}:${h.priceId ?? ""}`)
+    .sort()
+    .join("|");
+
   const assets = useMemo(
     () =>
       holdings
         .map(toPriceRequest)
         .filter((asset): asset is PriceRequestAsset => asset !== null),
-    [holdings],
-  );
-
-  const assetsKey = useMemo(
-    () =>
-      holdings
-        .filter((h) => isLivePricedAsset(h.type))
-        .map((h) => `${h.symbol}:${h.type}:${h.priceId ?? ""}`)
-        .sort()
-        .join("|"),
-    [holdings],
+    // holdings is often a fresh [] from callers; assetsKey is the stable identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [assetsKey],
   );
 
   const loadingSymbols = useMemo(() => {

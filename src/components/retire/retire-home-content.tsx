@@ -7,6 +7,7 @@ import { PageLoading } from "@/components/layout/page-loading";
 import { EmptyArt } from "@/components/journey/empty-art";
 import { RetirementDisclaimer } from "@/components/retirement/retirement-disclaimer";
 import {
+  RetireDisclosure,
   RetireEmptyState,
   RetirePageHeader,
   RetirePanel,
@@ -26,7 +27,6 @@ import { computeRetirementDashboard } from "@/lib/retirement/dashboard";
 import {
   bindFreedomPathPlan,
   bookPresenceFromPortfolio,
-  pickFreedomLever,
 } from "@/lib/retirement/freedom-path";
 import { retirementPlanReady } from "@/lib/retirement/inputs";
 import { normalizeRetirementPlan } from "@/lib/retirement/normalize";
@@ -35,39 +35,19 @@ import {
   compareRetirementScenarios,
   type RetirementScenarioId,
 } from "@/lib/retirement/scenarios";
+import type { PortfolioHolding } from "@/types/portfolio";
 import { createEmptyPlan, type RetirementPlan } from "@/types/retirement";
 
-function savingLineIsFlat(plan: RetirementPlan): boolean {
-  if (!retirementPlanReady(plan)) return false;
-  const saving = projectionsForSavedPlan(plan).filter(
-    (row) => row.year < plan.retirementYear,
-  );
-  if (saving.length < 2) return false;
-  return !saving.some(
-    (row) =>
-      row.contribution > 1 ||
-      row.assetAppreciation > row.openingBalance * 0.005,
-  );
-}
-
-function projectionNote(plan: RetirementPlan): string {
-  if (savingLineIsFlat(plan)) {
-    return "No contributions are entered, and the return on these assets is under 0.5% a year, so the balance stays flat until spending starts.";
-  }
-  const hasContribution =
-    plan.annualContribution > 0 ||
-    plan.assets.some((asset) => asset.annualContribution > 0);
-  return hasContribution
-    ? "The line includes the return entered on each fund and the contributions entered on the plan."
-    : "The line grows at the return entered on each fund. No annual contribution is set.";
-}
+const EMPTY_HOLDINGS: PortfolioHolding[] = [];
 
 export function RetireHomeContent() {
   const budget = useBudgetPlans();
   const { primaryPortfolio, isLoaded: portfoliosLoaded } = usePortfolioPlans();
   const { plans, isLoaded, updatePlan } = useRetirementPlansStorage();
   const { rates } = useFxRate();
-  const { prices } = usePortfolioPrices(primaryPortfolio?.holdings ?? []);
+  const { prices } = usePortfolioPrices(
+    primaryPortfolio?.holdings ?? EMPTY_HOLDINGS,
+  );
   const [preview, setPreview] = useState<RetirementPlan | null>(null);
   const [selectedId, setSelectedId] = useState<RetirementScenarioId | null>(
     null,
@@ -86,23 +66,33 @@ export function RetireHomeContent() {
     () => [...plans].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0],
     [plans],
   );
+  const savedPlan = useMemo(
+    () => (latest ? normalizeRetirementPlan(latest) : null),
+    [latest],
+  );
+  const latestProjections = useMemo(
+    () =>
+      savedPlan && retirementPlanReady(savedPlan)
+        ? projectionsForSavedPlan(savedPlan)
+        : [],
+    [savedPlan],
+  );
 
   const basePath = useMemo(() => {
-    const assumptions = latest
-      ? normalizeRetirementPlan(latest)
-      : createEmptyPlan("Retire");
+    const assumptions = savedPlan ?? createEmptyPlan("Retire");
     return {
-      assumptions: latest ? assumptions : null,
-      path: bindFreedomPathPlan(assumptions, leftover, book, prices, rates),
+      assumptions: savedPlan,
+      path: savedPlan
+        ? savedPlan
+        : bindFreedomPathPlan(assumptions, leftover, book, prices, rates),
     };
-  }, [latest, leftover, book, prices, rates]);
+  }, [savedPlan, leftover, book, prices, rates]);
 
   const displayed = preview ?? basePath.path;
   const dashboard = useMemo(
     () => computeRetirementDashboard(displayed),
     [displayed],
   );
-  const lever = pickFreedomLever(leftover, book, dashboard);
 
   const whatIfs = useMemo(
     () =>
@@ -121,10 +111,9 @@ export function RetireHomeContent() {
     leftover.status !== "present" && book.status === "missing";
 
   return (
-    <div className="desk-stack">
+    <div className="desk-stack min-w-0">
       <RetirePageHeader
         title="Retire"
-        description="One date from your budget and your investments. Target, on-track, and the lever on this path."
         action={
           latest ? (
             <Button
@@ -149,18 +138,9 @@ export function RetireHomeContent() {
             title={FREEDOM_EMPTY.title}
             description={FREEDOM_EMPTY.description}
             actions={
-              <>
-                <Button render={<Link href={FREEDOM_EMPTY.leftoverHref} />}>
-                  {FREEDOM_EMPTY.leftoverLabel}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="btn-quiet"
-                  render={<Link href={FREEDOM_EMPTY.bookHref} />}
-                >
-                  {FREEDOM_EMPTY.bookLabel}
-                </Button>
-              </>
+              <Button render={<Link href={FREEDOM_EMPTY.leftoverHref} />}>
+                {FREEDOM_EMPTY.leftoverLabel}
+              </Button>
             }
           />
         </RetirePanel>
@@ -170,54 +150,28 @@ export function RetireHomeContent() {
             dashboard={dashboard}
             currency={displayed.currency}
             rates={rates}
-            planName={basePath.assumptions?.name}
-            leftover={leftover}
-            book={book}
-            lever={lever}
-            portfolioLabel="Holdings and Ready to Assign"
-            portfolioHint={`${displayed.currency}, plan currency. Home Worth today is holdings only, in your display currency.`}
-            href={
-              basePath.assumptions
-                ? `/retire/plans/${basePath.assumptions.id}`
-                : undefined
-            }
+            planName={savedPlan?.name}
+            retirementAge={savedPlan?.retirementAge ?? displayed.retirementAge}
+            href={savedPlan ? `/retire/plans/${savedPlan.id}` : undefined}
             emptyActions={
-              <>
-                <Button render={<Link href={FREEDOM_EMPTY.leftoverHref} />}>
-                  {FREEDOM_EMPTY.leftoverLabel}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="btn-quiet"
-                  render={<Link href={FREEDOM_EMPTY.bookHref} />}
-                >
-                  {FREEDOM_EMPTY.bookLabel}
-                </Button>
-              </>
+              <Button render={<Link href="/retire/plans" />}>Open plans</Button>
             }
           />
 
-          {!basePath.assumptions && basePath.path.assets.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Spending is an assumption until you save a plan.
-            </p>
-          ) : null}
-
-          {latest && retirementPlanReady(latest) ? (
-            <>
+          {savedPlan && retirementPlanReady(savedPlan) ? (
+            <div className="min-w-0 overflow-x-auto">
               <RetirementPlanProjectionsChart
-                projections={projectionsForSavedPlan(latest)}
-                assets={latest.assets}
-                currency={latest.currency}
+                projections={latestProjections}
+                assets={savedPlan.assets}
+                currency={savedPlan.currency}
                 rates={rates}
-                retirementYear={latest.retirementYear}
+                retirementYear={savedPlan.retirementYear}
               />
-              <p className="text-sm text-muted-foreground">{projectionNote(latest)}</p>
-            </>
+            </div>
           ) : null}
 
           {whatIfs.length > 0 ? (
-            <RetirePanel className="px-5 py-5 sm:px-6">
+            <RetireDisclosure title="Try a change" testId="try-a-change">
               <RetirementWhatIf
                 comparisons={whatIfs}
                 selectedId={selectedId}
@@ -246,7 +200,7 @@ export function RetireHomeContent() {
                   setSelectedId(null);
                 }}
               />
-            </RetirePanel>
+            </RetireDisclosure>
           ) : null}
         </>
       )}

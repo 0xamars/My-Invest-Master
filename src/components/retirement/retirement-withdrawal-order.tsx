@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RetirementDisclaimer } from "@/components/retirement/retirement-disclaimer";
-import { RetireEmptyState, RetireField } from "@/components/retirement/retire-ui";
-import { CurrencyAmountInput } from "@/components/retirement/currency-amount-input";
+import { RetireDisclosure, RetireEmptyState } from "@/components/retirement/retire-ui";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -12,7 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -30,17 +27,11 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatProjectionMoney } from "@/lib/retirement/format";
-import {
-  CA_TAX_LIMITATIONS,
-  CA_TAX_SOURCES,
-} from "@/lib/retirement/tax-ca";
 import { missingRetirementInputs } from "@/lib/retirement/inputs";
 import {
   compareWithdrawalOrders,
-  resolveWithdrawalAssumptions,
   sharedTaxComparison,
   WITHDRAWAL_ORDER_DETAILS,
-  WITHDRAWAL_OWNER_RULE,
   type PersonWithdrawalYearRow,
   type WithdrawalOrderComparison,
 } from "@/lib/retirement/withdrawal-orders";
@@ -99,10 +90,6 @@ export function RetirementWithdrawalOrder({
   const blocked = missingAccounts || missingSpending || missingAge;
   const cadPerUsd = getFxRate("CAD", rates);
 
-  const resolved = useMemo(
-    () => resolveWithdrawalAssumptions(plan, cadPerUsd, currentYear),
-    [plan, cadPerUsd, currentYear],
-  );
   const comparison = useMemo(() => {
     if (blocked) return null;
     const result = compareWithdrawalOrders(plan, { currentYear, cadPerUsd });
@@ -142,7 +129,6 @@ export function RetirementWithdrawalOrder({
 
   const you = personLabel(plan, "person1");
   const spouse = personLabel(plan, "person2");
-  const assumptions = plan.withdrawalAssumptions;
 
   return (
     <section className="space-y-4" aria-labelledby="withdrawal-order-heading">
@@ -154,11 +140,8 @@ export function RetirementWithdrawalOrder({
           Withdrawal order
         </h2>
         <p className="type-small max-w-3xl text-muted-foreground">
-          Four ways to draw the accounts, with federal tax, Ontario tax, and
-          the OAS recovery tax each year.{" "}
-          {shared?.throughYear == null
-            ? "The lowest lifetime tax and the highest ending estate are marked. Neither mark is a recommendation."
-            : `Tax is compared through ${shared.throughYear}, the last year every order still covered spending. An order is not marked lowest tax because it ran out sooner or lasted longer. The highest ending estate is the balance at the end of the plan. Neither mark is a recommendation.`}
+          Four ways to draw the accounts, with tax each year. Marks are
+          comparisons, not a recommendation.
         </p>
       </div>
 
@@ -279,7 +262,7 @@ export function RetirementWithdrawalOrder({
                         )
                       }
                     >
-                      {active ? "Showing this order" : "Show year by year"}
+                      {active ? "Selected order" : "Use this order"}
                     </button>
                   </CardContent>
                 </Card>
@@ -287,15 +270,16 @@ export function RetirementWithdrawalOrder({
             })}
           </div>
 
-          <Card className="surface-card gap-0 py-0 shadow-none">
+          <RetireDisclosure title="Tax by year" testId="tax-by-year">
+            <Card className="surface-card gap-0 py-0 shadow-none">
             <CardHeader className="gap-3 border-b border-border/60 px-4 py-4 sm:px-6">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <CardTitle className="text-base font-semibold">
-                    Year by year
+                    {selectedOrder.label}
                   </CardTitle>
                   <CardDescription>
-                    {selectedOrder.label}. {WITHDRAWAL_OWNER_RULE}
+                    Household tax for the selected order.
                   </CardDescription>
                 </div>
                 <Select
@@ -336,7 +320,7 @@ export function RetirementWithdrawalOrder({
                 </TabsList>
               </Tabs>
             </CardHeader>
-            <CardContent className="px-0 py-0">
+            <CardContent className="overflow-x-auto px-0 py-0">
               <YearTable
                 order={selectedOrder}
                 viewer={viewer === "person2" && !plan.spouse ? "household" : viewer}
@@ -345,156 +329,12 @@ export function RetirementWithdrawalOrder({
               />
             </CardContent>
           </Card>
+          </RetireDisclosure>
         </>
       ) : null}
-
-      <Card className="surface-card gap-0 py-0 shadow-none">
-        <CardHeader className="px-4 py-4 sm:px-6">
-          <CardTitle className="text-base font-semibold">Assumptions</CardTitle>
-          <CardDescription>
-            Province {CA_ON_TAX_2026_LABEL}, tax year {resolved?.taxYear ?? 2026}.
-            Generic tax parameters, not your income or a retire date.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 px-4 pb-5 sm:px-6">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <RetireField
-              id="meltdown-target"
-              label="Meltdown target income, per person"
-              hint="Left as the default, this is the top of the lowest federal bracket and it indexes each year."
-            >
-              <CurrencyAmountInput
-                id="meltdown-target"
-                usdValue={
-                  assumptions.meltdownTargetIncome ??
-                  resolved?.meltdownTargetIncome ??
-                  0
-                }
-                currency={currency}
-                rates={rates}
-                onUsdChange={(usd) =>
-                  onChange(
-                    patchAssumptions(plan, {
-                      meltdownTargetIncome: Math.max(0, usd ?? 0),
-                    }),
-                  )
-                }
-              />
-            </RetireField>
-            <RetireField
-              id="tfsa-room"
-              label="TFSA room per living person"
-              hint="A flat annual cap, not real contribution room. Used only by the meltdown."
-            >
-              <CurrencyAmountInput
-                id="tfsa-room"
-                usdValue={
-                  assumptions.annualTfsaRoom ?? resolved?.annualTfsaRoom ?? 0
-                }
-                currency={currency}
-                rates={rates}
-                onUsdChange={(usd) =>
-                  onChange(
-                    patchAssumptions(plan, {
-                      annualTfsaRoom: Math.max(0, usd ?? 0),
-                    }),
-                  )
-                }
-              />
-            </RetireField>
-            <RetireField
-              id="gain-share"
-              label="Unrealized gain share %"
-              hint="Portion of a non-registered withdrawal treated as a capital gain. Cash is not a gain."
-            >
-              <Input
-                id="gain-share"
-                type="number"
-                min="0"
-                max="100"
-                step="1"
-                value={Math.round(assumptions.unrealizedGainShare * 1000) / 10}
-                onChange={(event) => {
-                  const next = Number(event.target.value);
-                  if (!Number.isFinite(next)) return;
-                  onChange(
-                    patchAssumptions(plan, {
-                      unrealizedGainShare: Math.min(1, Math.max(0, next / 100)),
-                    }),
-                  );
-                }}
-                className="tabular-nums"
-              />
-            </RetireField>
-            <RetireField
-              id="inclusion-rate"
-              label="Capital gains inclusion %"
-              hint="2026 statutory inclusion is 50%. Taxable gain = withdrawal × gain share × inclusion."
-            >
-              <Input
-                id="inclusion-rate"
-                type="number"
-                min="0"
-                max="100"
-                step="1"
-                value={Math.round(assumptions.capitalGainsInclusionRate * 1000) / 10}
-                onChange={(event) => {
-                  const next = Number(event.target.value);
-                  if (!Number.isFinite(next)) return;
-                  onChange(
-                    patchAssumptions(plan, {
-                      capitalGainsInclusionRate: Math.min(
-                        1,
-                        Math.max(0, next / 100),
-                      ),
-                    }),
-                  );
-                }}
-                className="tabular-nums"
-              />
-            </RetireField>
-          </div>
-          <ul className="type-small space-y-1.5 leading-relaxed text-muted-foreground">
-            <li>{"Tax brackets and credits indexed at the plan's inflation rate."}</li>
-            <li>
-              Inflation {plan.inflationRate}% from the plan. Each account grows
-              at the return saved on that account.
-            </li>
-            <li>
-              Stored amounts are US dollars. This comparison uses 1 USD ={" "}
-              {cadPerUsd} CAD, converts into the {resolved?.taxYear ?? 2026}{" "}
-              brackets, then converts the tax back.
-            </li>
-            <li>{WITHDRAWAL_OWNER_RULE}</li>
-            {CA_TAX_LIMITATIONS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <div className="space-y-1 text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">Bracket sources</p>
-            <ul className="space-y-1">
-              {CA_TAX_SOURCES.map((source) => (
-                <li key={source.url}>
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline-offset-4 hover:underline"
-                  >
-                    {source.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <RetirementDisclaimer />
-        </CardContent>
-      </Card>
     </section>
   );
 }
-
-const CA_ON_TAX_2026_LABEL = "Ontario";
 
 function OrderStat({ label, value }: { label: string; value: string }) {
   return (

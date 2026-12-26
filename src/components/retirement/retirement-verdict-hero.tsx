@@ -4,23 +4,14 @@ import { Wallet } from "lucide-react";
 import { EmptyArt } from "@/components/journey/empty-art";
 import {
   RetireEmptyState,
-  RetireMoney,
   RetirePanel,
   RetireVerdictChip,
 } from "@/components/retirement/retire-ui";
 import { Button } from "@/components/ui/button";
-import { formatBudgetMoney } from "@/lib/budget/format";
-import type { LeftoverPresence } from "@/lib/invest/leftover";
 import type { RetirementDashboard } from "@/lib/retirement/dashboard";
 import { retirementInputPrompt } from "@/lib/retirement/inputs";
-import {
-  formatFreedomDate,
-  freedomLeverSentence,
-  type BookPresence,
-  type FreedomLever,
-} from "@/lib/retirement/freedom-path";
+import { formatFreedomDate } from "@/lib/retirement/freedom-path";
 import { formatProjectionMoney } from "@/lib/retirement/format";
-import { impliedPathSentence } from "@/lib/retirement/path-copy";
 import { cn } from "@/lib/utils";
 import type { DisplayCurrency, FxRates } from "@/types/currency";
 
@@ -31,11 +22,7 @@ export function RetirementVerdictHero({
   planName,
   emptyActions,
   href,
-  leftover,
-  book,
-  lever,
-  portfolioLabel = "Portfolio",
-  portfolioHint,
+  retirementAge,
   emptyTitle = "Your budget or investments are missing",
   emptyDescription = "Retire uses Ready to Assign plus your investments.",
   currentYear = new Date().getFullYear(),
@@ -46,251 +33,121 @@ export function RetirementVerdictHero({
   planName?: string;
   emptyActions?: ReactNode;
   href?: string;
-  leftover?: LeftoverPresence;
-  book?: BookPresence;
-  lever?: FreedomLever;
-  portfolioLabel?: string;
-  portfolioHint?: string;
+  retirementAge?: number | null;
   emptyTitle?: string;
   emptyDescription?: string;
   currentYear?: number;
 }) {
   const money = (value: number) => formatProjectionMoney(value, currency, rates);
-  const hasInputs = leftover != null && book != null;
   const inputPrompt = retirementInputPrompt(dashboard.missingInputs);
 
   if (inputPrompt) {
     return (
-      <RetirePanel className="px-5 py-5">
+      <RetirePanel className="px-5 py-5" data-retire-hero="">
         <RetireEmptyState
           art={<EmptyArt kind="retire" />}
           icon={<Wallet className="size-5" />}
           title={inputPrompt.title}
           description={inputPrompt.description}
-        />
-      </RetirePanel>
-    );
-  }
-
-  const annualSpending = dashboard.annualSpending ?? 0;
-  const targetNestEgg = dashboard.targetNestEgg ?? 0;
-  const dateLabel = formatFreedomDate(
-    dashboard.freedomYear == null
-      ? null
-      : { year: dashboard.freedomYear },
-    currentYear,
-  );
-  const leverText = lever ? freedomLeverSentence(lever) : null;
-
-  if (dashboard.verdict === "empty" && !hasInputs) {
-    return (
-      <RetirePanel>
-        <div className="px-5 py-5">
-        <RetireEmptyState
-          art={<EmptyArt kind="retire" />}
-          icon={<Wallet className="size-5" />}
-          title={emptyTitle}
-          description={emptyDescription}
           actions={emptyActions}
         />
-        </div>
-        <div className="border-t border-border/60 px-5 py-4 text-sm text-muted-foreground">
-          You need{" "}
-          <span className="font-semibold text-foreground">
-            {money(targetNestEgg)}
-          </span>{" "}
-          to spend {money(annualSpending)}/year at{" "}
-          {dashboard.withdrawalRate}%.
+      </RetirePanel>
+    );
+  }
+
+  if (dashboard.verdict === "empty") {
+    return (
+      <RetirePanel data-retire-hero="">
+        <div className="px-5 py-5">
+          <RetireEmptyState
+            art={<EmptyArt kind="retire" />}
+            icon={<Wallet className="size-5" />}
+            title={emptyTitle}
+            description={emptyDescription}
+            actions={emptyActions}
+          />
         </div>
       </RetirePanel>
     );
   }
 
-  return (
-    <div className="budget-panel">
-      <div className="grid gap-0 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-      <section className="border-b border-border px-6 py-6 lg:border-b-0 lg:border-r">
-        <div className="flex flex-wrap items-center gap-4">
-          <RetireVerdictChip verdict={dashboard.verdict} />
-          {planName ? (
-            <span className="text-xs text-muted-foreground">{planName}</span>
-          ) : null}
-        </div>
-        <p
-          className={cn(
-            "hero-lead mt-6",
-            dashboard.verdict === "behind" || dashboard.verdict === "empty"
-              ? "text-[var(--brand-orange-text)]"
-              : "text-[var(--brand-green-text)]",
-          )}
-        >
-          {dashboard.verdict === "empty" ? "No date yet" : dateLabel}
-        </p>
-        <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
-          {impliedPathSentence(dashboard, money)}
-        </p>
-        {dashboard.freedomAge != null && dashboard.yearsToFreedom !== 0 ? (
-          <p className="mt-2 text-sm font-medium">Age {dashboard.freedomAge}</p>
-        ) : null}
-        {leverText ? (
-          <p className="mt-2 text-sm font-medium">{leverText}</p>
-        ) : null}
-        {dashboard.requiredGrowthRate != null ? (
-          <p className="mt-2 text-sm font-medium">
-            {dashboard.requiredGrowthRate <= 0
-              ? "The target is already covered at 0% growth."
-              : `Needs ${dashboard.requiredGrowthRate.toFixed(1)}% a year to reach the target by the target age.`}
-          </p>
-        ) : dashboard.verdict !== "empty" && targetNestEgg > 0 ? (
-          <p className="mt-2 text-sm font-medium">
-            Not reachable by the target age at 40% growth.
-          </p>
-        ) : null}
-        {dashboard.gapToday != null ? (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {dashboard.gapToday >= 0
-              ? `${money(dashboard.gapToday)} ahead of the target, in today's dollars.`
-              : `${money(Math.abs(dashboard.gapToday))} short of the target, in today's dollars.`}
-          </p>
-        ) : null}
-        {href ? (
-          <Button className="mt-4" render={<Link href={href} />}>
-            Open plan
-          </Button>
-        ) : null}
-      </section>
-
-      <div className="grid">
-        {hasInputs ? <FreedomInputsStrip leftover={leftover} book={book} /> : null}
-        <div className="grid grid-cols-2 divide-x divide-y divide-border">
-          <Metric
-            label="Target nest egg"
-            value={money(targetNestEgg)}
-            hint={`${money(annualSpending)}/year at ${dashboard.withdrawalRate}%`}
-          />
-          <Metric
-            label="On this path"
-            value={
-              dashboard.verdict === "empty"
-                ? "—"
-                : dashboard.verdict === "ahead"
-                  ? "Ahead"
-                  : dashboard.verdict === "behind"
-                    ? "Behind"
-                    : "On track"
-            }
-          />
-          <Metric
-            label={portfolioLabel}
-            hint={portfolioHint}
-            value={
-              dashboard.verdict === "empty" && dashboard.currentPortfolio <= 0
-                ? "—"
-                : money(dashboard.currentPortfolio)
-            }
-          />
-          <Metric
-            label="At the date"
-            value={
-              dashboard.projectedNestEgg == null
-                ? "—"
-                : money(dashboard.projectedNestEgg)
-            }
-          />
-        </div>
-      </div>
-      </div>
-    </div>
+  const dateLabel = formatFreedomDate(
+    dashboard.freedomYear == null ? null : { year: dashboard.freedomYear },
+    currentYear,
   );
-}
+  const whenLine =
+    dashboard.freedomYear == null
+      ? `Not on this path by age ${dashboard.planEndAge}`
+      : dashboard.freedomAge != null
+        ? `${dateLabel} · age ${dashboard.freedomAge}`
+        : dateLabel;
+  const gapLine = gapOrLever(dashboard, money, retirementAge);
 
-function FreedomInputsStrip({
-  leftover,
-  book,
-}: {
-  leftover: LeftoverPresence;
-  book: BookPresence;
-}) {
   return (
-    <div className="grid grid-cols-1 divide-y divide-border border-b border-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-      <InputStatus
-        label="Ready to Assign"
-        value={leftoverLabel(leftover)}
-        missing={leftover.status === "missing-budget"}
-      />
-      <InputStatus
-        label="Portfolio"
-        value={
-          book.status === "present"
-            ? book.portfolioName
-            : "Add holdings in Invest"
-        }
-        hint={
-          book.status === "present"
-            ? `${book.holdings.length} holding${book.holdings.length === 1 ? "" : "s"}`
-            : undefined
-        }
-        missing={book.status !== "present"}
-      />
-    </div>
-  );
-}
-
-function leftoverLabel(leftover: LeftoverPresence): string {
-  if (leftover.status === "missing-budget") return "No budget yet";
-  if (leftover.status === "none") return "Nothing left to assign";
-  return `${formatBudgetMoney(leftover.amount, leftover.currency)} this month`;
-}
-
-function InputStatus({
-  label,
-  value,
-  hint,
-  missing,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  missing: boolean;
-}) {
-  return (
-    <div className="flex flex-col justify-center px-4 py-4 sm:px-5">
-      <p className="budget-metric-label">{label}</p>
+    <section
+      className="budget-panel px-5 py-6 sm:px-6"
+      data-retire-hero=""
+      aria-label="Retire summary"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <RetireVerdictChip verdict={dashboard.verdict} />
+        {planName ? (
+          <span className="text-xs text-muted-foreground">{planName}</span>
+        ) : null}
+      </div>
       <p
         className={cn(
-          "mt-1.5 text-sm font-medium tracking-tight",
-          missing ? "text-[var(--brand-orange)]" : "text-foreground",
+          "hero-lead mt-5",
+          dashboard.verdict === "behind"
+            ? "text-[var(--brand-orange-text)]"
+            : "text-[var(--brand-green-text)]",
         )}
       >
-        {value}
+        {whenLine}
       </p>
-      {hint ? (
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      <p className="mt-3 max-w-xl text-sm font-medium leading-relaxed">
+        {gapLine}
+      </p>
+      {dashboard.targetNestEgg != null ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Target {money(dashboard.targetNestEgg)}
+          {dashboard.projectedNestEgg != null
+            ? ` · ${money(dashboard.projectedNestEgg)} at the target age`
+            : ""}
+        </p>
       ) : null}
-    </div>
+      {href ? (
+        <Button className="mt-4" render={<Link href={href} />}>
+          Open plan
+        </Button>
+      ) : null}
+    </section>
   );
 }
 
-function Metric({
-  label,
-  value,
-  hint,
-  tone = "neutral",
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: "in" | "out" | "danger" | "neutral";
-}) {
-  return (
-    <div className="flex flex-col justify-center px-4 py-4 sm:px-5">
-      <p className="budget-metric-label">{label}</p>
-      <p className="budget-metric-value mt-1.5">
-        <RetireMoney value={value} tone={tone} />
-      </p>
-      {hint ? (
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-      ) : null}
-    </div>
-  );
+function gapOrLever(
+  dashboard: RetirementDashboard,
+  money: (value: number) => string,
+  retirementAge?: number | null,
+): string {
+  if (dashboard.gapToday != null && dashboard.gapToday < 0) {
+    return `${money(Math.abs(dashboard.gapToday))} short of the target, in today's dollars.`;
+  }
+  if (
+    dashboard.freedomAge != null &&
+    retirementAge != null &&
+    dashboard.freedomAge !== retirementAge
+  ) {
+    const years = Math.abs(retirementAge - dashboard.freedomAge);
+    return dashboard.freedomAge < retirementAge
+      ? `${years} year${years === 1 ? "" : "s"} earlier than the target age.`
+      : `${years} year${years === 1 ? "" : "s"} later than the target age.`;
+  }
+  if (dashboard.gapToday != null && dashboard.gapToday >= 0) {
+    return `${money(dashboard.gapToday)} ahead of the target, in today's dollars.`;
+  }
+  if (dashboard.requiredGrowthRate != null && dashboard.requiredGrowthRate > 0) {
+    return `Needs ${dashboard.requiredGrowthRate.toFixed(1)}% a year to reach the target by the target age.`;
+  }
+  return "On this path by the target age.";
 }
