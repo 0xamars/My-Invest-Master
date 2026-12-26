@@ -10,20 +10,22 @@ import {
 } from "@/lib/watchlist/color-scale";
 import { cn } from "@/lib/utils";
 
-const SWATCH_STEPS = SCALE_STEPS.filter((step) => step !== "neutral");
-
 export function ColorScaleNote() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-xs leading-snug text-muted-foreground">{COLOR_SCALE_LEGEND}</p>
-      <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-        {SWATCH_STEPS.map((step) => (
-          <span
-            key={step}
-            className="size-2.5 rounded-[2px]"
-            style={{ backgroundColor: `var(--wl-scale-${step}-bg)` }}
-          />
-        ))}
+      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+        <span>weaker</span>
+        <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+          {SCALE_STEPS.map((step) => (
+            <span
+              key={step}
+              className="size-2.5 rounded-[2px]"
+              style={{ backgroundColor: `var(--wl-scale-${step}-bg)` }}
+            />
+          ))}
+        </span>
+        <span>better</span>
       </span>
     </div>
   );
@@ -32,7 +34,7 @@ export function ColorScaleNote() {
 export function scaleStepStyle(
   step: ScaleStep | null | undefined,
 ): CSSProperties | undefined {
-  if (!step || step === "neutral") return undefined;
+  if (!step) return undefined;
   return {
     backgroundColor: `var(--wl-scale-${step}-bg)`,
     color: `var(--wl-scale-${step}-fg)`,
@@ -40,8 +42,8 @@ export function scaleStepStyle(
 }
 
 export function scaleStepClass(step: ScaleStep | null | undefined): string {
-  if (!step || step === "neutral") return "";
-  if (step === "strong-red" || step === "red" || step === "green" || step === "strong-green") {
+  if (!step) return "";
+  if (step === "red" || step === "red-orange" || step === "green") {
     return "font-semibold [&_*]:text-inherit";
   }
   return "[&_*]:text-inherit";
