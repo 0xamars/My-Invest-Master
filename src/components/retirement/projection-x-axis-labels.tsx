@@ -3,7 +3,10 @@
 import { useMemo } from "react";
 import { useXAxisScale, usePlotArea } from "recharts";
 import { CHART_AXIS_COLOR } from "@/lib/portfolio/chart-theme";
-import { formatProjectionAxisYear } from "@/lib/retirement/chart-data";
+import {
+  formatProjectionAxisYear,
+  PROJECTION_TICK_MIN_GAP_PX,
+} from "@/lib/retirement/chart-data";
 
 export interface ProjectionMilestone {
   /** X-axis data value — must match the corresponding ReferenceLine `x`. */
@@ -24,8 +27,8 @@ const YEAR_FONT_SIZE = 11;
 const MILESTONE_YEAR_FONT_SIZE = 10;
 const MILESTONE_CAPTION_FONT_SIZE = 9;
 const MILESTONE_LINE_GAP = 11;
-/** Minimum pixel gap between a regular tick center and a milestone label center. */
-const OVERLAP_THRESHOLD_PX = 32;
+/** Minimum pixel gap between a regular tick center and another label center. */
+const OVERLAP_THRESHOLD_PX = PROJECTION_TICK_MIN_GAP_PX;
 
 function overlapsMilestone(
   tickValue: number,
@@ -63,7 +66,7 @@ export function ProjectionXAxisLabels({
         entry != null,
       );
 
-    const regularTicks = xAxisTicks
+    const mappedTicks = xAxisTicks
       .map((tick) => {
         const pixelX = xScale(tick);
         if (pixelX == null || Number.isNaN(pixelX)) return null;
@@ -71,6 +74,14 @@ export function ProjectionXAxisLabels({
         return { tick, pixelX };
       })
       .filter((entry): entry is { tick: number; pixelX: number } => entry != null);
+
+    const regularTicks: Array<{ tick: number; pixelX: number }> = [];
+    for (const candidate of mappedTicks) {
+      const crowded = regularTicks.some(
+        (kept) => Math.abs(candidate.pixelX - kept.pixelX) < OVERLAP_THRESHOLD_PX,
+      );
+      if (!crowded) regularTicks.push(candidate);
+    }
 
     return { labelY, milestoneLayout, regularTicks };
   }, [milestones, plotArea, xAxisTicks, xScale]);
