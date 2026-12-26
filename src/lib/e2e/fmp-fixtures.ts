@@ -102,6 +102,128 @@ function history(symbol: string) {
   return bars;
 }
 
+/** Generic statement years for Past-tab charts. 2018 is omitted so Unknown years stay visible. */
+const STATEMENT_YEARS = [
+  2025, 2024, 2023, 2022, 2021, 2020, 2019, 2017, 2016, 2015,
+] as const;
+
+function statementScale(symbol: string): number {
+  if (symbol === "NVDA") return 1.4;
+  if (symbol === "MSFT") return 1.2;
+  if (symbol === "AAPL") return 1.1;
+  if (symbol === "SHOP.TO") return 0.08;
+  return 1;
+}
+
+function annualIncome(symbol: string) {
+  if (!KNOWN[symbol] || symbol === "SPY") return [];
+  const scale = statementScale(symbol);
+  return STATEMENT_YEARS.map((year, index) => {
+    const age = STATEMENT_YEARS.length - 1 - index;
+    const revenue = Math.round((42_000_000_000 + age * 6_400_000_000) * scale);
+    const lossYear = year === 2019;
+    const netIncome = lossYear
+      ? Math.round(-2_400_000_000 * scale)
+      : Math.round(revenue * (0.12 + age * 0.008));
+    const grossProfit = Math.round(revenue * (0.38 + age * 0.006));
+    const operatingIncome = lossYear
+      ? Math.round(-800_000_000 * scale)
+      : Math.round(revenue * (0.16 + age * 0.007));
+    const shares = 1_000_000_000;
+    return {
+      symbol,
+      date: `${year}-12-31`,
+      calendarYear: String(year),
+      fiscalYear: String(year),
+      period: "FY",
+      revenue,
+      grossProfit,
+      operatingIncome,
+      ebit: operatingIncome,
+      netIncome,
+      epsdiluted: Number((netIncome / shares).toFixed(2)),
+      eps: Number((netIncome / shares).toFixed(2)),
+      weightedAverageShsOutDil: shares,
+      weightedAverageShsOut: shares,
+    };
+  });
+}
+
+function annualCashflow(symbol: string) {
+  if (!KNOWN[symbol] || symbol === "SPY") return [];
+  const scale = statementScale(symbol);
+  return STATEMENT_YEARS.map((year, index) => {
+    const age = STATEMENT_YEARS.length - 1 - index;
+    const revenue = Math.round((42_000_000_000 + age * 6_400_000_000) * scale);
+    const freeCashFlow =
+      year === 2019
+        ? Math.round(-1_100_000_000 * scale)
+        : Math.round(revenue * (0.1 + age * 0.005));
+    return {
+      symbol,
+      date: `${year}-12-31`,
+      calendarYear: String(year),
+      fiscalYear: String(year),
+      period: "FY",
+      operatingCashFlow: freeCashFlow + Math.round(1_800_000_000 * scale),
+      capitalExpenditure: Math.round(-1_800_000_000 * scale),
+      freeCashFlow,
+      stockBasedCompensation: Math.round(900_000_000 * scale),
+    };
+  });
+}
+
+function annualBalance(symbol: string) {
+  if (!KNOWN[symbol] || symbol === "SPY") return [];
+  const scale = statementScale(symbol);
+  return STATEMENT_YEARS.map((year) => ({
+    symbol,
+    date: `${year}-12-31`,
+    calendarYear: String(year),
+    fiscalYear: String(year),
+    period: "FY",
+    cashAndCashEquivalents: Math.round(18_000_000_000 * scale),
+    cashAndShortTermInvestments: Math.round(22_000_000_000 * scale),
+    totalDebt: Math.round(9_000_000_000 * scale),
+    totalCurrentAssets: Math.round(40_000_000_000 * scale),
+    totalCurrentLiabilities: Math.round(16_000_000_000 * scale),
+    totalNonCurrentLiabilities: Math.round(12_000_000_000 * scale),
+    totalStockholdersEquity: Math.round(55_000_000_000 * scale),
+    totalEquity: Math.round(55_000_000_000 * scale),
+    totalAssets: Math.round(90_000_000_000 * scale),
+  }));
+}
+
+function quarterIncome(symbol: string) {
+  if (!KNOWN[symbol] || symbol === "SPY") return [];
+  const scale = statementScale(symbol);
+  const quarters = [
+    { year: 2025, q: 4, month: "12" },
+    { year: 2025, q: 3, month: "09" },
+    { year: 2025, q: 2, month: "06" },
+    { year: 2025, q: 1, month: "03" },
+    { year: 2024, q: 4, month: "12" },
+    { year: 2024, q: 3, month: "09" },
+    { year: 2024, q: 2, month: "06" },
+    { year: 2024, q: 1, month: "03" },
+  ];
+  return quarters.map((item, index) => {
+    const revenue = Math.round((24_000_000_000 + (8 - index) * 400_000_000) * scale);
+    const netIncome = Math.round(revenue * 0.18);
+    return {
+      symbol,
+      date: `${item.year}-${item.month}-28`,
+      calendarYear: String(item.year),
+      fiscalYear: String(item.year),
+      period: `Q${item.q}`,
+      revenue,
+      netIncome,
+      epsdiluted: Number((netIncome / 1_000_000_000).toFixed(2)),
+      eps: Number((netIncome / 1_000_000_000).toFixed(2)),
+    };
+  });
+}
+
 function search(query: string) {
   const needle = query.trim().toUpperCase();
   if (!needle) return [];
@@ -140,5 +262,12 @@ export function e2eFmpFixture(options: FixtureOptions): unknown {
     const q = options.query?.query;
     return search(q == null ? "" : String(q));
   }
+  if (path === "/income-statement") {
+    return options.query?.period === "quarter"
+      ? quarterIncome(symbol)
+      : annualIncome(symbol);
+  }
+  if (path === "/cash-flow-statement") return annualCashflow(symbol);
+  if (path === "/balance-sheet-statement") return annualBalance(symbol);
   return [];
 }
