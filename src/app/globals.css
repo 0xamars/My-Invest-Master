@@ -782,25 +782,42 @@
   }
 
   .past-statement-scroll {
+    display: flex;
+    align-items: stretch;
     max-width: 100%;
     min-width: 0;
-    overflow-x: auto;
   }
 
-  .past-statement-scroll .desk-table {
-    min-width: 36rem;
-  }
-
-  .past-statement-scroll .desk-table th:first-child,
-  .past-statement-scroll .desk-table td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    min-width: 4.75rem;
-    padding-right: 0.75rem;
+  .past-statement-year {
+    flex: 0 0 auto;
     background-color: var(--surface-1);
-    box-shadow: 10px 0 0 0 var(--surface-1);
+    border-right: 1px solid var(--border);
+    box-shadow: 8px 0 10px -8px rgb(0 0 0 / 45%);
+    z-index: 1;
+  }
+
+  .past-statement-year .desk-table {
+    min-width: 4.75rem;
+    width: auto;
+  }
+
+  .past-statement-metrics {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    padding-left: 0.5rem;
+  }
+
+  .past-statement-metrics .desk-table {
+    min-width: 32rem;
+  }
+
+  .past-statement-year th,
+  .past-statement-year td,
+  .past-statement-metrics th,
+  .past-statement-metrics td {
     white-space: nowrap;
+    background-color: var(--surface-1);
   }
 
   .segmented {
