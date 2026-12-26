@@ -189,8 +189,8 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await expect(page.getByRole("heading", { name: "Score", exact: true })).toHaveCount(0);
   await expect(page.getByText("A large Score is not a buy.")).toHaveCount(0);
   await expect(page.locator("[data-past-summary]")).toBeVisible();
-  await expect(page.getByText("Revenue CAGR · 5y")).toBeVisible();
-  await expect(page.getByText("Diluted EPS CAGR · 10y")).toBeVisible();
+  await expect(page.getByText("Revenue CAGR 5y")).toBeVisible();
+  await expect(page.getByText(/EPS CAGR \d+y/).first()).toBeVisible();
   await expect(page.getByText("Best year · revenue growth")).toBeVisible();
   await expect(page.locator("[data-past-chart-header='revenue']").first()).toBeVisible();
   await expect(page.locator("[data-past-chart-header='revenue']").first()).toContainText("Revenue");

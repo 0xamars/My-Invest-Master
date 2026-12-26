@@ -11,9 +11,12 @@ import {
   PAST_NA,
   buildPastSummary,
   formatCagr,
+  formatCagrSpanLabel,
+  formatEps,
   formatMarginPct,
   formatPoints,
   formatSignedPercent,
+  slowestYearLabel,
 } from "@/lib/ticker/past-metrics";
 import { PAST_LOOK_LINE } from "@/lib/ticker/score";
 import { FUND_FIGURES_NOTE } from "@/lib/ticker/vehicle";
@@ -53,8 +56,8 @@ function SummaryTile({
       <p
         className={cn(
           "mt-1 text-base font-semibold tabular-nums tracking-tight",
-          tone === "up" && "text-[var(--brand-green-text)]",
-          tone === "down" && "text-[var(--fg-danger-text)]",
+          tone === "up" && "text-[var(--number-positive)]",
+          tone === "down" && "text-[var(--number-negative)]",
         )}
       >
         {value}
@@ -78,20 +81,20 @@ function PastSummaryStrip({ snapshot }: { snapshot: TickerSnapshot }) {
     <div data-past-summary="1" className="mt-4">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
         <SummaryTile
-          label="Revenue CAGR · 5y"
-          value={formatCagr(summary.revenueCagr5y)}
+          label={formatCagrSpanLabel("Revenue CAGR", summary.revenueCagr5y.years, 5)}
+          value={formatCagr(summary.revenueCagr5y.value)}
         />
         <SummaryTile
-          label="Revenue CAGR · 10y"
-          value={formatCagr(summary.revenueCagr10y)}
+          label={formatCagrSpanLabel("Revenue CAGR", summary.revenueCagr10y.years, 10)}
+          value={formatCagr(summary.revenueCagr10y.value)}
         />
         <SummaryTile
-          label="Diluted EPS CAGR · 5y"
-          value={formatCagr(summary.epsCagr5y)}
+          label={formatCagrSpanLabel("EPS CAGR", summary.epsCagr5y.years, 5)}
+          value={formatCagr(summary.epsCagr5y.value)}
         />
         <SummaryTile
-          label="Diluted EPS CAGR · 10y"
-          value={formatCagr(summary.epsCagr10y)}
+          label={formatCagrSpanLabel("EPS CAGR", summary.epsCagr10y.years, 10)}
+          value={formatCagr(summary.epsCagr10y.value)}
         />
         <SummaryTile
           label="FCF margin trend"
@@ -112,7 +115,7 @@ function PastSummaryStrip({ snapshot }: { snapshot: TickerSnapshot }) {
           }
         />
         <SummaryTile
-          label="Worst year · revenue growth"
+          label={slowestYearLabel(summary.worstYear?.growth)}
           value={
             summary.worstYear
               ? `${summary.worstYear.year} · ${formatSignedPercent(summary.worstYear.growth)}`
@@ -122,7 +125,8 @@ function PastSummaryStrip({ snapshot }: { snapshot: TickerSnapshot }) {
       </div>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         CAGR is n/a when the start or end figure is missing or not positive.
-        Best and worst years rank consecutive fiscal years by revenue growth.
+        Best and slowest years rank consecutive fiscal years by revenue growth.
+        A slowest year stays labeled worst only when that growth is negative.
         Educational figures only.
       </p>
     </div>
@@ -151,7 +155,10 @@ export function TickerPastSection({
   const tooFewYears = past.years.length < 2;
 
   return (
-    <RetirePanel className="px-5 py-4" data-ticker-tab="past">
+    <RetirePanel
+      className="px-5 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-4"
+      data-ticker-tab="past"
+    >
       <h2 className="text-sm font-semibold">Past</h2>
       <p className="mt-1 text-sm text-muted-foreground">{PAST_LOOK_LINE}</p>
       <PastSummaryStrip snapshot={snapshot} />
@@ -180,11 +187,7 @@ export function TickerPastSection({
         />
         <Fact
           label="Diluted EPS"
-          value={formatTickerField({
-            label: "Diluted EPS",
-            value: past.epsDiluted,
-            kind: "ratio",
-          })}
+          value={formatEps(past.epsDiluted)}
         />
         <Fact
           label="ROE"
@@ -269,11 +272,7 @@ export function TickerPastSection({
                     })}
                   </td>
                   <td className="py-2 pr-3 tabular-nums">
-                    {formatTickerField({
-                      label: "",
-                      value: year.epsDiluted,
-                      kind: "ratio",
-                    })}
+                    {formatEps(year.epsDiluted)}
                   </td>
                   <td className="py-2 pr-3 tabular-nums">
                     {formatTickerField({
