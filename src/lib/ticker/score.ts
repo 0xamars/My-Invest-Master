@@ -5,6 +5,14 @@
 import { isBankIndustry, isInsuranceIndustry } from "@/lib/analysis/rating/industry-model";
 import { TICKER_PAST_YEARS, TICKER_QUARTER_LIMIT } from "@/lib/ticker/constants";
 import { firstRow, fiscalYearLabel, pick, ratio, str, yoyChange } from "@/lib/ticker/pick";
+import {
+  emptyChartPoint,
+  emptyTrendPoint,
+  fillAnnualGaps,
+  fiscalYearKey,
+  formatQuarterLabel,
+  quarterNumber,
+} from "@/lib/ticker/past-metrics";
 import { formatTickerField, TICKER_UNKNOWN } from "@/lib/ticker/format";
 import type { TickerBundle } from "@/lib/ticker/types";
 import type {
@@ -922,13 +930,9 @@ export function scoreAxis(
   return score?.axes.find((axis) => axis.key === key) ?? null;
 }
 
-function chartPoint(row: Row | null): TickerChartPoint | null {
+function annualChartPoint(row: Row | null): TickerChartPoint | null {
   if (!row) return null;
-  const period =
-    str(row.date)?.slice(0, 7) ??
-    fiscalYearLabel(row) ??
-    str(row.period) ??
-    null;
+  const period = fiscalYearKey(fiscalYearLabel(row) ?? str(row.date) ?? str(row.period));
   if (!period) return null;
   return {
     period,
@@ -938,15 +942,32 @@ function chartPoint(row: Row | null): TickerChartPoint | null {
   };
 }
 
+function quarterChartPoint(row: Row | null): TickerChartPoint | null {
+  if (!row) return null;
+  const year = fiscalYearKey(fiscalYearLabel(row) ?? str(row.date));
+  const quarter = quarterNumber(str(row.period), str(row.date));
+  const period = formatQuarterLabel(year, quarter);
+  if (period === "Unknown") return null;
+  return {
+    period,
+    revenue: pick(row, "revenue"),
+    netIncome: pick(row, "netIncome"),
+    epsDiluted: pick(row, "epsdiluted", "epsDiluted", "eps"),
+  };
+}
+
 export function buildStatementCharts(bundle: TickerBundle): TickerStatementCharts {
-  const annual = (bundle.incomeAnnual ?? [])
-    .slice(0, TICKER_PAST_YEARS)
-    .map((row) => chartPoint(row))
-    .filter((row): row is TickerChartPoint => row != null)
-    .reverse();
+  const annual = fillAnnualGaps(
+    (bundle.incomeAnnual ?? [])
+      .slice(0, TICKER_PAST_YEARS)
+      .map((row) => annualChartPoint(row))
+      .filter((row): row is TickerChartPoint => row != null)
+      .reverse(),
+    emptyChartPoint,
+  );
   const quarterly = (bundle.incomeQuarter ?? [])
     .slice(0, TICKER_QUARTER_LIMIT)
-    .map((row) => chartPoint(row))
+    .map((row) => quarterChartPoint(row))
     .filter((row): row is TickerChartPoint => row != null)
     .reverse();
   return { annual, quarterly, trends: buildTrendPoints(bundle) };
@@ -968,23 +989,26 @@ function buildTrendPoints(bundle: TickerBundle): TickerTrendPoint[] {
   for (const row of bundle.incomeAnnual ?? []) remember(row, "income");
   for (const row of bundle.cashflowAnnual ?? []) remember(row, "cashflow");
 
-  return [...byYear.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .slice(-TICKER_PAST_YEARS)
-    .map(([period, rows]) => {
-      const revenue = pick(rows.income, "revenue");
-      const fcf = pick(rows.cashflow, "freeCashFlow");
-      return {
-        period,
-        freeCashFlow: fcf,
-        grossMargin: ratio(pick(rows.income, "grossProfit"), revenue),
-        operatingMargin: ratio(
-          pick(rows.income, "operatingIncome", "ebit"),
-          revenue,
-        ),
-        netMargin: ratio(pick(rows.income, "netIncome"), revenue),
-        fcfMargin: ratio(fcf, revenue),
-      };
-    });
+  return fillAnnualGaps(
+    [...byYear.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-TICKER_PAST_YEARS)
+      .map(([period, rows]) => {
+        const revenue = pick(rows.income, "revenue");
+        const fcf = pick(rows.cashflow, "freeCashFlow");
+        return {
+          period: fiscalYearKey(period) ?? period,
+          freeCashFlow: fcf,
+          grossMargin: ratio(pick(rows.income, "grossProfit"), revenue),
+          operatingMargin: ratio(
+            pick(rows.income, "operatingIncome", "ebit"),
+            revenue,
+          ),
+          netMargin: ratio(pick(rows.income, "netIncome"), revenue),
+          fcfMargin: ratio(fcf, revenue),
+        };
+      }),
+    emptyTrendPoint,
+  );
 }
 

@@ -188,6 +188,14 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await expect(page.locator("[data-ticker-tab='past']")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Score", exact: true })).toHaveCount(0);
   await expect(page.getByText("A large Score is not a buy.")).toHaveCount(0);
+  await expect(page.locator("[data-past-summary]")).toBeVisible();
+  await expect(page.getByText("Revenue CAGR · 5y")).toBeVisible();
+  await expect(page.getByText("Diluted EPS CAGR · 10y")).toBeVisible();
+  await expect(page.getByText("Best year · revenue growth")).toBeVisible();
+  await expect(page.locator("[data-past-chart-header='revenue']").first()).toBeVisible();
+  await expect(page.locator("[data-past-chart-header='revenue']").first()).toContainText("Revenue");
+  await expect(page.locator("[data-past-chart-header='fcfMargin']")).toContainText("FCF margin");
+  await expect(page.locator("[data-past-chart='revenue'] svg").first()).toBeVisible();
   await expect(page.getByRole("region", { name: "NVDA price" }).locator("svg")).toBeVisible();
   await shot(page, `discover-nvda-${testInfo.project.name}`);
   await shot(page, `invest-watchlist-${testInfo.project.name}`);
@@ -204,6 +212,11 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await page.goto("/analysis/aapl");
   await expect(page.getByRole("heading", { name: "Apple Inc." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Unknown" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Past" }).click();
+  await expect(page.locator("[data-past-summary]")).toBeVisible();
+  await expect(page.locator("[data-past-chart-header='revenue']").first()).toContainText("Revenue");
+  await expect(page.locator("[data-past-chart-header='epsDiluted']").first()).toContainText("Diluted EPS");
+  await expect(page.locator("[data-past-chart='grossMargin'] svg")).toBeVisible();
   const price = page.getByRole("region", { name: "AAPL price" });
   await expect(price.locator("svg")).toBeVisible();
   await expect(price.getByText("Price history unavailable")).toHaveCount(0);

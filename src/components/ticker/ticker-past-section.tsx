@@ -7,9 +7,18 @@ import {
   formatTickerField,
   TICKER_UNKNOWN,
 } from "@/lib/ticker/format";
+import {
+  PAST_NA,
+  buildPastSummary,
+  formatCagr,
+  formatMarginPct,
+  formatPoints,
+  formatSignedPercent,
+} from "@/lib/ticker/past-metrics";
 import { PAST_LOOK_LINE } from "@/lib/ticker/score";
 import { FUND_FIGURES_NOTE } from "@/lib/ticker/vehicle";
 import type { TickerSnapshot } from "@/lib/ticker/types";
+import { cn } from "@/lib/utils";
 
 function Fact({
   label,
@@ -23,6 +32,99 @@ function Fact({
     <div>
       <p className="budget-metric-label">{label}</p>
       <p className="mt-1 text-sm tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function SummaryTile({
+  label,
+  value,
+  detail,
+  tone,
+}: {
+  label: string;
+  value: string;
+  detail?: string;
+  tone?: "up" | "down" | "flat";
+}) {
+  return (
+    <div className="min-w-0 rounded-xl border border-border/60 bg-card/50 px-3 py-2.5">
+      <p className="budget-metric-label">{label}</p>
+      <p
+        className={cn(
+          "mt-1 text-base font-semibold tabular-nums tracking-tight",
+          tone === "up" && "text-[var(--brand-green-text)]",
+          tone === "down" && "text-[var(--fg-danger-text)]",
+        )}
+      >
+        {value}
+      </p>
+      {detail ? (
+        <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function PastSummaryStrip({ snapshot }: { snapshot: TickerSnapshot }) {
+  const summary = buildPastSummary(snapshot.charts.annual, snapshot.charts.trends);
+  const trend = summary.fcfMarginPointChange;
+  const trendTone =
+    trend == null ? undefined : trend > 0 ? "up" : trend < 0 ? "down" : "flat";
+  const trendWord =
+    trend == null ? PAST_NA : trend > 0 ? "up" : trend < 0 ? "down" : "flat";
+
+  return (
+    <div data-past-summary="1" className="mt-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
+        <SummaryTile
+          label="Revenue CAGR · 5y"
+          value={formatCagr(summary.revenueCagr5y)}
+        />
+        <SummaryTile
+          label="Revenue CAGR · 10y"
+          value={formatCagr(summary.revenueCagr10y)}
+        />
+        <SummaryTile
+          label="Diluted EPS CAGR · 5y"
+          value={formatCagr(summary.epsCagr5y)}
+        />
+        <SummaryTile
+          label="Diluted EPS CAGR · 10y"
+          value={formatCagr(summary.epsCagr10y)}
+        />
+        <SummaryTile
+          label="FCF margin trend"
+          value={trend == null ? PAST_NA : formatPoints(trend)}
+          detail={
+            trend == null
+              ? "Latest vs 5 years ago"
+              : `${trendWord} · ${formatMarginPct(summary.fcfMarginLatest)} vs ${formatMarginPct(summary.fcfMarginFiveYearsAgo)}`
+          }
+          tone={trendTone}
+        />
+        <SummaryTile
+          label="Best year · revenue growth"
+          value={
+            summary.bestYear
+              ? `${summary.bestYear.year} · ${formatSignedPercent(summary.bestYear.growth)}`
+              : PAST_NA
+          }
+        />
+        <SummaryTile
+          label="Worst year · revenue growth"
+          value={
+            summary.worstYear
+              ? `${summary.worstYear.year} · ${formatSignedPercent(summary.worstYear.growth)}`
+              : PAST_NA
+          }
+        />
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        CAGR is n/a when the start or end figure is missing or not positive.
+        Best and worst years rank consecutive fiscal years by revenue growth.
+        Educational figures only.
+      </p>
     </div>
   );
 }
@@ -52,6 +154,7 @@ export function TickerPastSection({
     <RetirePanel className="px-5 py-4" data-ticker-tab="past">
       <h2 className="text-sm font-semibold">Past</h2>
       <p className="mt-1 text-sm text-muted-foreground">{PAST_LOOK_LINE}</p>
+      <PastSummaryStrip snapshot={snapshot} />
 
       <div className="mt-4 space-y-6">
         <TickerStatementCharts title="Annual" points={snapshot.charts.annual} />
@@ -59,7 +162,11 @@ export function TickerPastSection({
           title="Cash and margins"
           points={snapshot.charts.trends}
         />
-        <TickerStatementCharts title="Quarterly" points={snapshot.charts.quarterly} />
+        <TickerStatementCharts
+          title="Quarterly"
+          points={snapshot.charts.quarterly}
+          sequential
+        />
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
