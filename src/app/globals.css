@@ -517,6 +517,12 @@
     gap: 1.5rem;
   }
 
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+  }
+
   .desk-card-header {
     padding: 1rem 1.5rem;
   }

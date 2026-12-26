@@ -64,10 +64,22 @@ export function formatProjectionCompactMoney(
     return `${sign}${prefix}${Math.round(abs / 1_000_000_000)}B`;
   }
   if (abs >= 1_000_000) {
-    return `${sign}${prefix}${Math.round(abs / 1_000_000)}M`;
+    const millions = abs / 1_000_000;
+    const rounded = Math.round(millions);
+    const label =
+      Math.abs(millions - rounded) < 0.05
+        ? String(rounded)
+        : millions.toFixed(1).replace(/\.0$/, "");
+    return `${sign}${prefix}${label}M`;
   }
   if (abs >= 1_000) {
-    return `${sign}${prefix}${Math.round(abs / 1_000)}K`;
+    const thousands = abs / 1_000;
+    const rounded = Math.round(thousands);
+    const label =
+      Math.abs(thousands - rounded) < 0.05
+        ? String(rounded)
+        : thousands.toFixed(1).replace(/\.0$/, "");
+    return `${sign}${prefix}${label}K`;
   }
 
   return formatProjectionMoney(usdValue, currency, rates);

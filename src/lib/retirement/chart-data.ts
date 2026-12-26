@@ -318,6 +318,8 @@ export function computeProjectionYDomain(
 
   for (const value of extraValues) {
     if (!Number.isFinite(value)) continue;
+    // Keep the axis on the plotted series. A distant target would squash the lines.
+    if (value > max * 1.15 && max > 0) continue;
     max = Math.max(max, value);
     min = Math.min(min, value);
   }
@@ -330,4 +332,21 @@ export function computeProjectionYDomain(
   const paddedMin = min < 0 ? niceFloor(min - span * 0.06, step) : 0;
 
   return [paddedMin, paddedMax];
+}
+
+/** Even Y ticks whose compact labels stay distinct after million rounding. */
+export function projectionYTicks(domain: [number, number]): number[] {
+  const [min, max] = domain;
+  if (!(max > min)) return [min];
+  const span = max - min;
+  const rawStep = span / 4;
+  const step = niceStep(rawStep);
+  const ticks: number[] = [];
+  const start = Math.ceil(min / step) * step;
+  for (let value = start; value <= max + step * 0.01; value += step) {
+    ticks.push(Number(value.toFixed(6)));
+  }
+  if (ticks[0] !== min) ticks.unshift(min);
+  if (ticks[ticks.length - 1] !== max) ticks.push(max);
+  return ticks;
 }
