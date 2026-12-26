@@ -341,20 +341,24 @@ assert(
   "no numeric values means no ranks",
 );
 
-assert(stepForPercentile(50, "higher-green") === "neutral", "the median percentile is neutral");
-assert(stepForPercentile(0, "higher-green") === "strong-red", "higher-green paints the lowest rank strong red");
-assert(stepForPercentile(100, "higher-green") === "strong-green", "higher-green paints the highest rank strong green");
-assert(stepForPercentile(0, "higher-red") === "strong-green", "higher-red paints the lowest rank strong green");
-assert(stepForPercentile(100, "higher-red") === "strong-red", "higher-red paints the highest rank strong red");
-assert(stepForPercentile(50, "higher-red") === "neutral", "higher-red still paints the median neutral");
+assert(stepForPercentile(50, "higher-green") === "yellow", "the median percentile is yellow");
+assert(stepForPercentile(0, "higher-green") === "red", "higher-green paints the lowest rank red");
+assert(stepForPercentile(100, "higher-green") === "green", "higher-green paints the highest rank green");
+assert(stepForPercentile(0, "higher-red") === "green", "higher-red paints the lowest rank green");
+assert(stepForPercentile(100, "higher-red") === "red", "higher-red paints the highest rank red");
+assert(stepForPercentile(50, "higher-red") === "yellow", "higher-red still paints the median yellow");
+assert(
+  SCALE_STEPS.join(",") === "red,red-orange,orange,yellow,yellow-green,light-green,green",
+  "the ramp runs from red through yellow to green",
+);
 
 const greenSteps = columnColorSteps([10, 20, 30], "higher-green");
-assert(greenSteps[0] === "strong-red", "lowest higher-green cell is strong red");
-assert(greenSteps[1] === "neutral", "median higher-green cell is neutral");
-assert(greenSteps[2] === "strong-green", "highest higher-green cell is strong green");
+assert(greenSteps[0] === "red", "lowest higher-green cell is red");
+assert(greenSteps[1] === "yellow", "median higher-green cell is yellow");
+assert(greenSteps[2] === "green", "highest higher-green cell is green");
 const redSteps = columnColorSteps([10, 20, 30], "higher-red");
-assert(redSteps[0] === "strong-green", "lowest higher-red cell is strong green");
-assert(redSteps[2] === "strong-red", "highest higher-red cell is strong red");
+assert(redSteps[0] === "green", "lowest higher-red cell is green");
+assert(redSteps[2] === "red", "highest higher-red cell is red");
 assert(
   columnColorSteps([1, null, "n/a"], "higher-green").every((step) => step == null),
   "fewer than two numeric values get no color",
@@ -364,34 +368,34 @@ assert(
   "colorScale none never tints",
 );
 assert(
-  targetVsPriceStep(120, 100) === "strong-green",
-  "an average target above the price is strong green",
+  targetVsPriceStep(120, 100) === "green",
+  "an average target above the price is green",
 );
 assert(
-  targetVsPriceStep(80, 100) === "strong-red",
-  "an average target below the price is strong red",
+  targetVsPriceStep(80, 100) === "red",
+  "an average target below the price is red",
 );
-assert(targetVsPriceStep(100, 100) === "neutral", "an average target equal to the price is neutral");
+assert(targetVsPriceStep(100, 100) === "yellow", "an average target equal to the price is yellow");
 assert(targetVsPriceStep(null, 100) == null, "a missing target stays uncolored");
 
 const multipleSteps = columnColorSteps([-63.2, 12, 22, 40, 0, null], "higher-red", {
   negativeIsWorst: true,
 });
 assert(
-  multipleSteps[0] === "strong-red",
-  "a negative valuation multiple gets the strongest red",
+  multipleSteps[0] === "red",
+  "a negative valuation multiple gets the worst red step",
 );
 assert(
-  multipleSteps[1] === "strong-green",
-  "the cheapest positive multiple stays strong green",
+  multipleSteps[1] === "green",
+  "the cheapest positive multiple stays green",
 );
 assert(
-  multipleSteps[2] === "neutral",
-  "positive multiples still rank by percentile, median neutral",
+  multipleSteps[2] === "yellow",
+  "positive multiples still rank by percentile, median yellow",
 );
 assert(
-  multipleSteps[3] === "strong-red",
-  "the richest positive multiple stays strong red",
+  multipleSteps[3] === "red",
+  "the richest positive multiple stays red",
 );
 assert(multipleSteps[4] == null, "a zero multiple stays uncolored");
 assert(multipleSteps[5] == null, "a missing multiple stays uncolored");

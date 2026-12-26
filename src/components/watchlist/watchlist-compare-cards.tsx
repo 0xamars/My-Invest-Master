@@ -287,7 +287,7 @@ function Number({
       <dt
         className={cn(
           "text-[11px] font-medium leading-tight tracking-tight",
-          tint && tint !== "neutral" ? "text-inherit" : "text-muted-foreground",
+          tint ? "text-inherit" : "text-muted-foreground",
         )}
       >
         {label}
