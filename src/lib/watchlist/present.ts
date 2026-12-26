@@ -14,8 +14,9 @@ import {
 } from "@/lib/watchlist/criteria";
 import type { CriterionCell } from "@/lib/watchlist/assemble";
 import {
-  columnColorTints,
-  targetVsPriceTint,
+  columnColorSteps,
+  targetVsPriceStep,
+  type ScaleStep,
 } from "@/lib/watchlist/color-scale";
 import {
   averageMatchScores,
@@ -194,19 +195,19 @@ export function scaleValueFromCell(
   return cell.value;
 }
 
-/** Soft tints keyed by ticker, then by criterion or `targetConsensus`. */
+/** Scale steps keyed by ticker, then by criterion or `targetConsensus`. */
 export function watchlistColumnTints(
   rows: readonly WatchlistCompareRow[],
   criteria: readonly Criterion[],
-): Map<string, Record<string, string | null>> {
-  const tints = new Map<string, Record<string, string | null>>();
+): Map<string, Record<string, ScaleStep | null>> {
+  const tints = new Map<string, Record<string, ScaleStep | null>>();
   for (const row of rows) tints.set(row.symbol.toUpperCase(), {});
 
   for (const criterion of criteria) {
     if (criterion.id === "targetConsensus") {
       for (const row of rows) {
         const cell = row.cells.targetConsensus;
-        tints.get(row.symbol.toUpperCase())!.targetConsensus = targetVsPriceTint(
+        tints.get(row.symbol.toUpperCase())!.targetConsensus = targetVsPriceStep(
           scaleValueFromCell(cell),
           row.price,
         );
@@ -215,11 +216,11 @@ export function watchlistColumnTints(
     }
     if (criterion.colorScale === "none") continue;
     const values = rows.map((row) => scaleValueFromCell(row.cells[criterion.id]));
-    const colors = columnColorTints(values, criterion.colorScale, {
+    const steps = columnColorSteps(values, criterion.colorScale, {
       negativeIsWorst: criterion.negativeIsWorst,
     });
     rows.forEach((row, index) => {
-      tints.get(row.symbol.toUpperCase())![criterion.id] = colors[index] ?? null;
+      tints.get(row.symbol.toUpperCase())![criterion.id] = steps[index] ?? null;
     });
   }
   return tints;

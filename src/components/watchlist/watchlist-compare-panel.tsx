@@ -3,8 +3,10 @@
 import type { ReactNode } from "react";
 import {
   MatchBadge,
-  scaleTintStyle,
+  scaleStepClass,
+  scaleStepStyle,
 } from "@/components/watchlist/watchlist-compare-ui";
+import type { ScaleStep } from "@/lib/watchlist/color-scale";
 import {
   criterionById,
   toggledCriteria,
@@ -29,7 +31,7 @@ function CellText({
 }) {
   const cell = row.cells[criterion.id];
   const text = formatCriterionCell(criterion, cell);
-  return <span className="tabular-nums text-foreground">{text}</span>;
+  return <span className="tabular-nums">{text}</span>;
 }
 
 export function WatchlistComparePanel({
@@ -46,7 +48,7 @@ export function WatchlistComparePanel({
   scores: Map<string, number | null>;
   groups: WatchlistGroupPrefs;
   historyLabel: "Below all-time high" | "Below 6-year high";
-  tints: Map<string, Record<string, string | null>>;
+  tints: Map<string, Record<string, ScaleStep | null>>;
   onClose: () => void;
 }) {
   const criteria = toggledCriteria(groups);
@@ -138,8 +140,9 @@ export function WatchlistComparePanel({
                       className={cn(
                         "bg-card px-3 py-2.5 align-top tabular-nums",
                         index === 0 && "sticky left-36 z-10",
+                        scaleStepClass(tint),
                       )}
-                      style={scaleTintStyle(tint)}
+                      style={scaleStepStyle(tint)}
                     >
                       {line.render(item)}
                     </td>

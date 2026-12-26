@@ -3,20 +3,48 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MATCH_SCORE_HELP } from "@/lib/watchlist/criteria";
-import { COLOR_SCALE_LEGEND } from "@/lib/watchlist/color-scale";
+import {
+  COLOR_SCALE_LEGEND,
+  SCALE_STEPS,
+  type ScaleStep,
+} from "@/lib/watchlist/color-scale";
 import { cn } from "@/lib/utils";
+
+const SWATCH_STEPS = SCALE_STEPS.filter((step) => step !== "neutral");
 
 export function ColorScaleNote() {
   return (
-    <p className="text-xs leading-snug text-muted-foreground">{COLOR_SCALE_LEGEND}</p>
+    <div className="flex flex-wrap items-center gap-2">
+      <p className="text-xs leading-snug text-muted-foreground">{COLOR_SCALE_LEGEND}</p>
+      <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+        {SWATCH_STEPS.map((step) => (
+          <span
+            key={step}
+            className="size-2.5 rounded-[2px]"
+            style={{ backgroundColor: `var(--wl-scale-${step}-bg)` }}
+          />
+        ))}
+      </span>
+    </div>
   );
 }
 
-export function scaleTintStyle(
-  tint: string | null | undefined,
+export function scaleStepStyle(
+  step: ScaleStep | null | undefined,
 ): CSSProperties | undefined {
-  if (!tint) return undefined;
-  return { backgroundColor: tint };
+  if (!step || step === "neutral") return undefined;
+  return {
+    backgroundColor: `var(--wl-scale-${step}-bg)`,
+    color: `var(--wl-scale-${step}-fg)`,
+  };
+}
+
+export function scaleStepClass(step: ScaleStep | null | undefined): string {
+  if (!step || step === "neutral") return "";
+  if (step === "strong-red" || step === "red" || step === "green" || step === "strong-green") {
+    return "font-semibold [&_*]:text-inherit";
+  }
+  return "[&_*]:text-inherit";
 }
 
 export function MatchBadge({ score }: { score: number | null }) {

@@ -15,15 +15,14 @@ import {
   parseWatchlistGroups,
 } from "../src/lib/watchlist/criteria.ts";
 import {
-  columnColorTints,
+  columnColorSteps,
   parseScaleValue,
-  rgbForPercentile,
+  SCALE_PALETTE,
+  SCALE_STEPS,
   scalePercentileRanks,
-  scaleTintCss,
-  SCOUT_GREEN,
-  SCOUT_RED,
-  SCOUT_YELLOW,
-  targetVsPriceTint,
+  stepContrast,
+  stepForPercentile,
+  targetVsPriceStep,
 } from "../src/lib/watchlist/color-scale.ts";
 import {
   criterionShortLabel,
@@ -342,85 +341,72 @@ assert(
   "no numeric values means no ranks",
 );
 
-const median = rgbForPercentile(50, "higher-green");
-assert(
-  median.r === SCOUT_YELLOW.r && median.g === SCOUT_YELLOW.g && median.b === SCOUT_YELLOW.b,
-  "the median percentile is yellow",
-);
-const lowGreen = rgbForPercentile(0, "higher-green");
-assert(
-  lowGreen.r === SCOUT_RED.r && lowGreen.g === SCOUT_RED.g && lowGreen.b === SCOUT_RED.b,
-  "higher-green paints the lowest rank red",
-);
-const highGreen = rgbForPercentile(100, "higher-green");
-assert(
-  highGreen.r === SCOUT_GREEN.r && highGreen.g === SCOUT_GREEN.g && highGreen.b === SCOUT_GREEN.b,
-  "higher-green paints the highest rank green",
-);
-const lowRed = rgbForPercentile(0, "higher-red");
-assert(
-  lowRed.r === SCOUT_GREEN.r && lowRed.g === SCOUT_GREEN.g && lowRed.b === SCOUT_GREEN.b,
-  "higher-red paints the lowest rank green",
-);
-const highRed = rgbForPercentile(100, "higher-red");
-assert(
-  highRed.r === SCOUT_RED.r && highRed.g === SCOUT_RED.g && highRed.b === SCOUT_RED.b,
-  "higher-red paints the highest rank red",
-);
-const medianRed = rgbForPercentile(50, "higher-red");
-assert(
-  medianRed.r === SCOUT_YELLOW.r &&
-    medianRed.g === SCOUT_YELLOW.g &&
-    medianRed.b === SCOUT_YELLOW.b,
-  "higher-red still paints the median yellow",
-);
+assert(stepForPercentile(50, "higher-green") === "neutral", "the median percentile is neutral");
+assert(stepForPercentile(0, "higher-green") === "strong-red", "higher-green paints the lowest rank strong red");
+assert(stepForPercentile(100, "higher-green") === "strong-green", "higher-green paints the highest rank strong green");
+assert(stepForPercentile(0, "higher-red") === "strong-green", "higher-red paints the lowest rank strong green");
+assert(stepForPercentile(100, "higher-red") === "strong-red", "higher-red paints the highest rank strong red");
+assert(stepForPercentile(50, "higher-red") === "neutral", "higher-red still paints the median neutral");
 
-const greenTints = columnColorTints([10, 20, 30], "higher-green");
-assert(greenTints[0] === scaleTintCss(SCOUT_RED), "lowest higher-green cell is a red tint");
-assert(greenTints[1] === scaleTintCss(SCOUT_YELLOW), "median higher-green cell is a yellow tint");
-assert(greenTints[2] === scaleTintCss(SCOUT_GREEN), "highest higher-green cell is a green tint");
-const redTints = columnColorTints([10, 20, 30], "higher-red");
-assert(redTints[0] === scaleTintCss(SCOUT_GREEN), "lowest higher-red cell is a green tint");
-assert(redTints[2] === scaleTintCss(SCOUT_RED), "highest higher-red cell is a red tint");
+const greenSteps = columnColorSteps([10, 20, 30], "higher-green");
+assert(greenSteps[0] === "strong-red", "lowest higher-green cell is strong red");
+assert(greenSteps[1] === "neutral", "median higher-green cell is neutral");
+assert(greenSteps[2] === "strong-green", "highest higher-green cell is strong green");
+const redSteps = columnColorSteps([10, 20, 30], "higher-red");
+assert(redSteps[0] === "strong-green", "lowest higher-red cell is strong green");
+assert(redSteps[2] === "strong-red", "highest higher-red cell is strong red");
 assert(
-  columnColorTints([1, null, "n/a"], "higher-green").every((tint) => tint == null),
+  columnColorSteps([1, null, "n/a"], "higher-green").every((step) => step == null),
   "fewer than two numeric values get no color",
 );
 assert(
-  columnColorTints([1, 2, 3], "none").every((tint) => tint == null),
+  columnColorSteps([1, 2, 3], "none").every((step) => step == null),
   "colorScale none never tints",
 );
 assert(
-  targetVsPriceTint(120, 100) === scaleTintCss(SCOUT_GREEN),
-  "an average target above the price is green",
+  targetVsPriceStep(120, 100) === "strong-green",
+  "an average target above the price is strong green",
 );
 assert(
-  targetVsPriceTint(80, 100) === scaleTintCss(SCOUT_RED),
-  "an average target below the price is red",
+  targetVsPriceStep(80, 100) === "strong-red",
+  "an average target below the price is strong red",
 );
-assert(targetVsPriceTint(null, 100) == null, "a missing target stays uncolored");
+assert(targetVsPriceStep(100, 100) === "neutral", "an average target equal to the price is neutral");
+assert(targetVsPriceStep(null, 100) == null, "a missing target stays uncolored");
 
-const multipleTints = columnColorTints([-63.2, 12, 22, 40, 0, null], "higher-red", {
+const multipleSteps = columnColorSteps([-63.2, 12, 22, 40, 0, null], "higher-red", {
   negativeIsWorst: true,
 });
 assert(
-  multipleTints[0] === scaleTintCss(SCOUT_RED),
-  "a negative valuation multiple gets the full red tint",
+  multipleSteps[0] === "strong-red",
+  "a negative valuation multiple gets the strongest red",
 );
 assert(
-  multipleTints[1] === scaleTintCss(SCOUT_GREEN),
-  "the cheapest positive multiple stays green",
+  multipleSteps[1] === "strong-green",
+  "the cheapest positive multiple stays strong green",
 );
 assert(
-  multipleTints[2] === scaleTintCss(SCOUT_YELLOW),
-  "positive multiples still rank by percentile, median yellow",
+  multipleSteps[2] === "neutral",
+  "positive multiples still rank by percentile, median neutral",
 );
 assert(
-  multipleTints[3] === scaleTintCss(SCOUT_RED),
-  "the richest positive multiple stays red",
+  multipleSteps[3] === "strong-red",
+  "the richest positive multiple stays strong red",
 );
-assert(multipleTints[4] == null, "a zero multiple stays uncolored");
-assert(multipleTints[5] == null, "a missing multiple stays uncolored");
+assert(multipleSteps[4] == null, "a zero multiple stays uncolored");
+assert(multipleSteps[5] == null, "a missing multiple stays uncolored");
+
+for (const theme of ["light", "dark"] as const) {
+  for (const step of SCALE_STEPS) {
+    const swatch = SCALE_PALETTE[theme][step];
+    assert(swatch.bg.length > 0 && swatch.fg.length > 0, `${theme} ${step} has colors`);
+    const ratio = stepContrast(theme, step);
+    assert(
+      ratio >= 4.5,
+      `${theme} ${step} contrast ${ratio.toFixed(2)} meets WCAG AA`,
+    );
+  }
+}
 
 const zeroPeg = assembleWatchlistCells({
   asset: "stock",
