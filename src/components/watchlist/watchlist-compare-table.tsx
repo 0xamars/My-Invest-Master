@@ -7,8 +7,10 @@ import {
   CompareCheck,
   MatchBadge,
   OwnershipLabel,
-  scaleTintStyle,
+  scaleStepClass,
+  scaleStepStyle,
 } from "@/components/watchlist/watchlist-compare-ui";
+import type { ScaleStep } from "@/lib/watchlist/color-scale";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -140,7 +142,7 @@ function Figure({
     row.fullHistory &&
     cell?.kind === "value";
   return (
-    <span className="tabular-nums text-foreground">
+    <span className="tabular-nums">
       {text}
       {showAllTime ? (
         <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">
@@ -201,7 +203,7 @@ export function WatchlistCompareTable({
   scores: Map<string, number | null>;
   groups: WatchlistGroupPrefs;
   historyLabel: "Below all-time high" | "Below 6-year high";
-  tints: Map<string, Record<string, string | null>>;
+  tints: Map<string, Record<string, ScaleStep | null>>;
   sort: WatchlistSortState;
   onSort: (column: WatchlistSortKey) => void;
   heldKeys: Set<string>;
@@ -349,8 +351,11 @@ export function WatchlistCompareTable({
                 {criteria.map((criterion) => (
                   <TableCell
                     key={criterion.id}
-                    className="px-2 text-right text-sm tabular-nums"
-                    style={scaleTintStyle(rowTints?.[criterion.id])}
+                    className={cn(
+                      "px-2 text-right text-sm tabular-nums",
+                      scaleStepClass(rowTints?.[criterion.id]),
+                    )}
+                    style={scaleStepStyle(rowTints?.[criterion.id])}
                   >
                     <Figure row={row} criterion={criterion} historyLabel={historyLabel} />
                   </TableCell>

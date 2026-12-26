@@ -8,8 +8,10 @@ import {
   CompareCheck,
   MatchBadge,
   OwnershipLabel,
-  scaleTintStyle,
+  scaleStepClass,
+  scaleStepStyle,
 } from "@/components/watchlist/watchlist-compare-ui";
+import type { ScaleStep } from "@/lib/watchlist/color-scale";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -67,7 +69,7 @@ function FigureText({
     return <Skeleton className="h-4 w-16" />;
   }
   const text = formatCriterionCell(criterion, cell);
-  return <span className="tabular-nums text-foreground">{text}</span>;
+  return <span className="tabular-nums">{text}</span>;
 }
 
 export function WatchlistCompareCards({
@@ -87,7 +89,7 @@ export function WatchlistCompareCards({
   scores: Map<string, number | null>;
   groups: WatchlistGroupPrefs;
   historyLabel: "Below all-time high" | "Below 6-year high";
-  tints: Map<string, Record<string, string | null>>;
+  tints: Map<string, Record<string, ScaleStep | null>>;
   heldKeys: Set<string>;
   selected: Set<string>;
   onToggleSelected: (symbol: string) => void;
@@ -141,7 +143,7 @@ function TickerCard({
   keys: Criterion[];
   rest: Criterion[];
   historyLabel: "Below all-time high" | "Below 6-year high";
-  tints: Record<string, string | null> | undefined;
+  tints: Record<string, ScaleStep | null> | undefined;
   owned: boolean;
   selected: boolean;
   selectionFull: boolean;
@@ -275,14 +277,19 @@ function Number({
 }: {
   label: string;
   value: ReactNode;
-  tint?: string | null;
+  tint?: ScaleStep | null;
 }) {
   return (
     <div
-      className="min-w-0 rounded-md px-1.5 py-1"
-      style={scaleTintStyle(tint)}
+      className={cn("min-w-0 rounded-md px-1.5 py-1", scaleStepClass(tint))}
+      style={scaleStepStyle(tint)}
     >
-      <dt className="text-[11px] font-medium leading-tight tracking-tight text-muted-foreground">
+      <dt
+        className={cn(
+          "text-[11px] font-medium leading-tight tracking-tight",
+          tint && tint !== "neutral" ? "text-inherit" : "text-muted-foreground",
+        )}
+      >
         {label}
       </dt>
       <dd className="mt-0.5 text-sm font-medium tabular-nums">{value}</dd>
