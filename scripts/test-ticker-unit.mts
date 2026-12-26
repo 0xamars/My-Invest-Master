@@ -531,6 +531,19 @@ assert(
   !/A large Score is not a buy/.test(tickerPageText),
   "ticker files do not show the Score disclaimer",
 );
+const pastSection = tickerPageFiles[1]!;
+assert(
+  pastSection.includes("past-statement-scroll") &&
+    pastSection.includes("overflow-x-auto") &&
+    pastSection.includes("Diluted shares"),
+  "Past statement table scrolls horizontally and keeps the year column sticky",
+);
+assert(
+  readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8").includes(
+    ".past-statement-scroll .desk-table th:first-child",
+  ),
+  "Past statement year column stays sticky while the table scrolls",
+);
 
 const street = assembleTickerSnapshot(
   "NVDA",

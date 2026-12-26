@@ -171,14 +171,22 @@ export function RetirementPlanProjectionsChart({
 }: RetirementPlanProjectionsChartProps) {
   const [view, setView] = useState<ProjectionChartView>("total-closing");
   const [narrow, setNarrow] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(390);
   const gradientIdPrefix = useId().replace(/:/g, "");
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 639px)");
-    const sync = () => setNarrow(media.matches);
+    const sync = () => {
+      setNarrow(media.matches);
+      setViewportWidth(window.innerWidth);
+    };
     sync();
     media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    window.addEventListener("resize", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      window.removeEventListener("resize", sync);
+    };
   }, []);
 
   const chartData = useMemo(
@@ -212,11 +220,6 @@ export function RetirementPlanProjectionsChart({
   const yearValues = useMemo(
     () => chartData.map((row) => row.year),
     [chartData],
-  );
-
-  const xAxisTicks = useMemo(
-    () => buildProjectionXAxisTicks(yearValues, narrow),
-    [yearValues, narrow],
   );
 
   const balanceView =
@@ -289,6 +292,15 @@ export function RetirementPlanProjectionsChart({
     depletionLineX,
     depletionYear,
   ]);
+
+  const xAxisTicks = useMemo(
+    () =>
+      buildProjectionXAxisTicks(yearValues, narrow, {
+        widthPx: narrow ? viewportWidth : undefined,
+        milestoneYears: milestoneLabels.map((milestone) => milestone.year),
+      }),
+    [yearValues, narrow, viewportWidth, milestoneLabels],
+  );
 
   const isBarView =
     view === "appreciation-vs-expenses" ||

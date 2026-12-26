@@ -7,6 +7,8 @@ import { join } from "node:path";
 import {
   buildProjectionXAxisTicks,
   formatProjectionAxisYear,
+  projectionAxisWidthPx,
+  PROJECTION_TICK_MIN_GAP_PX,
 } from "../src/lib/retirement/chart-data.ts";
 
 let failed = 0;
@@ -38,6 +40,65 @@ assert(formatProjectionAxisYear(2026, false) === "2026", "wide labels keep the f
 const wide = buildProjectionXAxisTicks(years, false);
 assert(wide.length > narrow.length, "wide charts keep more year ticks than narrow charts");
 
+const longYears = Array.from({ length: 49 }, (_, index) => 2026 + index);
+const viewportPx = 390;
+const axisWidthPx = projectionAxisWidthPx(viewportPx);
+const longNarrow = buildProjectionXAxisTicks(longYears, true, {
+  widthPx: viewportPx,
+});
+assert(longNarrow[0] === 2026, "2026-2074 narrow ticks keep the first year");
+assert(
+  longNarrow[longNarrow.length - 1] === 2074,
+  "2026-2074 narrow ticks keep the last year",
+);
+assert(
+  longNarrow.length >= 4 && longNarrow.length <= 5,
+  `2026-2074 narrow ticks stay around 4-5 labels (got ${longNarrow.join(", ")})`,
+);
+assert(
+  !longNarrow.includes(2030) || !longNarrow.includes(2026) || longNarrow[1]! - 2026 >= 8,
+  "2026-2074 narrow ticks do not keep a decade year beside the first year",
+);
+assert(
+  !longNarrow.includes(2070) || 2074 - longNarrow[longNarrow.length - 2]! >= 8,
+  "2026-2074 narrow ticks do not keep a decade year beside the last year",
+);
+
+const yearGaps = longNarrow.slice(1).map((year, index) => year - longNarrow[index]!);
+const minYearGap = Math.min(...yearGaps);
+const maxYearGap = Math.max(...yearGaps);
+assert(
+  maxYearGap - minYearGap <= 2,
+  `2026-2074 narrow ticks use a uniform step (gaps ${yearGaps.join(", ")})`,
+);
+
+function tickPixelX(year: number): number {
+  return ((year - 2026) / (2074 - 2026)) * axisWidthPx;
+}
+
+for (let index = 1; index < longNarrow.length; index += 1) {
+  const gapPx = tickPixelX(longNarrow[index]!) - tickPixelX(longNarrow[index - 1]!);
+  assert(
+    gapPx >= PROJECTION_TICK_MIN_GAP_PX,
+    `2026-2074 labels stay at least ${PROJECTION_TICK_MIN_GAP_PX}px apart at 390px (got ${gapPx.toFixed(1)}px)`,
+  );
+}
+
+const withMilestones = buildProjectionXAxisTicks(longYears, true, {
+  widthPx: viewportPx,
+  milestoneYears: [2035, 2068],
+});
+for (const tick of withMilestones) {
+  for (const milestone of [2035, 2068]) {
+    assert(tick !== milestone, `milestone year ${milestone} is not also a regular tick`);
+    const gapPx = Math.abs(tickPixelX(tick) - tickPixelX(milestone));
+    assert(
+      gapPx >= PROJECTION_TICK_MIN_GAP_PX,
+      `tick ${tick} stays ${PROJECTION_TICK_MIN_GAP_PX}px from milestone ${milestone} (got ${gapPx.toFixed(1)}px)`,
+    );
+  }
+}
+
 function uniqueExtreme(values: number[], kind: "min" | "max"): boolean {
   if (values.length === 0) return false;
   const extreme = kind === "min" ? Math.min(...values) : Math.max(...values);
@@ -60,7 +121,10 @@ const chartUi = readFileSync(
   join(process.cwd(), "src/components/retirement/retirement-plan-projections-chart.tsx"),
   "utf8",
 );
-assert(chartUi.includes("buildProjectionXAxisTicks(yearValues, narrow)"), "both Retire charts thin ticks on narrow widths");
+assert(
+  chartUi.includes("buildProjectionXAxisTicks(yearValues, narrow"),
+  "both Retire charts thin ticks on narrow widths",
+);
 assert(
   chartUi.includes('legendType="none"'),
   "the closing-balance fill is omitted from the legend",
