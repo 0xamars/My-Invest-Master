@@ -334,29 +334,163 @@ export function computeProjectionYDomain(
   return [paddedMin, paddedMax];
 }
 
-/** Year ticks for the projection chart. Narrow screens keep at most 5 labels. */
+/** Minimum pixel gap between projection x-axis labels. */
+export const PROJECTION_TICK_MIN_GAP_PX = 28;
+
+/** Default narrow viewport used when the chart has not measured yet. */
+export const NARROW_PROJECTION_VIEWPORT_PX = 390;
+
+export interface ProjectionXAxisTickLayout {
+  /** Viewport or plot width in CSS pixels. Narrow charts default to 390. */
+  widthPx?: number;
+  /** Target / Depletion years that keep their own labels. */
+  milestoneYears?: readonly number[];
+}
+
+/**
+ * Usable x-axis width for a Retire chart at a given viewport.
+ * Subtracts page padding, card padding, the y-axis, and chart margins.
+ */
+export function projectionAxisWidthPx(viewportWidthPx: number): number {
+  return Math.max(160, viewportWidthPx - 112);
+}
+
+function nearestYear(years: number[], target: number): number {
+  return years.reduce((best, year) =>
+    Math.abs(year - target) < Math.abs(best - target) ? year : best,
+  );
+}
+
+function evenYearTicks(years: number[], count: number): number[] {
+  const first = years[0]!;
+  const last = years[years.length - 1]!;
+  if (count <= 1 || first === last) return [first];
+  if (count === 2 || years.length <= 2) return [first, last];
+
+  const picked: number[] = [first];
+  const span = last - first;
+  for (let index = 1; index < count - 1; index += 1) {
+    const year = nearestYear(years, first + (span * index) / (count - 1));
+    if (year !== first && year !== last && !picked.includes(year)) {
+      picked.push(year);
+    }
+  }
+  picked.push(last);
+  return picked;
+}
+
+function yearPixelX(
+  year: number,
+  first: number,
+  last: number,
+  widthPx: number,
+): number {
+  if (last === first) return 0;
+  return ((year - first) / (last - first)) * widthPx;
+}
+
+function ticksRespectMinGap(
+  ticks: number[],
+  milestoneYears: readonly number[],
+  first: number,
+  last: number,
+  widthPx: number,
+  minGapPx: number,
+): boolean {
+  const tickXs = ticks.map((year) => yearPixelX(year, first, last, widthPx));
+  for (let i = 0; i < tickXs.length; i += 1) {
+    for (let j = i + 1; j < tickXs.length; j += 1) {
+      if (Math.abs(tickXs[i]! - tickXs[j]!) < minGapPx) return false;
+    }
+    for (const milestone of milestoneYears) {
+      if (ticks[i] === milestone) return false;
+      if (
+        Math.abs(tickXs[i]! - yearPixelX(milestone, first, last, widthPx)) <
+        minGapPx
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function dropCrowdedTicks(
+  ticks: number[],
+  milestoneYears: readonly number[],
+  first: number,
+  last: number,
+  widthPx: number,
+  minGapPx: number,
+): number[] {
+  const kept: number[] = [];
+  for (const year of ticks) {
+    const x = yearPixelX(year, first, last, widthPx);
+    const hitsMilestone = milestoneYears.some(
+      (milestone) =>
+        year === milestone ||
+        Math.abs(x - yearPixelX(milestone, first, last, widthPx)) < minGapPx,
+    );
+    if (hitsMilestone) continue;
+    const hitsKept = kept.some(
+      (keptYear) =>
+        Math.abs(x - yearPixelX(keptYear, first, last, widthPx)) < minGapPx,
+    );
+    if (hitsKept) continue;
+    kept.push(year);
+  }
+  return kept;
+}
+
+/** Year ticks for the projection chart. Narrow screens keep evenly spaced labels. */
 export function buildProjectionXAxisTicks(
   years: number[],
   narrow = false,
+  layout: ProjectionXAxisTickLayout = {},
 ): number[] {
   if (years.length === 0) return [];
   if (narrow) {
-    if (years.length <= 5) return years;
     const first = years[0]!;
     const last = years[years.length - 1]!;
-    const decade = years.filter(
-      (year) =>
-        year !== first &&
-        year !== last &&
-        year % 10 === 0 &&
-        year - first >= 4 &&
-        last - year >= 4,
+    const widthPx = projectionAxisWidthPx(
+      layout.widthPx ?? NARROW_PROJECTION_VIEWPORT_PX,
     );
-    const picked = [first, ...decade, last];
-    if (picked.length <= 5) return picked;
-    const inner = picked.slice(1, -1);
-    const step = Math.ceil(inner.length / 3);
-    return [first, ...inner.filter((_, index) => index % step === 0).slice(0, 3), last];
+    const milestoneYears = layout.milestoneYears ?? [];
+    const maxCount = Math.min(5, years.length);
+
+    for (let count = maxCount; count >= 2; count -= 1) {
+      const even = evenYearTicks(years, count);
+      const spaced = dropCrowdedTicks(
+        even,
+        milestoneYears,
+        first,
+        last,
+        widthPx,
+        PROJECTION_TICK_MIN_GAP_PX,
+      );
+      if (
+        spaced.length >= 2 &&
+        ticksRespectMinGap(
+          spaced,
+          milestoneYears,
+          first,
+          last,
+          widthPx,
+          PROJECTION_TICK_MIN_GAP_PX,
+        )
+      ) {
+        return spaced;
+      }
+    }
+
+    return dropCrowdedTicks(
+      evenYearTicks(years, Math.min(2, years.length)),
+      milestoneYears,
+      first,
+      last,
+      widthPx,
+      PROJECTION_TICK_MIN_GAP_PX,
+    );
   }
 
   if (years.length <= 8) return years;
