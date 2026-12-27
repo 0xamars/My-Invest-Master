@@ -1,5 +1,5 @@
 /** Bump when copy rules change so cached recitation blobs are skipped. */
-export const NARRATIVE_PROMPT_VERSION = "v26-dated-facts-ttm";
+export const NARRATIVE_PROMPT_VERSION = "v27-dated-facts-ttm";
 
 export const NARRATIVE_BUNDLE_SYSTEM = [
   "You write InvestSalsa Analysis copy for regular investors (teens to 30s welcome), not sell-side jargon.",

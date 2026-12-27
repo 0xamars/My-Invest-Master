@@ -20,10 +20,11 @@ import {
 } from "@/lib/analysis/narrative/cache";
 import {
   fallbackNarrativeBundle,
-  hasTradeAdvice,
-  isGenericTemplate,
+  narrativeHardFailureReasons,
   narrativeRewriteReasons,
+  narrativeStyleReasons,
   parseNarrativeBundle,
+  pickNarrativeDraft,
 } from "@/lib/analysis/narrative/parse";
 import {
   ensureOutlookCoverage,
@@ -173,6 +174,7 @@ async function generateFresh(
 
   try {
     let parsed = await callBundle(ctx, NARRATIVE_BUNDLE_SYSTEM, remaining());
+    if (parsed) parsed = ensureOutlookCoverage(parsed, ctx);
     // Same-model copy rewrite only. Never switch models. One targeted retry
     // carries the named validation failures so phrasing slips can self-correct.
     if (parsed && needsRewrite(parsed, ctx) && remaining() >= 15_000) {
@@ -181,30 +183,20 @@ async function generateFresh(
       const retryBudget = await narrativeGenerationBudget();
       if (retryBudget.allow) {
         try {
-          const retry = await callBundle(
+          const retryRaw = await callBundle(
             ctx,
             narrativeRetrySystem(firstReasons),
             remaining(),
           );
-          const ident = {
-            name: ctx.name,
-            industry: ctx.industry,
-            symbol: ctx.symbol,
-          };
-          if (retry && !needsRewrite(retry, ctx)) parsed = retry;
-          else if (
-            retry &&
-            isGenericTemplate(parsed, ident) &&
-            !isGenericTemplate(retry, ident) &&
-            !hasTradeAdvice(retry)
-          ) {
-            parsed = retry;
-          } else if (retry) {
-            logValidationFailure(
-              ctx,
-              narrativeRewriteReasons(retry, ctx),
-              "retry",
-            );
+          const retry = retryRaw
+            ? ensureOutlookCoverage(retryRaw, ctx)
+            : null;
+          if (retry) {
+            parsed = pickNarrativeDraft(parsed, retry, ctx);
+            const retryReasons = narrativeRewriteReasons(retry, ctx);
+            if (retryReasons.length > 0) {
+              logValidationFailure(ctx, retryReasons, "retry");
+            }
           }
         } catch (error) {
           if (!isTimeoutError(error)) throw error;
@@ -223,9 +215,9 @@ async function generateFresh(
       };
     }
     parsed = ensureOutlookCoverage(parsed, ctx);
-    if (needsRewrite(parsed, ctx)) {
-      const reasons = narrativeRewriteReasons(parsed, ctx);
-      logValidationFailure(ctx, reasons, "final");
+    const hard = narrativeHardFailureReasons(parsed, ctx);
+    if (hard.length > 0) {
+      logValidationFailure(ctx, hard, "final");
       logAiFallback("analysis.narrative_bundle", "validation");
       return {
         ok: false,
@@ -235,6 +227,14 @@ async function generateFresh(
           ctx,
         ),
       };
+    }
+    const style = narrativeStyleReasons(parsed, ctx);
+    if (style.length > 0) {
+      logAiEvent({
+        feature: "analysis.narrative_bundle",
+        status: "ok",
+        reason: `style_warn:${ctx.symbol}:${style.join(",")}`,
+      });
     }
     return { ok: true, bundle: parsed, error: null };
   } catch (error) {

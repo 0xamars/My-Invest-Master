@@ -36,9 +36,9 @@ const BALANCE_SHEET_OPP_RE =
 const PILLAR_WALK_RE =
   /financial strength at|growth at \d|valuation (score|at) \d|profitability at \d|fundamental \d+\.\d+ and technical \d+\.\d+/i;
 
-/** Sell-side filler only. Plain terms such as capex, free cash flow, margins, EV, FSD, EPS, EBITDA, and trailing-window labels are allowed. */
+/** Sell-side filler only. Prompt/fact-sheet terms stay allowed: EV/Sales, EPS, FCF, FY1, YoY, MRQ, capex, margins, EBITDA, SBC, diluted, runway, multiple, TTM. */
 const JARGON_RE =
-  /cash[- ]compounder|\bfranchise\b|optionality|reacceleration|structural margins|earnings power|\bposture\b|screens as|air-pockets|embedded expectations|rich multiple|elevated multiples/i;
+  /cash[- ]compounder|\bfranchise\b|optionality|reacceleration|structural margins|earnings power|\bposture\b|screens as|air-pockets|embedded expectations/i;
 
 function asText(value: unknown, max = 700): string {
   if (typeof value !== "string") return "";
@@ -277,13 +277,11 @@ const GENERIC_RISK_FILLER_RE =
   /\b(execution risk|competitive pressures|priced for perfection|macro(economic)? (risk|headwinds)|industry (headwinds|tailwinds)|a major customer)\b/i;
 
 const NAMED_BUYER_RE =
-  /\b(amazon|aws|google|microsoft|meta|oracle|alibaba|tencent|broadcom)\b/i;
+  /\b(amazon|aws|amazon web services|google|microsoft|meta|oracle|alibaba|tencent|broadcom)\b/i;
 const HONEST_SCALE_RE =
   /\b(handful|majority of custom|few large cloud|largest accounts?)\b/i;
-const NAMED_REGULATOR_RE =
-  /\b(fcc|faa|nhtsa|sec|epa|city permits?)\b/i;
 
-/** Bare “hyperscalers” / “a major customer” / “regulators” when a public name or honest scale exists. */
+/** Bare “hyperscalers” / “a major customer” when a public name or honest scale exists. */
 function hasVagueNamedEntity(text: string): boolean {
   if (
     /\ba major customers?\b|\bmajor customers\b/i.test(text) &&
@@ -297,9 +295,6 @@ function hasVagueNamedEntity(text: string): boolean {
     !NAMED_BUYER_RE.test(text) &&
     !HONEST_SCALE_RE.test(text)
   ) {
-    return true;
-  }
-  if (/\bregulators\b/i.test(text) && !NAMED_REGULATOR_RE.test(text)) {
     return true;
   }
   return false;
@@ -408,8 +403,9 @@ function treasuryScaleBearing(text: string): boolean {
 function isOutlookFigureDump(items: { title: string; body: string }[]): boolean {
   const counts = items.map((i) => outlookFigureCount(`${i.title} ${i.body}`));
   const multi = counts.filter((n) => n >= 2).length;
-  const stacked = counts.filter((n) => n >= 3).length;
-  return stacked >= 2 || multi >= 4;
+  const stacked = counts.filter((n) => n >= 4).length;
+  // Grounded cash, dilution, and margin citations are requested; only a ratio dump is shallow.
+  return stacked >= 3 || multi >= 6;
 }
 
 export const FILING_CONTEXT_RE =
@@ -615,7 +611,7 @@ export function isOutlookShallow(
       return true;
     }
     if (
-      !/rival|compet|concentrat|customer|cycle|cloud|valuat/.test(riskBlob)
+      !/rival|compet|concentrat|customer|cycle|cloud|valuat/i.test(riskBlob)
     ) {
       return true;
     }
@@ -630,7 +626,7 @@ export function isOutlookShallow(
   }
   if (biz === "early_hardware") {
     if (
-      !/radio|drone|uav|wireless|order|contract|spectrum|standard|defense|fcc|burn|dilut/.test(
+      !/radio|drone|uav|wireless|order|contract|spectrum|standard|defense|fcc|faa|launch|space|satellite|neutron|burn|dilut|runway/.test(
         blob,
       )
     ) {
@@ -654,7 +650,11 @@ export function isOutlookShallow(
     }
   }
   if (biz === "platform") {
-    if (!/cloud|aws|retail|commerce|advertis|marketplace|capex|segment/.test(blob)) {
+    if (
+      !/cloud|aws|amazon web services|web services|retail|commerce|advertis|marketplace|capex|segment|fulfillment|logistics|prime|online stores?/.test(
+        blob,
+      )
+    ) {
       return true;
     }
   }
@@ -1003,16 +1003,28 @@ export function hasSignOrValuationContradiction(
   return signOrValuationContradictionReason(bundle, ctx) != null;
 }
 
-/** Named rewrite/validation failures. Safe to log — no prompt or secret text. */
-export function narrativeRewriteReasons(
+/** Factual, safety, and compliance failures that must block rendering. */
+export function narrativeHardFailureReasons(
   bundle: AnalysisNarrativeBundle,
   ctx: NarrativeContext,
 ): string[] {
   const reasons: string[] = [];
-  if (isRecitationHeavy(bundle)) reasons.push("recitation_heavy");
-  if (isJargonHeavy(bundle)) reasons.push("jargon_heavy");
   if (hasTradeAdvice(bundle)) reasons.push("trade_advice");
-  if (isSummaryShallow(bundle)) reasons.push("summary_shallow");
+  if (inventsUnlistedEvents(bundle, ctx.recentEvents ?? [])) {
+    reasons.push("unlisted_events");
+  }
+  if (hasBannedProfitWording(bundle)) reasons.push("banned_profit_wording");
+  if (hasSoftenedLosses(bundle, ctx.copyLanguage)) reasons.push("softened_losses");
+  if (
+    hasInaccurateValuationLanguage(
+      bundle,
+      ctx.valuationLanguage?.basis ?? "current",
+    )
+  ) {
+    reasons.push("inaccurate_valuation");
+  }
+  const sign = signOrValuationContradictionReason(bundle, ctx);
+  if (sign) reasons.push(sign);
   if (
     isGenericTemplate(bundle, {
       name: ctx.name,
@@ -1022,24 +1034,59 @@ export function narrativeRewriteReasons(
   ) {
     reasons.push("generic_template");
   }
-  if (inventsUnlistedEvents(bundle, ctx.recentEvents ?? [])) {
-    reasons.push("invented_events");
-  }
-  if (isWikiOverview(bundle.fundamentalOverview)) reasons.push("wiki_overview");
-  if (hasBannedProfitWording(bundle)) reasons.push("banned_profit_wording");
-  if (hasSoftenedLosses(bundle, ctx.copyLanguage)) reasons.push("softened_losses");
-  if (
-    hasInaccurateValuationLanguage(
-      bundle,
-      ctx.valuationLanguage?.basis ?? "current",
-    )
-  ) {
-    reasons.push("inaccurate_valuation_language");
-  }
-  if (isOutlookShallow(bundle, ctx)) reasons.push("outlook_shallow");
-  const sign = signOrValuationContradictionReason(bundle, ctx);
-  if (sign) reasons.push(sign);
   return reasons;
+}
+
+/** Soft style/depth heuristics. These may trigger one rewrite, never a fallback. */
+export function narrativeStyleReasons(
+  bundle: AnalysisNarrativeBundle,
+  ctx: NarrativeContext,
+): string[] {
+  const reasons: string[] = [];
+  if (isRecitationHeavy(bundle)) reasons.push("recitation_heavy");
+  if (isJargonHeavy(bundle)) reasons.push("jargon_heavy");
+  if (isSummaryShallow(bundle)) reasons.push("summary_shallow");
+  if (isWikiOverview(bundle.fundamentalOverview)) reasons.push("wiki_overview");
+  if (isOutlookShallow(bundle, ctx)) reasons.push("outlook_shallow");
+  return reasons;
+}
+
+/** Named rewrite/validation failures. Safe to log — no prompt or secret text. */
+export function narrativeRewriteReasons(
+  bundle: AnalysisNarrativeBundle,
+  ctx: NarrativeContext,
+): string[] {
+  return [
+    ...narrativeHardFailureReasons(bundle, ctx),
+    ...narrativeStyleReasons(bundle, ctx),
+  ];
+}
+
+/** Prefer a hard-passing draft; among those, prefer fewer style reasons. */
+export function pickNarrativeDraft(
+  first: AnalysisNarrativeBundle,
+  retry: AnalysisNarrativeBundle | null | undefined,
+  ctx: NarrativeContext,
+): AnalysisNarrativeBundle {
+  if (!retry) return first;
+  const firstHard = narrativeHardFailureReasons(first, ctx);
+  const retryHard = narrativeHardFailureReasons(retry, ctx);
+  const firstPass = firstHard.length === 0;
+  const retryPass = retryHard.length === 0;
+  if (retryPass && !firstPass) return retry;
+  if (firstPass && !retryPass) return first;
+  if (firstPass && retryPass) {
+    return narrativeStyleReasons(retry, ctx).length <
+      narrativeStyleReasons(first, ctx).length
+      ? retry
+      : first;
+  }
+  if (retryHard.length < firstHard.length) return retry;
+  if (retryHard.length > firstHard.length) return first;
+  return narrativeStyleReasons(retry, ctx).length <
+    narrativeStyleReasons(first, ctx).length
+    ? retry
+    : first;
 }
 
 export function parseNarrativeBundle(
