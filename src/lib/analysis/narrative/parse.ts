@@ -36,8 +36,9 @@ const BALANCE_SHEET_OPP_RE =
 const PILLAR_WALK_RE =
   /financial strength at|growth at \d|valuation (score|at) \d|profitability at \d|fundamental \d+\.\d+ and technical \d+\.\d+/i;
 
+/** Sell-side filler only. Plain terms such as capex, free cash flow, margins, EV, FSD, EPS, EBITDA, and trailing-window labels are allowed. */
 const JARGON_RE =
-  /cash[- ]compounder|\bfranchise\b|\bTTM\b|optionality|reacceleration|structural margins|earnings power|\bposture\b|screens as|air-pockets|embedded expectations|rich multiple|elevated multiples/i;
+  /cash[- ]compounder|\bfranchise\b|optionality|reacceleration|structural margins|earnings power|\bposture\b|screens as|air-pockets|embedded expectations|rich multiple|elevated multiples/i;
 
 function asText(value: unknown, max = 700): string {
   if (typeof value !== "string") return "";
@@ -180,6 +181,12 @@ export function fallbackNarrativeBundle(
 
 export function countNumericMentions(text: string): number {
   return (text.match(/\b\d+\.\d+\b/g) ?? []).length;
+}
+
+/** Dated fact-sheet percents (8.3%, 19.3%) are requested citations, not score recitation. */
+function countRecitationNumbers(text: string): number {
+  const withoutPercents = text.replace(/[+-]?\d+(?:\.\d+)?\s*%/g, " ");
+  return (withoutPercents.match(/\b\d+\.\d+\b/g) ?? []).length;
 }
 
 export function isJargonHeavy(bundle: AnalysisNarrativeBundle): boolean {
@@ -350,7 +357,14 @@ const OEM_INTERCHANGEABLE_RE =
   /\b(ev demand|vehicle demand|auto(motive)? (cycle|oem|maker)|price competition in (the )?ev|competitive ev market)\b/i;
 
 const EV_DISTINCTIVE_RE =
-  /energy storage|fsd|full self[- ]driv|robotaxi|cybercab|optimus|humanoid|4680|gigafactory|unsupervised/i;
+  /energy storage|fsd|full self[- ]driv|robotaxi|cybercab|optimus|humanoid|4680|gigafactory|unsupervised|megapack|autonom/i;
+
+/** Grounded EV+energy drivers, including the issuer’s largest auto/energy segments. */
+const EV_ENERGY_DRIVER_RE =
+  /fsd|full self[- ]driv|robotaxi|cybercab|optimus|humanoid|energy|storage|megapack|autonom|software|automotive|deliver|margin|capex|vehicle/i;
+
+const EV_ENERGY_RISK_RE =
+  /price|rival|compet|china|demand|valuat|autonom|robot|execut|capex|fcf|nhtsa|dilut|margin|deliver|automotive|energy|storage|software|megapack/i;
 
 const UNKNOWN_PKG_RE =
   /unknown in this package|not in this package|unknown in this snapshot/gi;
@@ -564,27 +578,13 @@ export function isOutlookShallow(
     return true;
   }
   if (biz === "ev_energy") {
-    if (
-      !/fsd|full self[- ]driv|robotaxi|cybercab|optimus|humanoid|energy|storage/.test(
-        blob,
-      )
-    ) {
+    if (!EV_ENERGY_DRIVER_RE.test(blob)) {
       return true;
     }
-    if (
-      oppLc.length > 0 &&
-      !/fsd|full self[- ]driv|robotaxi|cybercab|energy|storage|optimus|humanoid/.test(
-        oppLc,
-      )
-    ) {
+    if (oppLc.length > 0 && !EV_ENERGY_DRIVER_RE.test(oppLc)) {
       return true;
     }
-    if (
-      riskLc.length > 0 &&
-      !/price|rival|compet|china|demand|valuat|autonom|robot|execut|capex|fcf|nhtsa|dilut/.test(
-        riskLc,
-      )
-    ) {
+    if (riskLc.length > 0 && !EV_ENERGY_RISK_RE.test(riskLc)) {
       return true;
     }
   }
@@ -701,7 +701,7 @@ export function isGenericTemplate(
 
 export function isRecitationHeavy(bundle: AnalysisNarrativeBundle): boolean {
   const summary = bundle.summary;
-  if (countNumericMentions(summary) >= 5) return true;
+  if (countRecitationNumbers(summary) >= 8) return true;
   if (PILLAR_WALK_RE.test(summary)) return true;
   const pillars = [
     bundle.pillars.financialStrength,
@@ -712,11 +712,11 @@ export function isRecitationHeavy(bundle: AnalysisNarrativeBundle): boolean {
   ].join(" ");
   const ratioHits = (
     pillars.match(
-      /net debt\/|ev\/|p\/e|pe of|ttm |fcf yield|altman|piotroski|price to /gi,
+      /net debt\/|ev\/|p\/e|pe of|fcf yield|altman|piotroski|price to /gi,
     ) ?? []
   ).length;
-  const scoreHits = (pillars.match(/\b\d+\.\d+\b/g) ?? []).length;
-  if (ratioHits >= 3 || scoreHits >= 5) return true;
+  const scoreHits = countRecitationNumbers(pillars);
+  if (ratioHits >= 3 || scoreHits >= 8) return true;
   return false;
 }
 
@@ -757,7 +757,21 @@ export function polishNarrativeBundle(
 const RICH_ON_EARNINGS_RE =
   /\b(rich|expensive|full price|prices a lot).{0,40}(earnings|cash flow|profits)\b|\brich on (current |today'?s )?(earnings|cash flow)\b/i;
 const CASH_BURN_RE =
-  /\b(cash[- ]burn(?:ing|er)?|burning cash|still burning|unprofitable cash burn)\b/i;
+  /\b(cash[- ]burn(?:ing|er)?|burning cash|still burning|unprofitable cash burn)\b/gi;
+const CASH_BURN_NEGATION_RE =
+  /\b(not|no|never|without|rather than|nor|isn't|aren't|wasn't|weren't|doesn't|don't|didn't|cannot|can't)\b/i;
+
+/** True cash-burn claims only. Negated wording in the prior ~25 characters does not count. */
+export function claimsCashBurn(blob: string): boolean {
+  const re = new RegExp(CASH_BURN_RE.source, "gi");
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(blob))) {
+    const preceding = blob.slice(Math.max(0, match.index - 25), match.index);
+    if (CASH_BURN_NEGATION_RE.test(preceding)) continue;
+    return true;
+  }
+  return false;
+}
 const PRICES_SUCCESS_RE =
   /\b(prices a lot of (expected )?success|already prices (in )?a lot)\b/i;
 const MARGIN_FELL_WORD = "(?:fell|declined|dropped|compressed|shrank)";
@@ -944,7 +958,7 @@ export function signOrValuationContradictionReason(
   ) {
     return "mid_teens_pe_priced_for_success";
   }
-  if (facts?.cashClass === "heavy_capex_generator" && CASH_BURN_RE.test(blob)) {
+  if (facts?.cashClass === "heavy_capex_generator" && claimsCashBurn(blob)) {
     return "heavy_capex_called_cash_burn";
   }
   if (

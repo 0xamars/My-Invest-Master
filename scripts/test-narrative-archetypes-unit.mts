@@ -5,15 +5,24 @@
 import { classifyCapitalProfile } from "../src/lib/analysis/rating/industry-model.ts";
 import { pillarTakeaway } from "../src/lib/analysis/fundamental-copy.ts";
 import {
+  claimsCashBurn,
   hasSignOrValuationContradiction,
+  isJargonHeavy,
   isOutlookShallow,
+  isRecitationHeavy,
   narrativeRewriteReasons,
 } from "../src/lib/analysis/narrative/parse.ts";
 import {
   inferOutlookBusinessType,
 } from "../src/lib/analysis/narrative/outlook-lock.ts";
 import { buildFallbackOutlook } from "../src/lib/analysis/narrative/outlook-fallback.ts";
+import { ensureOutlookCoverage } from "../src/lib/analysis/narrative/outlook-coverage.ts";
 import { toNarrativePromptSnapshot, buildNarrativeContext } from "../src/lib/analysis/narrative/context.ts";
+import {
+  isRoutineInsiderCountEvent,
+  narrativeRecentEvents,
+} from "../src/lib/analysis/narrative/server-facts.ts";
+import { NARRATIVE_PROMPT_VERSION } from "../src/lib/ai/prompts/narrative-bundle.ts";
 import type {
   AnalysisNarrativeBundle,
   NarrativeContext,
@@ -674,6 +683,221 @@ assert(
       "Ondas Holdings provides private wireless, industrial radios, and drone systems for rail and critical infrastructure.",
   }) === "early_hardware",
   "ONDS remains early hardware",
+);
+
+assert(
+  NARRATIVE_PROMPT_VERSION === "v26-dated-facts-ttm",
+  "narrative cache version is v26-dated-facts-ttm",
+);
+
+const tslaLiveFacts = facts({
+  revenueGrowthTtm: 0.083,
+  revenueGrowthMrq: -0.002,
+  forwardRevenueGrowth: 0.12,
+  grossMargin: 0.193,
+  priorGrossMargin: 0.17,
+  operatingMargin: 0.0335,
+  priorOperatingMargin: 0.0474,
+  netMargin: 0.031,
+  priorNetMargin: 0.052,
+  operatingCashFlow: 14.2e9,
+  capitalExpenditure: -11.4e9,
+  freeCashFlow: 2.8e9,
+  cashClass: "heavy_capex_generator",
+  revenue: 103e9,
+  trailingPe: 180,
+  companyKind: "cyclical",
+  segments: [
+    { name: "Automotive", revenue: 80, share: 0.78, kind: "product" },
+    { name: "Energy generation and storage", revenue: 12, share: 0.12, kind: "product" },
+  ],
+});
+const tslaLiveCtx = ctx({
+  symbol: "TSLA",
+  name: "Tesla, Inc.",
+  industry: "Auto - Manufacturers",
+  sector: "Consumer Cyclical",
+  description: "Tesla designs electric vehicles and energy generation and storage systems.",
+  datedFacts: tslaLiveFacts,
+  copyLanguage: {
+    earnings: "profitable",
+    cash: "heavy_capex",
+    margins: "compressed",
+    growth: "slow",
+    balanceSheet: "fortress",
+    valuationConstraint: "expensive",
+  },
+});
+const tslaLiveBundle = bundle(
+  "Tesla still sells electric vehicles first, with energy generation and storage as the second line. Trailing sales grew 8.3% while the latest quarter was roughly flat at -0.2%. Gross margin was 19.3% and operating margin was 3.4%. Operating cash flow is funding heavy capex. Watch automotive deliveries and energy storage margins.",
+  {
+    fundamentalOverview:
+      "Tesla is profitable. Gross margin improved, operating margin is compressed, and operating cash flow is funding heavy capex.",
+    pillars: {
+      financialStrength: "The balance sheet stays strong while capex stays large.",
+      profitability: "Gross margin is 19.3% and operating margin is 3.4%.",
+      growth: "Trailing sales grew 8.3% while the latest quarter was roughly flat.",
+      valuation: "The stock already looks expensive versus current profits.",
+    },
+    summaryBullets: [
+      "Tesla still sells electric vehicles first, with energy generation and storage as the second line.",
+      "Trailing sales grew 8.3% while the latest quarter was roughly flat at -0.2%.",
+      "Gross margin was 19.3% and operating margin was 3.4%.",
+      "Operating cash flow is funding heavy capex.",
+      "Watch automotive deliveries and energy storage margins.",
+    ],
+    futureOutlook: {
+      opportunities: [
+        { title: "Automotive deliveries", body: "Vehicle deliveries can stabilize if pricing holds and new models ramp." },
+        { title: "Energy storage scale", body: "Energy generation and storage can offset uneven car sales if project margins hold." },
+        { title: "FSD software attach", body: "Paid FSD can lift mix if owners keep the subscription." },
+      ],
+      risks: [
+        { title: "Auto margin pressure", body: "Price competition can keep automotive margins compressed versus last year." },
+        { title: "Heavy capex load", body: "Factory, energy, and autonomy capex can keep free cash flow uneven." },
+      ],
+    },
+  },
+);
+const tslaCovered = ensureOutlookCoverage(tslaLiveBundle, tslaLiveCtx);
+assert(
+  narrativeRewriteReasons(tslaCovered, tslaLiveCtx).length === 0,
+  "TSLA dated TTM/MRQ/margin/segment prose plus ensureOutlookCoverage passes with zero rewrite reasons",
+);
+assert(
+  !isRecitationHeavy(tslaLiveBundle),
+  "TSLA dated percent citations are not recitation-heavy",
+);
+assert(
+  !isJargonHeavy({
+    ...tslaLiveBundle,
+    summary:
+      "Tesla capex, free cash flow, gross margin, operating margin, EV, FSD, EPS, and EBITDA stay in plain English. Trailing TTM sales grew 8.3%.",
+  }),
+  "plain finance terms including TTM, capex, FCF, margins, EV, FSD, EPS, and EBITDA are not jargon-heavy",
+);
+assert(
+  !isOutlookShallow(tslaLiveBundle, tslaLiveCtx),
+  "TSLA automotive, deliveries, energy storage, FSD, margins, and capex outlook is not shallow",
+);
+
+const tslaAutoOutlook = {
+  ...tslaLiveBundle,
+  futureOutlook: {
+    opportunities: [
+      { title: "Automotive deliveries", body: "Vehicle deliveries and automotive margins are the main operating path if pricing holds." },
+      { title: "Energy generation", body: "Energy generation and storage, including Megapack, can offset uneven car sales." },
+    ],
+    risks: [
+      { title: "Delivery misses", body: "A delivery miss or thinner automotive margins would hit the core segment first." },
+      { title: "Capex load", body: "Heavy capex can keep free cash flow uneven even if deliveries look fine." },
+    ],
+  },
+};
+assert(
+  !isOutlookShallow(tslaAutoOutlook, tslaLiveCtx),
+  "TSLA outlook grounded in automotive deliveries, energy storage, Megapack, margins, and capex is accepted",
+);
+
+assert(
+  !hasSignOrValuationContradiction(
+    bundle("Tesla is not burning cash; operating cash flow is funding heavy capex."),
+    tslaLiveCtx,
+  ),
+  "negated not-burning-cash wording does not trip heavy_capex_called_cash_burn",
+);
+assert(
+  !hasSignOrValuationContradiction(
+    bundle("Amazon funds AWS build-out without burning operating cash."),
+    amznCtx,
+  ),
+  "without burning operating cash does not trip heavy_capex_called_cash_burn",
+);
+assert(
+  !claimsCashBurn("The firm is not burning cash after the factory ramp."),
+  "not burning cash is negation-aware",
+);
+assert(
+  !claimsCashBurn("Spend rose without burning cash."),
+  "without burning cash is negation-aware",
+);
+assert(
+  !claimsCashBurn("This is not a cash-burn story."),
+  "not a cash-burn is negation-aware",
+);
+assert(
+  !claimsCashBurn("Free cash flow dipped rather than burning cash."),
+  "rather than burning cash is negation-aware",
+);
+assert(
+  !claimsCashBurn("There is no cash burn while operating cash stays positive."),
+  "no cash burn is negation-aware",
+);
+assert(
+  !claimsCashBurn("Capex rose without the firm burning operating cash."),
+  "without the firm burning operating cash is negation-aware",
+);
+assert(
+  claimsCashBurn("The company is still burning cash after a heavy build-out."),
+  "un-negated burning-cash claims still match",
+);
+assert(
+  hasSignOrValuationContradiction(
+    bundle("The company is still burning cash after a heavy build-out."),
+    tslaLiveCtx,
+  ),
+  "positive-OCF heavy-capex TSLA still cannot be called a cash burner",
+);
+
+const tslaLiveFb = buildFallbackOutlook(tslaLiveCtx);
+const tslaLiveFbBlob = [...tslaLiveFb.opportunities, ...tslaLiveFb.risks]
+  .map((i) => `${i.title} ${i.body}`)
+  .join(" ");
+assert(
+  !/cash[- ]burn/i.test(tslaLiveFbBlob),
+  "ev_energy fallback does not contain cash-burn for positive-OCF companies",
+);
+assert(
+  tslaLiveFb.risks.some((r) => /heavy capex load/i.test(r.title)),
+  "ev_energy fallback names the heavy capex load",
+);
+
+const insiderSale = {
+  type: "insider" as const,
+  summary:
+    "Net insider selling showed 55 open-market sales and no purchases over 90 days through 2026-12-01.",
+  date: "2026-12-01",
+};
+const maEvent = {
+  type: "ma" as const,
+  summary: "Agreed to acquire Example Co.",
+  date: "2026-11-15",
+};
+assert(
+  isRoutineInsiderCountEvent(insiderSale),
+  "routine insider sale-count events are classified as filler",
+);
+assert(
+  narrativeRecentEvents([insiderSale, maEvent]).length === 1 &&
+    narrativeRecentEvents([insiderSale, maEvent])[0]?.type === "ma",
+  "routine insider selling count events are omitted from Summary facts",
+);
+const amznInsiderSnap = toNarrativePromptSnapshot(
+  buildNarrativeContext({
+    symbol: "AMZN",
+    name: "Amazon.com, Inc.",
+    rating: dummyRating,
+    recentEvents: [insiderSale, maEvent],
+    datedFacts: amznFacts,
+  }),
+);
+assert(
+  amznInsiderSnap.recentEvents.every((e) => e.type !== "insider"),
+  "AMZN prompt snapshot omits routine insider sale-count events",
+);
+assert(
+  amznInsiderSnap.recentEvents.some((e) => e.type === "ma"),
+  "material M&A events stay in Summary facts",
 );
 
 if (failed) {

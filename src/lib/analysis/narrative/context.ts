@@ -11,6 +11,7 @@ import type {
 import {
   formatFactMoney,
   formatFactPct,
+  narrativeRecentEvents,
   valuationLooksRich,
 } from "@/lib/analysis/narrative/server-facts";
 import { extractPackageFacts } from "@/lib/analysis/narrative/outlook-facts";
@@ -226,7 +227,7 @@ export function buildNarrativeContext(input: {
       longLabel: t.weekly.available ? t.weekly.heatLabel : null,
     },
     notes: [...f.notes, ...t.notes].filter(Boolean).slice(0, 8),
-    recentEvents: (input.recentEvents ?? []).slice(0, 4),
+    recentEvents: narrativeRecentEvents(input.recentEvents).slice(0, 4),
     valuationLanguage: {
       basis: inferValuationBasis(va),
     },
@@ -319,7 +320,7 @@ export function toNarrativePromptSnapshot(ctx: NarrativeContext) {
     technical: ctx.technical,
     marketLocation: describeMarketLocation(ctx.technical),
     notes: ctx.notes,
-    recentEvents: ctx.recentEvents,
+    recentEvents: narrativeRecentEvents(ctx.recentEvents),
     sbcBurden: ctx.sbcBurden,
     valuationLanguage: ctx.valuationLanguage,
     streetTarget: ctx.streetTarget,
