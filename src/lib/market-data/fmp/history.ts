@@ -93,21 +93,27 @@ export function canonicalDailyFrom(): string {
   return `${y}-${m}-01`;
 }
 
+/** Deep EOD window for MAX / short 5Y caches. Stable cache key. */
+export function canonicalMaxFrom(): string {
+  return "1970-01-01";
+}
+
 /**
  * Daily OHLC from FMP stable historical-price-eod/full.
- * Always requests the canonical ~6y window (one cache key per symbol),
+ * Default request is the canonical ~6y window (one cache key per symbol),
  * then filters to `from` in memory when a shorter window is requested.
+ * `deep` asks FMP for the full listed history used by MAX.
  */
 async function readDailyPath(
   path: "/historical-price-eod/full" | "/historical-price-eod/light",
   symbol: string,
-  options?: { from?: string; to?: string },
+  options?: { from?: string; to?: string; deep?: boolean },
 ): Promise<OhlcBar[]> {
   const data = await fmpFetch<unknown>({
     path,
     query: {
       symbol,
-      from: canonicalDailyFrom(),
+      from: options?.deep ? canonicalMaxFrom() : canonicalDailyFrom(),
       to: options?.to,
     },
     revalidate: 3600,
@@ -117,7 +123,7 @@ async function readDailyPath(
 
 export async function fetchFmpDailyBars(
   symbol: string,
-  options?: { from?: string; to?: string },
+  options?: { from?: string; to?: string; deep?: boolean },
 ): Promise<OhlcBar[]> {
   const upper = toFmpEquitySymbol(symbol);
   if (!upper) return [];
@@ -136,6 +142,10 @@ export async function fetchFmpDailyBars(
   } catch {
     return [];
   }
+}
+
+export async function fetchFmpDailyBarsDeep(symbol: string): Promise<OhlcBar[]> {
+  return fetchFmpDailyBars(symbol, { deep: true });
 }
 
 /**
@@ -162,6 +172,41 @@ export async function fetchFmpHourlyBars(
   } catch {
     return [];
   }
+}
+
+async function fetchFmpChartBars(
+  symbol: string,
+  interval: "5min" | "15min" | "1hour",
+  revalidate: number,
+): Promise<OhlcBar[]> {
+  const upper = toFmpEquitySymbol(symbol);
+  if (!upper) return [];
+  try {
+    const rows = await fmpFetch<FmpIntradayRow[]>({
+      path: `/historical-chart/${interval}`,
+      query: { symbol: upper },
+      revalidate,
+    });
+    if (!Array.isArray(rows)) return [];
+    const bars: OhlcBar[] = [];
+    for (const row of rows) {
+      const bar = toBar(row);
+      if (bar) bars.push(bar);
+    }
+    return bars.sort((a, b) => a.time - b.time);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Intraday bars for the company Price chart 1D range.
+ * Prefers 5-min, then 15-min, both through the existing FMP client.
+ */
+export async function fetchFmpIntradayBars(symbol: string): Promise<OhlcBar[]> {
+  const five = await fetchFmpChartBars(symbol, "5min", 120);
+  if (five.length >= 2) return five;
+  return fetchFmpChartBars(symbol, "15min", 180);
 }
 
 export async function fetchFmpAth(symbol: string): Promise<number | null> {
