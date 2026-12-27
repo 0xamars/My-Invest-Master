@@ -165,6 +165,8 @@ export type NarrativeDatedFacts = {
   capitalExpenditure: number | null;
   freeCashFlow: number | null;
   cashClass: NarrativeCashClass;
+  /** Trailing revenue in statement units. Used only for scale guards. */
+  revenue: number | null;
   trailingPe: number | null;
   forwardPe: number | null;
   priceToSales: number | null;

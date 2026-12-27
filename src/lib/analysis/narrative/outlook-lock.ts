@@ -18,8 +18,16 @@ export type OutlookBusinessType =
   | "software"
   | "ev_energy"
   | "scaled_operator"
+  | "platform"
   | "grid_storage"
   | "generic";
+
+type ScaleFacts = {
+  revenue?: number | null;
+  operatingMargin?: number | null;
+  operatingCashFlow?: number | null;
+  companyKind?: string | null;
+};
 
 type Identity = {
   symbol?: string | null;
@@ -30,6 +38,7 @@ type Identity = {
   path?: string | null;
   capitalOverlay?: string | null;
   vehicle?: string | null;
+  datedFacts?: ScaleFacts | null;
 };
 
 function blobOf(ctx: Identity): string {
@@ -58,6 +67,44 @@ const NVIDIA_PRODUCT_RE =
   /\b(cuda|geforce|infiniband|nvlink|hopper|blackwell)\b/i;
 
 const MSFT_PRODUCT_RE = /\b(azure|copilot)\b/i;
+
+const EARLY_HARDWARE_RE =
+  /\b(communication equipment|radios?|drones?|uavs?|private wireless|wireless radios?|iot|scientific (and|&) technical instruments)\b/i;
+
+const PLATFORM_RE =
+  /\b(aws|amazon web services|cloud computing|e-?commerce|online stores?|marketplace|advertising)\b/i;
+
+/** Profitable / cash-generative / >$1B revenue names are never early-stage hardware. */
+export function isScaledNarrativeIssuer(ctx: Identity): boolean {
+  const facts = ctx.datedFacts;
+  if (facts?.revenue != null && facts.revenue >= 1_000_000_000) return true;
+  if (
+    facts?.operatingMargin != null &&
+    facts.operatingMargin > 0 &&
+    facts?.operatingCashFlow != null &&
+    facts.operatingCashFlow > 0
+  ) {
+    return true;
+  }
+  if (
+    facts?.operatingCashFlow != null &&
+    facts.operatingCashFlow > 0 &&
+    facts.companyKind !== "unprofitable"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function looksLikePlatform(ctx: Identity, blob: string, industry: string): boolean {
+  if (/internet retail|specialty retail|internet content/.test(industry)) {
+    return PLATFORM_RE.test(blob) || /\bcloud\b/.test(blob);
+  }
+  return (
+    /\b(retail|commerce|marketplace)\b/.test(blob) &&
+    /\b(cloud|aws|advertis)/.test(blob)
+  );
+}
 
 export function inferOutlookBusinessType(ctx: Identity): OutlookBusinessType {
   const blob = blobOf(ctx);
@@ -91,12 +138,11 @@ export function inferOutlookBusinessType(ctx: Identity): OutlookBusinessType {
   ) {
     return "semi";
   }
-  if (
-    overlay === "early_growth" ||
-    /communication equipment|radio|drone|uav|wireless|iot\b|scientific (and|&) technical instruments/.test(
-      blob,
-    )
-  ) {
+  const scaled = isScaledNarrativeIssuer(ctx);
+  if (looksLikePlatform(ctx, blob, industry)) {
+    return "platform";
+  }
+  if (!scaled && EARLY_HARDWARE_RE.test(blob)) {
     return "early_hardware";
   }
   if (
@@ -161,6 +207,14 @@ export function outlookPlaybook(type: OutlookBusinessType): string {
         "Opportunities: this issuer’s cloud, workplace, or enterprise products from the profile; paid AI attach if that fits.",
         "Risks: IT budget fatigue, rivalry, concentration, regulation.",
         "Do not name Azure or Copilot unless they appear in THIS profile.",
+      ].join(" ");
+    case "platform":
+      return [
+        "Diversified commerce / cloud / ads platform. 1–2 short sentences per bullet.",
+        depth,
+        "Opportunities: this issuer’s largest lines from the profile — retail or marketplace, cloud, and ads when those are material.",
+        "Risks: heavy capex versus operating cash, cloud rivalry, retail margin pressure, regulation of the actual platforms named in the profile.",
+        "Never treat a profitable cash-generative platform as early-stage hardware, radios, drones, or cash-burn.",
       ].join(" ");
     case "ev_energy":
       return [

@@ -401,10 +401,18 @@ export function classifyCapitalProfile(input: {
     return "brokerage_capital_markets";
   }
 
-  const unprofitable =
+  const earningsUnprofitable =
     (input.profitMargins != null && input.profitMargins < 0) ||
-    (input.operatingMargins != null && input.operatingMargins < 0) ||
-    (input.freeCashflow != null && input.freeCashflow < 0);
+    (input.operatingMargins != null && input.operatingMargins < 0);
+  const operatingCashBurn =
+    input.operatingCashflow != null
+      ? input.operatingCashflow <= 0
+      : input.freeCashflow != null && input.freeCashflow < 0;
+  const scaledProfitable =
+    (input.totalRevenue != null && input.totalRevenue >= 1_000_000_000) ||
+    ((input.profitMargins != null && input.profitMargins > 0) &&
+      (input.operatingCashflow != null && input.operatingCashflow > 0));
+  const unprofitable = earningsUnprofitable || (operatingCashBurn && !scaledProfitable);
   const growing = input.revenueGrowth != null && input.revenueGrowth >= 0.1;
 
   if (unprofitable && growing) {

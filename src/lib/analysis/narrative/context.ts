@@ -79,6 +79,7 @@ export function inferCopyLanguage(input: {
   const nm = metricOf(input.profitability, "net_margin");
   const fcf = metricOf(input.profitability, "fcf_margin")
     ?? metricOf(input.financialStrength, "fcf_level");
+  const ocf = metricOf(input.profitability, "ocf_margin");
   const pScore = input.profitability?.score ?? null;
   const gScore = input.growth?.score ?? null;
   const fsScore = input.financialStrength?.score ?? null;
@@ -100,7 +101,11 @@ export function inferCopyLanguage(input: {
   }
 
   let cash: NarrativeCopyLanguage["cash"] = "unknown";
-  if (fcf?.value != null) {
+  if (ocf?.value != null && ocf.value > 0 && fcf?.value != null && fcf.value < 0) {
+    cash = "heavy_capex";
+  } else if (ocf?.value != null && ocf.value <= 0) {
+    cash = "burning";
+  } else if (fcf?.value != null) {
     cash = fcf.value < 0 ? "burning" : "converting";
   }
 
@@ -371,7 +376,9 @@ function promptDatedFacts(facts: NarrativeDatedFacts | null) {
       totalDebt: formatFactMoney(facts.totalDebt, currency),
       shareCountDilutionYoy: formatFactPct(facts.shareCountDilutionYoy),
       runwayYears:
-        facts.runwayYears != null ? Number(facts.runwayYears.toFixed(1)) : null,
+        facts.cashClass === "cash_burner" && facts.runwayYears != null
+          ? Number(facts.runwayYears.toFixed(1))
+          : null,
     },
     nextEarningsDate: facts.nextEarningsDate,
     companyKind: facts.companyKind,

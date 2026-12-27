@@ -1,6 +1,7 @@
 import type {
   AnalysisNarrativeBundle,
   NarrativeContext,
+  NarrativeDatedFacts,
   NarrativeFutureOutlook,
   NarrativeOutlookItem,
   NarrativePillarBlurbs,
@@ -501,6 +502,12 @@ export function isOutlookShallow(
     sector?: string | null;
     capitalOverlay?: string | null;
     packageFacts?: { display: string }[];
+    datedFacts?: {
+      revenue?: number | null;
+      operatingMargin?: number | null;
+      operatingCashFlow?: number | null;
+      companyKind?: string | null;
+    } | null;
   },
 ): boolean {
   const rawOpps = bundle.futureOutlook.opportunities;
@@ -646,6 +653,11 @@ export function isOutlookShallow(
       return true;
     }
   }
+  if (biz === "platform") {
+    if (!/cloud|aws|retail|commerce|advertis|marketplace|capex|segment/.test(blob)) {
+      return true;
+    }
+  }
   if (biz === "grid_storage") {
     if (
       !/software|control|backlog|commission|margin|integrated|working capital|balance sheet|capital/.test(
@@ -745,13 +757,11 @@ export function polishNarrativeBundle(
 const RICH_ON_EARNINGS_RE =
   /\b(rich|expensive|full price|prices a lot).{0,40}(earnings|cash flow|profits)\b|\brich on (current |today'?s )?(earnings|cash flow)\b/i;
 const CASH_BURN_RE =
-  /\b(cash[- ]burn(?:ing)?|burning cash|cash[- ]flow negative|still burning)\b/i;
-const MARGIN_FELL_RE =
-  /\b(gross|operating|net) margins? (fell|declined|dropped|compressed|shrank)\b/i;
-const MARGIN_ROSE_RE =
-  /\b(gross|operating|net) margins? (rose|increased|expanded|improved)\b/i;
+  /\b(cash[- ]burn(?:ing|er)?|burning cash|still burning|unprofitable cash burn)\b/i;
 const PRICES_SUCCESS_RE =
   /\b(prices a lot of (expected )?success|already prices (in )?a lot)\b/i;
+const MARGIN_FELL_WORD = "(?:fell|declined|dropped|compressed|shrank)";
+const MARGIN_ROSE_WORD = "(?:rose|increased|expanded|improved)";
 
 function bundleBlob(bundle: AnalysisNarrativeBundle): string {
   return [
@@ -794,9 +804,97 @@ function allowedPercents(ctx: NarrativeContext): number[] {
     f?.pctOff52wHigh,
     ...(f?.segments ?? []).map((s) => s.share),
   ];
-  return raw
+  const fromFacts = raw
     .filter((v): v is number => v != null && Number.isFinite(v))
     .map((v) => v * 100);
+  const fromPackage = (ctx.packageFacts ?? [])
+    .map((row) => {
+      const m = row.display.match(/([+-]?\d+(?:\.\d+)?)\s*%/);
+      return m ? Number(m[1]) : null;
+    })
+    .filter((v): v is number => v != null && Number.isFinite(v));
+  return [...fromFacts, ...fromPackage];
+}
+
+function marginDirection(
+  current: number | null | undefined,
+  prior: number | null | undefined,
+): "up" | "down" | "flat" | null {
+  if (current == null || prior == null) return null;
+  if (current > prior + 0.005) return "up";
+  if (current < prior - 0.005) return "down";
+  return "flat";
+}
+
+function namedMarginContradicts(
+  blob: string,
+  label: "gross" | "operating" | "net",
+  direction: "up" | "down" | "flat" | null,
+): boolean {
+  if (direction == null || direction === "flat") return false;
+  const fell = new RegExp(`\\b${label} margins? ${MARGIN_FELL_WORD}\\b`, "i");
+  const rose = new RegExp(`\\b${label} margins? ${MARGIN_ROSE_WORD}\\b`, "i");
+  if (direction === "up" && fell.test(blob)) return true;
+  if (direction === "down" && rose.test(blob)) return true;
+  return false;
+}
+
+function unnamedMarginContradicts(
+  blob: string,
+  facts: NarrativeDatedFacts | null | undefined,
+): boolean {
+  if (!facts) return false;
+  const unnamedFell =
+    /\bmargins? (fell|declined|dropped|compressed|shrank)\b/i.test(blob) &&
+    !/\b(gross|operating|net) margins?/i.test(blob);
+  const unnamedRose =
+    /\bmargins? (rose|increased|expanded|improved)\b/i.test(blob) &&
+    !/\b(gross|operating|net) margins?/i.test(blob);
+  if (!unnamedFell && !unnamedRose) return false;
+  const dirs = [
+    marginDirection(facts.grossMargin, facts.priorGrossMargin),
+    marginDirection(facts.operatingMargin, facts.priorOperatingMargin),
+    marginDirection(facts.netMargin, facts.priorNetMargin),
+  ].filter((d): d is "up" | "down" | "flat" => d != null);
+  if (dirs.length === 0) return false;
+  const mixed = dirs.includes("up") && dirs.includes("down");
+  if (mixed) return false;
+  if (unnamedFell && dirs.every((d) => d === "up")) return true;
+  if (unnamedRose && dirs.every((d) => d === "down")) return true;
+  return false;
+}
+
+function growthSignContradicts(
+  blob: string,
+  facts: NarrativeDatedFacts | null | undefined,
+): boolean {
+  if (!facts) return false;
+  const windows: Array<{
+    cue: RegExp;
+    value: number | null;
+  }> = [
+    {
+      cue: /\b(ttm|trailing(?: twelve| 12)?(?:[- ]month)?|last twelve months)\b.{0,48}\b(revenue|sales).{0,24}\b(grew|rose|increased|fell|declined|dropped|shrank)\b|\b(revenue|sales).{0,24}\b(grew|rose|increased|fell|declined|dropped|shrank)\b.{0,32}\b(ttm|trailing)/i,
+      value: facts.revenueGrowthTtm,
+    },
+    {
+      cue: /\b(latest quarter|last quarter|mrq|most recent quarter)\b.{0,48}\b(revenue|sales|growth).{0,24}\b(grew|rose|increased|rebounded|fell|declined|dropped|shrank)\b/i,
+      value: facts.revenueGrowthMrq,
+    },
+    {
+      cue: /\b(fy1|forward|next year|consensus)\b.{0,40}\b(revenue|sales|growth).{0,24}\b(grew|rose|grow|increase|fall|decline|drop)\b/i,
+      value: facts.forwardRevenueGrowth,
+    },
+  ];
+  for (const window of windows) {
+    if (window.value == null || !window.cue.test(blob)) continue;
+    const slice = blob.match(window.cue)?.[0] ?? "";
+    const saidUp = /\b(grew|rose|increased|rebounded|grow|increase)\b/i.test(slice);
+    const saidDown = /\b(fell|declined|dropped|shrank|fall|decline|drop)\b/i.test(slice);
+    if (saidUp && window.value < -0.005) return true;
+    if (saidDown && window.value > 0.005) return true;
+  }
+  return false;
 }
 
 function hasUngroundedPercent(
@@ -813,19 +911,30 @@ function hasUngroundedPercent(
   );
 }
 
-/** Deterministic sign / valuation / cash-class contradictions vs server facts. */
-export function hasSignOrValuationContradiction(
+export function signOrValuationContradictionReason(
   bundle: AnalysisNarrativeBundle,
   ctx: NarrativeContext,
-): boolean {
+): string | null {
   const blob = bundleBlob(bundle);
   const facts = ctx.datedFacts;
   const earningsNeg =
     ctx.copyLanguage?.earnings === "unprofitable" ||
     (facts?.netMargin != null && facts.netMargin < 0) ||
     (facts?.operatingMargin != null && facts.operatingMargin < 0);
+  const trueCashBurn =
+    facts?.cashClass === "cash_burner" ||
+    (facts?.operatingCashFlow != null && facts.operatingCashFlow <= 0);
   const fcfNeg = facts?.freeCashFlow != null && facts.freeCashFlow < 0;
-  if ((earningsNeg || fcfNeg) && RICH_ON_EARNINGS_RE.test(blob)) return true;
+  if (earningsNeg && RICH_ON_EARNINGS_RE.test(blob)) {
+    return "rich_on_negative_earnings";
+  }
+  if (
+    fcfNeg &&
+    trueCashBurn &&
+    /\brich on (current |today'?s )?cash flow\b/i.test(blob)
+  ) {
+    return "rich_on_negative_cash_flow";
+  }
   if (
     facts?.trailingPe != null &&
     facts.trailingPe > 0 &&
@@ -833,41 +942,90 @@ export function hasSignOrValuationContradiction(
     (facts.revenueGrowthTtm ?? 0) >= 0.2 &&
     PRICES_SUCCESS_RE.test(blob)
   ) {
-    return true;
+    return "mid_teens_pe_priced_for_success";
   }
   if (facts?.cashClass === "heavy_capex_generator" && CASH_BURN_RE.test(blob)) {
-    return true;
+    return "heavy_capex_called_cash_burn";
   }
   if (
-    facts?.grossMargin != null &&
-    facts.priorGrossMargin != null &&
-    facts.grossMargin > facts.priorGrossMargin + 0.005 &&
-    /\bgross margins? (fell|declined|dropped|compressed|shrank)\b/i.test(blob)
+    namedMarginContradicts(
+      blob,
+      "gross",
+      marginDirection(facts?.grossMargin, facts?.priorGrossMargin),
+    )
   ) {
-    return true;
+    return "gross_margin_direction";
   }
   if (
-    facts?.operatingMargin != null &&
-    facts.priorOperatingMargin != null &&
-    facts.operatingMargin > facts.priorOperatingMargin + 0.005 &&
-    /\boperating margins? (fell|declined|dropped|compressed|shrank)\b/i.test(blob)
+    namedMarginContradicts(
+      blob,
+      "operating",
+      marginDirection(facts?.operatingMargin, facts?.priorOperatingMargin),
+    )
   ) {
-    return true;
+    return "operating_margin_direction";
   }
   if (
-    facts?.grossMargin != null &&
-    facts.priorGrossMargin != null &&
-    facts.grossMargin < facts.priorGrossMargin - 0.005 &&
-    /\bgross margins? (rose|increased|expanded|improved)\b/i.test(blob)
+    namedMarginContradicts(
+      blob,
+      "net",
+      marginDirection(facts?.netMargin, facts?.priorNetMargin),
+    )
   ) {
-    return true;
+    return "net_margin_direction";
   }
-  if (MARGIN_FELL_RE.test(blob) && MARGIN_ROSE_RE.test(blob)) {
-    // mixed direction is allowed when different margin lines moved differently
+  if (unnamedMarginContradicts(blob, facts)) return "unnamed_margin_direction";
+  if (growthSignContradicts(blob, facts)) return "growth_window_sign";
+  if (hasUngroundedPercent(bundle, ctx)) return "ungrounded_percent";
+  if (/\b(YNAB|Simply Wall St)\b/i.test(blob)) return "banned_competitor_name";
+  return null;
+}
+
+/** Deterministic sign / valuation / cash-class contradictions vs server facts. */
+export function hasSignOrValuationContradiction(
+  bundle: AnalysisNarrativeBundle,
+  ctx: NarrativeContext,
+): boolean {
+  return signOrValuationContradictionReason(bundle, ctx) != null;
+}
+
+/** Named rewrite/validation failures. Safe to log — no prompt or secret text. */
+export function narrativeRewriteReasons(
+  bundle: AnalysisNarrativeBundle,
+  ctx: NarrativeContext,
+): string[] {
+  const reasons: string[] = [];
+  if (isRecitationHeavy(bundle)) reasons.push("recitation_heavy");
+  if (isJargonHeavy(bundle)) reasons.push("jargon_heavy");
+  if (hasTradeAdvice(bundle)) reasons.push("trade_advice");
+  if (isSummaryShallow(bundle)) reasons.push("summary_shallow");
+  if (
+    isGenericTemplate(bundle, {
+      name: ctx.name,
+      industry: ctx.industry,
+      symbol: ctx.symbol,
+    })
+  ) {
+    reasons.push("generic_template");
   }
-  if (hasUngroundedPercent(bundle, ctx)) return true;
-  if (/\b(YNAB|Simply Wall St)\b/i.test(blob)) return true;
-  return false;
+  if (inventsUnlistedEvents(bundle, ctx.recentEvents ?? [])) {
+    reasons.push("invented_events");
+  }
+  if (isWikiOverview(bundle.fundamentalOverview)) reasons.push("wiki_overview");
+  if (hasBannedProfitWording(bundle)) reasons.push("banned_profit_wording");
+  if (hasSoftenedLosses(bundle, ctx.copyLanguage)) reasons.push("softened_losses");
+  if (
+    hasInaccurateValuationLanguage(
+      bundle,
+      ctx.valuationLanguage?.basis ?? "current",
+    )
+  ) {
+    reasons.push("inaccurate_valuation_language");
+  }
+  if (isOutlookShallow(bundle, ctx)) reasons.push("outlook_shallow");
+  const sign = signOrValuationContradictionReason(bundle, ctx);
+  if (sign) reasons.push(sign);
+  return reasons;
 }
 
 export function parseNarrativeBundle(

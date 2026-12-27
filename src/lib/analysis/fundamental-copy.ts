@@ -276,12 +276,22 @@ export function pillarTakeaway(
       const convNegativeNote = (conv?.note ?? "")
         .toLowerCase()
         .includes("both negative");
+      const ocfToDebt = pillar.metrics.find((m) => m.id === "ocf_to_debt");
+      const ocfPositive =
+        (ocfToDebt?.value != null && ocfToDebt.value > 0) ||
+        (fcfNegative &&
+          conv?.value != null &&
+          conv.value < 0 &&
+          !convNegativeNote);
 
       if (altmanNote.includes("distress")) {
         return "Elevated distress risk on Altman Z — ownership risk rising";
       }
       if (beneishRisk) {
         return "Solvency mixed; earnings-quality risk elevated — caution on ownership";
+      }
+      if (fcfNegative && ocfPositive) {
+        return "Operating cash flow is positive; heavy capex is what makes free cash flow negative";
       }
       if (fcfNegative || convNegativeNote) {
         if (score >= 55 && soft) {
