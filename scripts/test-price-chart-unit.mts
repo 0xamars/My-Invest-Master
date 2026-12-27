@@ -6,6 +6,9 @@ import { parseFmpMarketTime } from "../src/lib/market-data/fmp/history.ts";
 import {
   DEFAULT_PRICE_CHART_RANGE,
   downsampleWeekly,
+  formatPriceChartAxisTick,
+  formatPriceChartChangePercent,
+  formatPriceChartTooltipTime,
   historyCoversRange,
   latestSessionPoints,
   parsePriceChartRange,
@@ -185,6 +188,98 @@ assert(new Set(ticks).size === ticks.length, "axis ticks stay unique");
 assert(
   pickPriceChartTicks(tickSource.slice(0, 3), 5).length === 3,
   "short series keeps every timestamp as a tick",
+);
+
+const eodMonday = Date.parse("2026-12-21T00:00:00Z");
+const eodThursday = Date.parse("2026-12-24T00:00:00Z");
+const nyMonday = new Date(eodMonday).toLocaleDateString("en-US", {
+  timeZone: "America/New_York",
+  month: "short",
+  day: "numeric",
+});
+assert(nyMonday === "Dec 20", "America/New_York would shift midnight-UTC EOD bars back a day");
+assert(
+  formatPriceChartAxisTick(eodMonday, "1W") === "Dec 21",
+  "1W EOD axis labels keep the UTC calendar day",
+);
+assert(
+  formatPriceChartAxisTick(eodThursday, "1M") === "Dec 24",
+  "1M EOD axis labels keep the UTC calendar day",
+);
+assert(
+  formatPriceChartTooltipTime(eodMonday, "1Y") === "Dec 21, 2026",
+  "1Y EOD tooltips keep the UTC calendar day",
+);
+assert(
+  formatPriceChartTooltipTime(eodThursday, "YTD") === "Dec 24, 2026",
+  "YTD EOD tooltips keep the UTC calendar day",
+);
+assert(
+  formatPriceChartAxisTick(Date.parse("2026-01-01T00:00:00Z"), "5Y") === "2026",
+  "5Y year labels stay on the UTC calendar year",
+);
+assert(
+  formatPriceChartAxisTick(Date.parse("2026-01-01T00:00:00Z"), "MAX") === "2026",
+  "MAX year labels stay on the UTC calendar year",
+);
+
+const sessionOpen = parseFmpMarketTime("2026-12-24 09:30:00");
+assert(
+  formatPriceChartAxisTick(sessionOpen, "1D") === "9:30 AM",
+  "1D axis ticks stay on America/New_York clock time",
+);
+assert(
+  formatPriceChartTooltipTime(sessionOpen, "1D").includes("9:30 AM"),
+  "1D tooltips stay on America/New_York clock time",
+);
+assert(
+  formatPriceChartTooltipTime(sessionOpen, "1D").includes("Dec 24, 2026"),
+  "1D tooltips keep the New York session date",
+);
+
+assert(
+  formatPriceChartChangePercent(-0.049) === "-0.05%",
+  "tiny negative moves keep two decimals instead of -0.0%",
+);
+assert(
+  formatPriceChartChangePercent(0.049) === "+0.05%",
+  "tiny positive moves keep two decimals instead of +0.0%",
+);
+assert(
+  !formatPriceChartChangePercent(-0.049).includes("-0.0%"),
+  "tiny negative moves never format as -0.0%",
+);
+assert(
+  formatPriceChartChangePercent(-1.24) === "-1.2%",
+  "ordinary declines stay at one decimal",
+);
+assert(formatPriceChartChangePercent(0) === "0.0%", "a flat period stays unsigned 0.0%");
+assert(
+  formatPriceChartChangePercent(-0.004) === "0.0%",
+  "a move that still rounds to zero at two decimals is unsigned",
+);
+
+const quarterStart = Date.parse("2026-09-28T00:00:00Z");
+const quarterPoints = [];
+for (let i = 0; i < 90; i += 1) {
+  quarterPoints.push({ time: quarterStart + i * day, close: 100 + i * 0.1 });
+}
+const quarterTicks = pickPriceChartTicks(quarterPoints, 5);
+const quarterLabels = quarterTicks.map((time) =>
+  formatPriceChartAxisTick(time, "3M"),
+);
+assert(quarterLabels.length === 5, "3M keeps five axis ticks");
+assert(
+  new Set(quarterLabels).size === quarterLabels.length,
+  "3M axis ticks stay distinct",
+);
+assert(
+  quarterLabels.every((label) => /^[A-Z][a-z]{2} \d{1,2}$/.test(label)),
+  "3M axis ticks use month and day",
+);
+assert(
+  !quarterLabels.some((label, index) => index > 0 && label === quarterLabels[index - 1]),
+  "3M axis ticks never repeat the same month label",
 );
 
 console.log("price chart unit tests passed");
