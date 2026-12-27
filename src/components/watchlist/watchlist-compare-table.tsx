@@ -352,7 +352,7 @@ export function WatchlistCompareTable({
                   <TableCell
                     key={criterion.id}
                     className={cn(
-                      "px-2 text-right text-sm tabular-nums",
+                      "bg-transparent px-2 text-right text-sm tabular-nums",
                       scaleStepClass(rowTints?.[criterion.id]),
                     )}
                     style={scaleStepStyle(rowTints?.[criterion.id])}

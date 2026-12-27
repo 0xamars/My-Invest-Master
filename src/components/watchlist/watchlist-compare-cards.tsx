@@ -280,19 +280,16 @@ function Number({
   tint?: ScaleStep | null;
 }) {
   return (
-    <div
-      className={cn("min-w-0 rounded-md px-1.5 py-1", scaleStepClass(tint))}
-      style={scaleStepStyle(tint)}
-    >
-      <dt
-        className={cn(
-          "text-[11px] font-medium leading-tight tracking-tight",
-          tint ? "text-inherit" : "text-muted-foreground",
-        )}
-      >
+    <div className="min-w-0 rounded-md px-1.5 py-1">
+      <dt className="text-[11px] font-medium leading-tight tracking-tight text-muted-foreground">
         {label}
       </dt>
-      <dd className="mt-0.5 text-sm font-medium tabular-nums">{value}</dd>
+      <dd
+        className={cn("mt-0.5 text-sm font-medium tabular-nums", scaleStepClass(tint))}
+        style={scaleStepStyle(tint)}
+      >
+        {value}
+      </dd>
     </div>
   );
 }

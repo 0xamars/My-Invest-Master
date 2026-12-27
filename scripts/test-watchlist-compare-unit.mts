@@ -16,6 +16,7 @@ import {
 } from "../src/lib/watchlist/criteria.ts";
 import {
   columnColorSteps,
+  neighborStepDistance,
   parseScaleValue,
   SCALE_PALETTE,
   SCALE_STEPS,
@@ -23,11 +24,14 @@ import {
   stepContrast,
   stepForPercentile,
   targetVsPriceStep,
+  THEME_CARD,
+  THEME_ROW_HOVER,
 } from "../src/lib/watchlist/color-scale.ts";
 import {
   criterionShortLabel,
   formatCriterionCell,
   sortWatchlistRows,
+  watchlistColumnTints,
   type WatchlistCompareRow,
 } from "../src/lib/watchlist/present.ts";
 import {
@@ -399,18 +403,57 @@ assert(
 );
 assert(multipleSteps[4] == null, "a zero multiple stays uncolored");
 assert(multipleSteps[5] == null, "a missing multiple stays uncolored");
+assert(
+  columnColorSteps(["—", "n/a", "", null], "higher-green").every((step) => step == null),
+  "dash, n/a, empty, and null cells stay uncolored",
+);
+
+const expectedDarkText: Record<(typeof SCALE_STEPS)[number], string> = {
+  red: "#f87171",
+  "red-orange": "#fb923c",
+  orange: "#fbbf24",
+  yellow: "#f5e36a",
+  "yellow-green": "#a3e635",
+  "light-green": "#4ade80",
+  green: "#34d399",
+};
 
 for (const theme of ["light", "dark"] as const) {
   for (const step of SCALE_STEPS) {
     const swatch = SCALE_PALETTE[theme][step];
-    assert(swatch.bg.length > 0 && swatch.fg.length > 0, `${theme} ${step} has colors`);
-    const ratio = stepContrast(theme, step);
+    assert(swatch.color.startsWith("#") && swatch.color.length === 7, `${theme} ${step} has a text color`);
     assert(
-      ratio >= 4.5,
-      `${theme} ${step} contrast ${ratio.toFixed(2)} meets WCAG AA`,
+      !("bg" in swatch) && !("fg" in swatch),
+      `${theme} ${step} colors the metric text, not a cell fill`,
+    );
+    if (theme === "dark") {
+      assert(
+        swatch.color === expectedDarkText[step],
+        `dark ${step} text is ${expectedDarkText[step]}`,
+      );
+    }
+    for (const surface of ["row", "hover"] as const) {
+      const ratio = stepContrast(theme, step, surface);
+      const background = surface === "hover" ? THEME_ROW_HOVER[theme] : THEME_CARD[theme];
+      assert(
+        ratio >= 4.5,
+        `${theme} ${step} contrast ${ratio.toFixed(2)} on ${background} meets WCAG AA`,
+      );
+    }
+  }
+  for (let index = 1; index < SCALE_STEPS.length; index += 1) {
+    const left = SCALE_STEPS[index - 1]!;
+    const right = SCALE_STEPS[index]!;
+    const distance = neighborStepDistance(theme, left, right);
+    assert(
+      distance >= 12,
+      `${theme} ${left} and ${right} stay distinct (dE ${distance.toFixed(1)})`,
     );
   }
 }
+
+assert(THEME_CARD.dark === "#241910", "dark table rows use the card surface");
+assert(THEME_ROW_HOVER.dark === "#291e14", "dark row hover is muted/50 over the card");
 
 const zeroPeg = assembleWatchlistCells({
   asset: "stock",
@@ -497,5 +540,72 @@ assert(
   sortedMultiples.map((row) => row.symbol).join(",") === "CHEAP,RICH,NEG",
   "ascending cash-profit sort keeps negatives after positive multiples",
 );
+
+function stubAssetRow(
+  symbol: string,
+  asset: "stock" | "crypto",
+  pe: number | null,
+): WatchlistCompareRow {
+  const cells = assembleWatchlistCells({
+    asset,
+    price: 20,
+    marketCap: 1_000,
+    yearHigh: 25,
+    priceAvg50: null,
+    priceAvg200: null,
+    ratios: pe == null ? {} : { priceToEarningsRatioTTM: pe },
+    keyMetrics: null,
+    growthRows: [],
+    incomeAnnual: [],
+    incomeQuarter: [],
+    estimates: [],
+    scores: null,
+    street: null,
+    quoteChange: null,
+    highestClose: null,
+  });
+  return {
+    symbol,
+    name: symbol,
+    asset,
+    price: 20,
+    marketCap: 1_000,
+    asOf: null,
+    fullHistory: true,
+    pending: false,
+    cells,
+  };
+}
+
+const cryptoTints = watchlistColumnTints(
+  [
+    stubAssetRow("BTC", "crypto", 12),
+    stubAssetRow("ETH", "crypto", 18),
+    stubAssetRow("SOL", "crypto", 24),
+  ],
+  [criterionById("pe"), criterionById("salesGrowth1y")],
+);
+assert(
+  [...cryptoTints.values()].every(
+    (row) => row.pe == null && row.salesGrowth1y == null,
+  ),
+  "crypto dash cells stay uncolored",
+);
+
+const mixedTints = watchlistColumnTints(
+  [
+    stubAssetRow("CHEAP", "stock", 12),
+    stubAssetRow("MID", "stock", 22),
+    stubAssetRow("RICH", "stock", 40),
+    stubAssetRow("ZERO", "stock", 0),
+    stubAssetRow("MISS", "stock", null),
+  ],
+  [criterionById("pe")],
+);
+assert(mixedTints.get("CHEAP")?.pe === "green", "the cheapest positive P/E uses green text");
+assert(mixedTints.get("MID")?.pe === "yellow", "the median P/E uses yellow text");
+assert(mixedTints.get("RICH")?.pe === "red", "the richest P/E uses red text");
+assert(mixedTints.get("ZERO")?.pe == null, "a zero P/E stays uncolored");
+assert(mixedTints.get("MISS")?.pe == null, "a missing P/E stays uncolored");
 
 console.log("watchlist compare unit tests passed");

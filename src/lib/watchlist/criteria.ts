@@ -78,13 +78,13 @@ export type Criterion = {
   format: CriterionFormat;
   tone: CriterionTone;
   /**
-   * Column tint vs the rest of this list.
+   * Column text color vs the rest of this list.
    * higher-green agrees with direction "higher"; higher-red with "lower".
    */
   colorScale: ColorScaleKind;
   /**
    * Valuation multiples at or below zero are not cheap.
-   * Negatives tint full red and stay out of the positive percentile rank.
+   * Negatives use the weakest red text and stay out of the positive percentile rank.
    */
   negativeIsWorst: boolean;
   /** Absolute prices are shown and are left out of the match. */
