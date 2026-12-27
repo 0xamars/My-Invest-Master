@@ -82,7 +82,7 @@ function history(symbol: string) {
   const bars = [];
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
-  for (let i = 740; i >= 0; i -= 1) {
+  for (let i = 2920; i >= 0; i -= 1) {
     const date = new Date(today);
     date.setUTCDate(today.getUTCDate() - i);
     if (date.getUTCDay() === 0 || date.getUTCDay() === 6) continue;
@@ -99,6 +99,48 @@ function history(symbol: string) {
       price: close,
       volume: 1_500_000,
     });
+  }
+  return bars;
+}
+
+function latestWeekdayUtc(from = new Date()): Date {
+  const date = new Date(from);
+  date.setUTCHours(0, 0, 0, 0);
+  while (date.getUTCDay() === 0 || date.getUTCDay() === 6) {
+    date.setUTCDate(date.getUTCDate() - 1);
+  }
+  return date;
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+/** Latest cash session in 15-min steps so 1D has real fixture bars. */
+function intradaySession(symbol: string, stepMinutes: number) {
+  const row = KNOWN[symbol];
+  if (!row) return [];
+  const session = latestWeekdayUtc();
+  const isoDay = session.toISOString().slice(0, 10);
+  const bars = [];
+  const openMinutes = 9 * 60 + 30;
+  const closeMinutes = 16 * 60;
+  let i = 0;
+  for (let minute = openMinutes; minute <= closeMinutes; minute += stepMinutes) {
+    const hour = Math.floor(minute / 60);
+    const min = minute % 60;
+    const wobble = Math.sin(i / 4) * 0.8;
+    const close = Number((row.price + wobble).toFixed(2));
+    bars.push({
+      symbol,
+      date: `${isoDay} ${pad2(hour)}:${pad2(min)}:00`,
+      open: close - 0.1,
+      high: close + 0.2,
+      low: close - 0.2,
+      close,
+      volume: 80_000,
+    });
+    i += 1;
   }
   return bars;
 }
@@ -261,6 +303,8 @@ export function e2eFmpFixture(options: FixtureOptions): unknown {
     return history(symbol);
   }
   if (path === "/historical-chart/1hour") return history(symbol).slice(0, 48);
+  if (path === "/historical-chart/5min") return intradaySession(symbol, 5);
+  if (path === "/historical-chart/15min") return intradaySession(symbol, 15);
   if (path === "/search-symbol" || path === "/search-name") {
     const q = options.query?.query;
     return search(q == null ? "" : String(q));
