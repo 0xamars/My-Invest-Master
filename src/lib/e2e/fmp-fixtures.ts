@@ -8,6 +8,7 @@ type FixtureOptions = {
 const KNOWN: Record<string, { name: string; price: number; exchange: string }> = {
   AAPL: { name: "Apple Inc.", price: 189.42, exchange: "NASDAQ" },
   NVDA: { name: "NVIDIA Corporation", price: 131.18, exchange: "NASDAQ" },
+  AVGO: { name: "Broadcom Inc.", price: 172.4, exchange: "NASDAQ" },
   MSFT: { name: "Microsoft Corporation", price: 428.55, exchange: "NASDAQ" },
   "SHOP.TO": { name: "Shopify Inc.", price: 112.3, exchange: "TSX" },
   SPY: { name: "SPDR S&P 500 ETF Trust", price: 562.14, exchange: "NYSE" },
@@ -234,6 +235,8 @@ function search(query: string) {
       symbol,
       name: row.name,
       currency: symbol.endsWith(".TO") ? "CAD" : "USD",
+      exchange: row.exchange,
+      exchangeFullName: row.exchange,
       stockExchange: row.exchange,
       exchangeShortName: row.exchange,
       type: symbol === "SPY" ? "etf" : "stock",

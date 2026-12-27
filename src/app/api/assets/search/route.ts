@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { fmpDisplayDeniedResponse } from "@/lib/market-data/display-gate-server";
 import { searchAssets } from "@/lib/portfolio/search";
 import { rateLimitJsonResponse } from "@/lib/security/rate-limit";
+import {
+  normalizeTickerSearchQuery,
+  shapeAssetSearchApiResults,
+} from "@/lib/ticker/autocomplete";
 import type { AssetType } from "@/types/portfolio";
 
 export async function GET(request: Request) {
@@ -9,7 +13,7 @@ export async function GET(request: Request) {
   if (limited) return limited;
 
   const { searchParams } = new URL(request.url);
-  const query = searchParams.get("q")?.trim() ?? "";
+  const query = normalizeTickerSearchQuery(searchParams.get("q") ?? "");
   const type = (searchParams.get("type") ?? "stock") as AssetType;
 
   if (!query) {
@@ -26,7 +30,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const results = await searchAssets(query, type);
+    const results = shapeAssetSearchApiResults(await searchAssets(query, type));
     return NextResponse.json({ results });
   } catch (error) {
     console.error("Asset search error:", error);

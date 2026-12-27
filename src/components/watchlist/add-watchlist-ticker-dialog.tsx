@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bitcoin, Loader2, Search, TrendingUp } from "lucide-react";
+import { Bitcoin, TrendingUp } from "lucide-react";
 import { AssetLogo } from "@/components/portfolio/asset-logo";
+import { TickerAutocomplete } from "@/components/ticker/ticker-autocomplete";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,11 +13,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAssetSearch } from "@/hooks/use-asset-search";
 import type { AddWatchlistTickerInput } from "@/hooks/use-watchlist-plans-storage";
+import { lookupAssetFromApi } from "@/lib/portfolio/asset-search-client";
 import type { AssetCatalogItem } from "@/types/portfolio";
 import type { WatchlistAssetType } from "@/types/watchlist";
 import { isWatchlistAssetType } from "@/types/watchlist";
@@ -43,28 +43,19 @@ export function AddWatchlistTickerDialog({
   const [selectedAsset, setSelectedAsset] = useState<AssetCatalogItem | null>(
     null,
   );
-  const [showResults, setShowResults] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-
-  const { results, isSearching, error: searchError } = useAssetSearch(
-    query,
-    mode,
-    open,
-  );
 
   useEffect(() => {
     if (!open) return;
     setMode("stock");
     setQuery("");
     setSelectedAsset(null);
-    setShowResults(false);
     setSubmitError(null);
   }, [open]);
 
   useEffect(() => {
     setSelectedAsset(null);
     setQuery("");
-    setShowResults(false);
     setSubmitError(null);
   }, [mode]);
 
@@ -72,8 +63,20 @@ export function AddWatchlistTickerDialog({
     if (!isWatchlistAssetType(asset.type)) return;
     setSelectedAsset(asset);
     setQuery(asset.symbol);
-    setShowResults(false);
     setSubmitError(null);
+  }
+
+  async function handleSubmitTyped(raw: string) {
+    try {
+      const asset = await lookupAssetFromApi(raw, mode);
+      if (!asset || !isWatchlistAssetType(asset.type)) {
+        setSubmitError("Select a stock or crypto ticker.");
+        return;
+      }
+      handleSelectAsset(asset);
+    } catch {
+      setSubmitError("Select a stock or crypto ticker.");
+    }
   }
 
   function handleSubmit() {
@@ -100,11 +103,11 @@ export function AddWatchlistTickerDialog({
     onOpenChange(false);
   }
 
-  const canSubmit = Boolean(selectedAsset) && !isSearching;
+  const canSubmit = Boolean(selectedAsset);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="overflow-visible sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add ticker</DialogTitle>
           <DialogDescription>
@@ -132,73 +135,34 @@ export function AddWatchlistTickerDialog({
             </TabsList>
           </Tabs>
 
-          <div className="relative space-y-1.5">
+          <div className="space-y-1.5">
             <Label htmlFor="watchlist-ticker-search">Search</Label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="watchlist-ticker-search"
-                className="pl-9"
-                placeholder={
-                  mode === "stock" ? "Search AAPL, NVDA…" : "Search BTC, ETH…"
-                }
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setSelectedAsset(null);
-                  setShowResults(true);
-                  if (submitError) setSubmitError(null);
-                }}
-                onFocus={() => setShowResults(true)}
-                autoFocus
-              />
-              {isSearching && (
-                <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-              )}
-            </div>
-
-            {showResults && query.trim().length > 0 && (
-              <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-border bg-popover shadow-md">
-                {results.length === 0 && !isSearching ? (
-                  <p className="px-3 py-2 text-sm text-muted-foreground">
-                    {searchError ?? "No matches found."}
-                  </p>
-                ) : (
-                  results.map((asset) => {
-                    const alreadyAdded = existingKeys.includes(
-                      assetKey(asset.symbol, asset.type),
-                    );
-                    return (
-                      <button
-                        key={`${asset.symbol}-${asset.type}`}
-                        type="button"
-                        disabled={alreadyAdded}
-                        className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-                        onClick={() => handleSelectAsset(asset)}
-                      >
-                        <AssetLogo
-                          symbol={asset.symbol}
-                          name={asset.name}
-                          type={asset.type}
-                          logoUrl={asset.logoUrl}
-                          priceId={asset.priceId}
-                          size="sm"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-medium">
-                            {asset.symbol}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {asset.name}
-                            {alreadyAdded ? " · Already added" : ""}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            )}
+            <TickerAutocomplete
+              id="watchlist-ticker-search"
+              value={query}
+              onValueChange={(next) => {
+                setQuery(next);
+                setSelectedAsset(null);
+                if (submitError) setSubmitError(null);
+              }}
+              onSelect={handleSelectAsset}
+              onSubmitTyped={handleSubmitTyped}
+              assetType={mode}
+              enabled={open}
+              placeholder={
+                mode === "stock" ? "Search AAPL, NVDA…" : "Search BTC, ETH…"
+              }
+              ariaLabel="Search a stock or crypto ticker"
+              autoFocus
+              isOptionDisabled={(asset) =>
+                existingKeys.includes(assetKey(asset.symbol, asset.type))
+              }
+              optionHint={(asset) =>
+                existingKeys.includes(assetKey(asset.symbol, asset.type))
+                  ? "Already added"
+                  : null
+              }
+            />
           </div>
 
           {selectedAsset && (

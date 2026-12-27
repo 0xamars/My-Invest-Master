@@ -7,7 +7,6 @@ import {
   Loader2,
   PenLine,
   Plus,
-  Search,
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,8 +22,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AssetLogo } from "@/components/portfolio/asset-logo";
+import { TickerAutocomplete } from "@/components/ticker/ticker-autocomplete";
 import { useAssetPrice } from "@/hooks/use-asset-price";
-import { useAssetSearch } from "@/hooks/use-asset-search";
+import { lookupAssetFromApi } from "@/lib/portfolio/asset-search-client";
 import { CurrencyAmountInput } from "@/components/retirement/currency-amount-input";
 import { convertFromUsd, convertToUsd } from "@/lib/portfolio/prices/fx";
 import type { DisplayCurrency, FxRates } from "@/types/currency";
@@ -70,7 +70,6 @@ export function AddRetirementAssetDialog({
   const [quantity, setQuantity] = useState("");
   const [unitPrice, setUnitPrice] = useState("");
   const [expectedCagr, setExpectedCagr] = useState("");
-  const [showResults, setShowResults] = useState(false);
   const [priceTouched, setPriceTouched] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -81,7 +80,6 @@ export function AddRetirementAssetDialog({
   const [annualContribution, setAnnualContribution] = useState(0);
 
   const isSearchMode = mode === "stock" || mode === "crypto";
-  const { results, isSearching } = useAssetSearch(query, mode, isSearchMode);
 
   const { price: livePrice, isLoading: isPriceLoading } =
     useAssetPrice(selectedAsset);
@@ -94,7 +92,6 @@ export function AddRetirementAssetDialog({
     setQuantity("");
     setUnitPrice("");
     setExpectedCagr(String(DEFAULT_CAGR_BY_TYPE.stock));
-    setShowResults(false);
     setPriceTouched(false);
     setSubmitError(null);
     setCustomSymbol("");
@@ -121,7 +118,6 @@ export function AddRetirementAssetDialog({
   function handleSelectAsset(asset: AssetCatalogItem) {
     setSelectedAsset(asset);
     setQuery(asset.symbol);
-    setShowResults(false);
     setPriceTouched(false);
   }
 
@@ -253,59 +249,29 @@ export function AddRetirementAssetDialog({
         <div className="space-y-4 pt-2">
           {isSearchMode && (
             <div className="space-y-2">
-              <Label>Search asset</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setSelectedAsset(null);
-                    setShowResults(true);
-                  }}
-                  onFocus={() => setShowResults(true)}
-                  placeholder="Search ticker or name…"
-                  className="pl-9"
-                />
-                {showResults && query.length >= 1 && (
-                  <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-border bg-popover shadow-lg">
-                    {isSearching ? (
-                      <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-                        <Loader2 className="size-4 animate-spin" />
-                        Searching…
-                      </div>
-                    ) : results.length === 0 ? (
-                      <p className="px-3 py-4 text-sm text-muted-foreground">
-                        No results found.
-                      </p>
-                    ) : (
-                      results.map((asset) => (
-                        <button
-                          key={`${asset.symbol}-${asset.priceId ?? ""}`}
-                          type="button"
-                          className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/60"
-                          onClick={() => handleSelectAsset(asset)}
-                        >
-                          <AssetLogo
-                            symbol={asset.symbol}
-                            name={asset.name}
-                            type={mode}
-                            logoUrl={asset.logoUrl}
-                            priceId={asset.priceId}
-                            size="sm"
-                          />
-                          <div className="min-w-0">
-                            <p className="font-medium">{asset.symbol}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {asset.name}
-                            </p>
-                          </div>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
+              <Label htmlFor="retire-asset-search">Search asset</Label>
+              <TickerAutocomplete
+                id="retire-asset-search"
+                value={query}
+                onValueChange={(next) => {
+                  setQuery(next);
+                  setSelectedAsset(null);
+                }}
+                onSelect={handleSelectAsset}
+                onSubmitTyped={async (raw) => {
+                  if (mode !== "stock" && mode !== "crypto") return;
+                  try {
+                    const asset = await lookupAssetFromApi(raw, mode);
+                    if (asset) handleSelectAsset(asset);
+                  } catch {
+                    // Keep the typed query so the rest of the form stays put.
+                  }
+                }}
+                assetType={mode === "crypto" ? "crypto" : "stock"}
+                enabled={open && isSearchMode}
+                placeholder="Search ticker or name…"
+                ariaLabel="Search ticker or name"
+              />
               {selectedAsset && (
                 <div className="flex items-center gap-3 rounded-lg border border-border/70 bg-muted/20 p-3">
                   <AssetLogo

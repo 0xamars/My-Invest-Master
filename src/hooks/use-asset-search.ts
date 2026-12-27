@@ -1,51 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { uiErrorMessage } from "@/lib/market-data/display-gate";
 import { searchAssetsFromApi } from "@/lib/portfolio/asset-search-client";
+import {
+  createLatestRequestGate,
+  normalizeTickerSearchQuery,
+  TICKER_AUTOCOMPLETE_DEBOUNCE_MS,
+} from "@/lib/ticker/autocomplete";
 import type { AssetCatalogItem, AssetType } from "@/types/portfolio";
-
-const DEBOUNCE_MS = 350;
 
 export function useAssetSearch(query: string, type: AssetType, enabled: boolean) {
   const [results, setResults] = useState<AssetCatalogItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const gateRef = useRef(createLatestRequestGate());
 
   useEffect(() => {
-    const trimmed = query.trim();
+    const trimmed = normalizeTickerSearchQuery(query);
     if (!enabled || !trimmed) {
+      gateRef.current.next();
       setResults([]);
       setIsSearching(false);
       setError(null);
       return;
     }
 
-    let cancelled = false;
+    const requestId = gateRef.current.next();
+    const controller = new AbortController();
     setIsSearching(true);
     setError(null);
 
-    const timeout = setTimeout(async () => {
-      try {
-        const data = await searchAssetsFromApi(trimmed, type);
-        if (!cancelled) {
+    const timeout = window.setTimeout(() => {
+      void searchAssetsFromApi(trimmed, type, controller.signal)
+        .then((data) => {
+          if (!gateRef.current.isCurrent(requestId)) return;
           setResults(data);
-        }
-      } catch (err) {
-        if (!cancelled) {
+        })
+        .catch((err: unknown) => {
+          if (controller.signal.aborted) return;
+          if (!gateRef.current.isCurrent(requestId)) return;
           setError(uiErrorMessage(err, "Search failed. Please try again."));
           setResults([]);
-        }
-      } finally {
-        if (!cancelled) {
+        })
+        .finally(() => {
+          if (!gateRef.current.isCurrent(requestId)) return;
           setIsSearching(false);
-        }
-      }
-    }, DEBOUNCE_MS);
+        });
+    }, TICKER_AUTOCOMPLETE_DEBOUNCE_MS);
 
     return () => {
-      cancelled = true;
-      clearTimeout(timeout);
+      controller.abort();
+      window.clearTimeout(timeout);
     };
   }, [query, type, enabled]);
 
