@@ -2,17 +2,17 @@ import { NextResponse } from "next/server";
 import { getNarrativeTimeoutMs, resolveAiFeature } from "@/lib/ai/config";
 import { getNarrativeBundle } from "@/lib/analysis/narrative/generate";
 import { fallbackNarrativeBundle } from "@/lib/analysis/narrative/parse";
-import type { NarrativeContext } from "@/lib/analysis/narrative/types";
+import { buildServerNarrativeContext } from "@/lib/analysis/narrative/server-context";
 import { requireAssistantAuth } from "@/lib/assistant/auth";
+import { fmpDisplayDeniedResponse } from "@/lib/market-data/display-gate-server";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-function isContext(value: unknown): value is NarrativeContext {
-  if (!value || typeof value !== "object") return false;
-  const o = value as Partial<NarrativeContext>;
-  return typeof o.symbol === "string" && o.symbol.trim().length > 0 && !!o.scores;
+function cleanSymbol(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  return raw.toUpperCase().replace(/[^A-Z0-9.-]/g, "");
 }
 
 export async function POST(request: Request) {
@@ -23,6 +23,14 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+
+  const denied = await fmpDisplayDeniedResponse({
+    bundle: null,
+    source: "fallback",
+    configured: false,
+    model: null,
+  });
+  if (denied) return denied;
 
   const rate = checkRateLimit(`analysis-narrative:${auth.userId ?? "anon"}`, {
     max: 60,
@@ -37,26 +45,29 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { context?: unknown };
+  let body: { symbol?: unknown; context?: { symbol?: unknown } };
   try {
-    body = (await request.json()) as { context?: unknown };
+    body = (await request.json()) as {
+      symbol?: unknown;
+      context?: { symbol?: unknown };
+    };
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  if (!isContext(body.context)) {
-    return NextResponse.json(
-      { error: "A valid narrative context is required." },
-      { status: 400 },
-    );
-  }
-
-  const symbol = body.context.symbol.toUpperCase().replace(/[^A-Z0-9.-]/g, "");
+  const symbol = cleanSymbol(body.symbol ?? body.context?.symbol);
   if (!symbol) {
     return NextResponse.json({ error: "Symbol is required." }, { status: 400 });
   }
 
-  const ctx = { ...body.context, symbol };
+  const ctx = await buildServerNarrativeContext(symbol);
+  if (!ctx) {
+    return NextResponse.json(
+      { error: "Narrative context is unavailable for this symbol." },
+      { status: 404 },
+    );
+  }
+
   const budgetMs = getNarrativeTimeoutMs() + 3_000;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -70,7 +81,10 @@ export async function POST(request: Request) {
         );
       }),
     ]);
-    return NextResponse.json(result);
+    return NextResponse.json({
+      ...result,
+      periodLabel: ctx.datedFacts?.periodLabel ?? null,
+    });
   } catch (error) {
     const timedOut =
       error instanceof Error && /timed out/i.test(error.message);
@@ -89,6 +103,7 @@ export async function POST(request: Request) {
       configured: true,
       model: configuredModel,
       error: timedOut ? "timeout" : "unavailable",
+      periodLabel: ctx.datedFacts?.periodLabel ?? null,
     });
   } finally {
     if (timer) clearTimeout(timer);

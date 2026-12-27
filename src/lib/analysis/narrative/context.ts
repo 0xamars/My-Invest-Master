@@ -5,8 +5,14 @@ import { sbcBurdenLabel } from "@/lib/analysis/rating/sbc";
 import type {
   NarrativeContext,
   NarrativeCopyLanguage,
+  NarrativeDatedFacts,
   NarrativeMetricSnap,
 } from "@/lib/analysis/narrative/types";
+import {
+  formatFactMoney,
+  formatFactPct,
+  valuationLooksRich,
+} from "@/lib/analysis/narrative/server-facts";
 import { extractPackageFacts } from "@/lib/analysis/narrative/outlook-facts";
 import { issuerLockSnapshot } from "@/lib/analysis/narrative/outlook-lock";
 import {
@@ -151,6 +157,7 @@ export function buildNarrativeContext(input: {
   recentEvents?: NarrativeContext["recentEvents"];
   forecast?: AnalysisForecast | null;
   price?: number | null;
+  datedFacts?: NarrativeDatedFacts | null;
 }): NarrativeContext {
   const { rating } = input;
   const f = rating.fundamental;
@@ -229,14 +236,43 @@ export function buildNarrativeContext(input: {
         sectorKey: f.classification.sectorKey,
       }),
     ),
-    copyLanguage: inferCopyLanguage({
-      capitalOverlay: f.classification.businessModel,
-      financialStrength: fs,
-      profitability: pr,
-      growth: gr,
-      valuation: va,
-    }),
+    copyLanguage: applyDatedCopyLanguage(
+      inferCopyLanguage({
+        capitalOverlay: f.classification.businessModel,
+        financialStrength: fs,
+        profitability: pr,
+        growth: gr,
+        valuation: va,
+      }),
+      input.datedFacts ?? null,
+    ),
+    datedFacts: input.datedFacts ?? null,
   };
+}
+
+function applyDatedCopyLanguage(
+  copy: NarrativeCopyLanguage,
+  facts: NarrativeDatedFacts | null,
+): NarrativeCopyLanguage {
+  if (!facts) return copy;
+  const next = { ...copy };
+  if (facts.cashClass === "heavy_capex_generator") next.cash = "heavy_capex";
+  else if (facts.cashClass === "cash_burner") next.cash = "burning";
+  else if (facts.cashClass === "converting") next.cash = "converting";
+  if (facts.companyKind === "unprofitable") next.earnings = "unprofitable";
+  const rich = valuationLooksRich({
+    trailingPe: facts.trailingPe,
+    priceToSales: facts.priceToSales,
+    revenueGrowth: facts.revenueGrowthTtm,
+    earningsPositive: facts.netMargin != null && facts.netMargin > 0,
+    fcfPositive: facts.freeCashFlow != null && facts.freeCashFlow > 0,
+  });
+  if (!rich && (next.valuationConstraint === "expensive" || next.valuationConstraint === "full")) {
+    next.valuationConstraint = "not_the_story";
+  } else if (rich) {
+    next.valuationConstraint = "expensive";
+  }
+  return next;
 }
 
 /** Slim snapshot for the model — enough to ground, not a ratio dump. */
@@ -283,6 +319,67 @@ export function toNarrativePromptSnapshot(ctx: NarrativeContext) {
     valuationLanguage: ctx.valuationLanguage,
     streetTarget: ctx.streetTarget,
     copyLanguage: ctx.copyLanguage,
+    packageFacts: ctx.packageFacts,
+    datedFacts: promptDatedFacts(ctx.datedFacts ?? null),
+  };
+}
+
+function promptDatedFacts(facts: NarrativeDatedFacts | null) {
+  if (!facts) return null;
+  const currency = facts.currency;
+  return {
+    currency,
+    dataThrough: facts.dataThrough,
+    periodLabel: facts.periodLabel,
+    growthPeriod: facts.growthPeriod,
+    growth: {
+      revenueTtmYoy: formatFactPct(facts.revenueGrowthTtm),
+      revenueMrqYoy: formatFactPct(facts.revenueGrowthMrq),
+      earningsTtmYoy: formatFactPct(facts.earningsGrowthTtm),
+      earningsMrqYoy: formatFactPct(facts.earningsGrowthMrq),
+      fcfTtmYoy: formatFactPct(facts.fcfGrowthTtm),
+      fcfMrqYoy: formatFactPct(facts.fcfGrowthMrq),
+      forwardRevenueFyVsFy: formatFactPct(facts.forwardRevenueGrowth),
+      forwardEpsFyVsFy: formatFactPct(facts.forwardEpsGrowth),
+    },
+    margins: {
+      gross: formatFactPct(facts.grossMargin),
+      operating: formatFactPct(facts.operatingMargin),
+      net: formatFactPct(facts.netMargin),
+      priorGross: formatFactPct(facts.priorGrossMargin),
+      priorOperating: formatFactPct(facts.priorOperatingMargin),
+      priorNet: formatFactPct(facts.priorNetMargin),
+    },
+    cashFlow: {
+      operatingCashFlow: formatFactMoney(facts.operatingCashFlow, currency),
+      capitalExpenditure: formatFactMoney(facts.capitalExpenditure, currency),
+      freeCashFlow: formatFactMoney(facts.freeCashFlow, currency),
+      cashClass: facts.cashClass,
+    },
+    valuation: {
+      trailingPe: facts.trailingPe,
+      forwardPe: facts.forwardPe,
+      priceToSales: facts.priceToSales,
+      evToSales: facts.evToSales,
+      pctOff52wHigh: formatFactPct(facts.pctOff52wHigh),
+    },
+    balanceSheet: {
+      cashAndShortTermInvestments: formatFactMoney(
+        facts.cashAndShortTermInvestments,
+        currency,
+      ),
+      totalDebt: formatFactMoney(facts.totalDebt, currency),
+      shareCountDilutionYoy: formatFactPct(facts.shareCountDilutionYoy),
+      runwayYears:
+        facts.runwayYears != null ? Number(facts.runwayYears.toFixed(1)) : null,
+    },
+    nextEarningsDate: facts.nextEarningsDate,
+    companyKind: facts.companyKind,
+    segments: facts.segments.map((s) => ({
+      name: s.name,
+      share: formatFactPct(s.share),
+      kind: s.kind,
+    })),
   };
 }
 

@@ -1,7 +1,9 @@
-import { buildNarrativeContext } from "@/lib/analysis/narrative/context";
 import { getNarrativeBundle } from "@/lib/analysis/narrative/generate";
+import { buildServerNarrativeContext } from "@/lib/analysis/narrative/server-context";
+import type { NarrativeContext } from "@/lib/analysis/narrative/types";
 import { buildInvestSalsaRating } from "@/lib/analysis/rating";
 import type { InvestSalsaRating } from "@/lib/analysis/rating/types";
+import type { AnalysisForecast } from "@/lib/analysis/forecast";
 import { FMP_DISPLAY_UNAVAILABLE } from "@/lib/market-data/display-gate";
 import { isFmpDisplayAllowed } from "@/lib/market-data/display-gate-server";
 import { getAnalysisPackage } from "@/lib/market-data/warehouse";
@@ -55,28 +57,18 @@ function emptyCompany(
  */
 async function loadDiscoverSections(
   symbol: string,
-  rating: InvestSalsaRating,
-  input: {
-    name: string | null;
-    description: string | null;
-    price: number | null;
-    recentEvents: Parameters<typeof buildNarrativeContext>[0]["recentEvents"];
-    forecast: Parameters<typeof buildNarrativeContext>[0]["forecast"];
-  },
 ): Promise<DiscoverSections> {
   if (!isDiscoverAiEnabled()) {
     return discoverSections({ enabled: false, narrative: null });
   }
   try {
-    const ctx = buildNarrativeContext({
-      symbol,
-      name: input.name,
-      description: input.description,
-      rating,
-      recentEvents: input.recentEvents,
-      forecast: input.forecast,
-      price: input.price,
-    });
+    const ctx = await buildServerNarrativeContext(symbol);
+    if (!ctx) {
+      return {
+        ...discoverSections({ enabled: false, narrative: null }),
+        omitted: true,
+      };
+    }
     const result = await getNarrativeBundle(ctx);
     return discoverSections({
       enabled: true,
@@ -96,8 +88,8 @@ export type DiscoverFacts = {
   description: string | null;
   price: number | null;
   rating: InvestSalsaRating;
-  recentEvents: Parameters<typeof buildNarrativeContext>[0]["recentEvents"];
-  forecast: Parameters<typeof buildNarrativeContext>[0]["forecast"];
+  recentEvents: NarrativeContext["recentEvents"];
+  forecast: AnalysisForecast | null;
   sources: PackageDatasetStatus["source"][];
 };
 
@@ -184,13 +176,7 @@ export async function loadDiscoverCompany(
     }
 
     const view = discoverRatingView(facts.rating);
-    const sections = await loadDiscoverSections(upper, facts.rating, {
-      name: facts.name,
-      description: facts.description,
-      price: facts.price,
-      recentEvents: facts.recentEvents,
-      forecast: facts.forecast,
-    });
+    const sections = await loadDiscoverSections(upper);
 
     return {
       symbol: upper,

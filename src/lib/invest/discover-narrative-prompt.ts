@@ -1,4 +1,5 @@
-import { buildNarrativeContext, toNarrativePromptSnapshot } from "@/lib/analysis/narrative/context";
+import { toNarrativePromptSnapshot } from "@/lib/analysis/narrative/context";
+import { buildServerNarrativeContext } from "@/lib/analysis/narrative/server-context";
 import {
   buildNarrativeUserMessage,
   NARRATIVE_BUNDLE_SYSTEM,
@@ -34,15 +35,8 @@ export async function buildDiscoverNarrativePrompt(
 ): Promise<DiscoverNarrativePrompt | null> {
   const facts = await loadDiscoverFacts(symbol);
   if (!facts || !discoverFactsHaveCopy(facts)) return null;
-  const ctx = buildNarrativeContext({
-    symbol: facts.symbol,
-    name: facts.name,
-    description: facts.description,
-    rating: facts.rating,
-    recentEvents: facts.recentEvents,
-    forecast: facts.forecast,
-    price: facts.price,
-  });
+  const ctx = await buildServerNarrativeContext(facts.symbol);
+  if (!ctx) return null;
   return {
     symbol: facts.symbol,
     system: NARRATIVE_BUNDLE_SYSTEM,

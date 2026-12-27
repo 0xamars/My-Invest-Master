@@ -18,6 +18,16 @@ import { computeAltmanZ } from "@/lib/market-data/fmp/fundamentals";
 import { num } from "@/lib/market-data/fmp/client";
 import type { JsonRow } from "@/lib/market-data/warehouse/types";
 import { nearestFutureEstimate } from "@/lib/market-data/warehouse/estimate-outlook";
+import {
+  growthPeriodLabel,
+  lastCompletedFiscalActual,
+  likeForLikeForwardGrowth,
+  mrqYoyGrowth,
+  resolveTrailingGrowth,
+  ttmFcfMargin,
+  ttmFreeCashFlow,
+  type GrowthPeriodTag,
+} from "@/lib/market-data/warehouse/growth-math";
 
 type Row = JsonRow;
 
@@ -585,13 +595,16 @@ export function resolveEffectiveTtm(input: {
     cashflowQuarter: input.cashflowQuarter,
   });
 
-  const income = nativeInc ?? constructed?.income ?? null;
+  // Prefer constructed quarterly TTM for flow statements when 4 quarters exist.
+  // Native TTM endpoints can lag or reflect the last completed fiscal year,
+  // which mislabels TTM growth, FCF, and FCF margin.
+  const income = constructed?.income ?? nativeInc ?? null;
   const balance = nativeBal ?? constructed?.balance ?? null;
-  const cashflow = nativeCf ?? constructed?.cashflow ?? null;
+  const cashflow = constructed?.cashflow ?? nativeCf ?? null;
 
-  const usedConstructedInc = !nativeInc && Boolean(constructed?.income);
+  const usedConstructedInc = Boolean(constructed?.income);
   const usedConstructedBal = !nativeBal && Boolean(constructed?.balance);
-  const usedConstructedCf = !nativeCf && Boolean(constructed?.cashflow);
+  const usedConstructedCf = Boolean(constructed?.cashflow);
   const anyNative = Boolean(nativeInc || nativeBal || nativeCf);
   const anyConstructed =
     usedConstructedInc || usedConstructedBal || usedConstructedCf;
@@ -1086,9 +1099,6 @@ export function buildFundamentalInputsFromPackage(input: {
     .slice(0, 5);
   const fcfStability = fcfStabilityScore(fcfSeries);
   let fcfGrowth: number | null = null;
-  if (fcfSeries.length >= 2 && fcfSeries[1] !== 0) {
-    fcfGrowth = (fcfSeries[0]! - fcfSeries[1]!) / Math.abs(fcfSeries[1]!);
-  }
 
   const marketCap =
     input.profile.marketCap ??
@@ -1335,6 +1345,23 @@ export function buildFundamentalInputsFromPackage(input: {
     ),
     notes: qualityNotes,
   });
+  if (period === "ttm") {
+    const quarterlyFcfMargin = ttmFcfMargin(
+      input.incomeQuarter,
+      input.cashflowQuarter,
+    );
+    if (quarterlyFcfMargin != null) {
+      if (
+        fcfMargin != null &&
+        Math.abs(fcfMargin - quarterlyFcfMargin) > 0.02
+      ) {
+        qualityNotes.push(
+          `FCF margin: using last-four-quarter TTM (${(quarterlyFcfMargin * 100).toFixed(1)}%) over the prior snapshot (${(fcfMargin * 100).toFixed(1)}%).`,
+        );
+      }
+      fcfMargin = quarterlyFcfMargin;
+    }
+  }
   const ocfMarginStmt =
     operatingCashflow != null &&
     revenueForMargins != null &&
@@ -1579,7 +1606,7 @@ export function buildFundamentalInputsFromPackage(input: {
       ? enterpriseValue / ebit
       : null);
 
-  // Growth: same-period YoY when possible; package growth as annual-style actuals
+  // Growth: TTM YoY from quarterly sums when 8 quarters exist; FY only as fallback.
   const priorIncome =
     period === "quarter"
       ? input.incomeQuarter[4] ?? input.incomeQuarter[1] ?? null
@@ -1626,25 +1653,96 @@ export function buildFundamentalInputsFromPackage(input: {
   const statementRevenueGrowth = yoyGrowth(rev0, rev1);
   const statementEarningsGrowth = yoyGrowth(eps0, eps1);
 
-  // Prefer package growth for TTM/annual; for quarter prefer statement YoY first
-  const revenueGrowth =
-    period === "quarter"
-      ? statementRevenueGrowth ?? pkgRevenueGrowth
-      : pkgRevenueGrowth ?? statementRevenueGrowth;
-  const earningsGrowth =
-    period === "quarter"
-      ? statementEarningsGrowth ?? pkgEarningsGrowth ?? pkgOpIncomeGrowth
-      : pkgEarningsGrowth ?? statementEarningsGrowth ?? pkgOpIncomeGrowth;
-  if (pkgFcfGrowth != null && period !== "quarter") {
-    fcfGrowth = pkgFcfGrowth;
-  } else if (period === "quarter") {
-    const qFcf0 = pick(cf0, "freeCashFlow");
-    const qFcf1 = pick(
-      input.cashflowQuarter[4] ?? input.cashflowQuarter[1] ?? null,
-      "freeCashFlow",
-    );
-    const qGrowth = yoyGrowth(qFcf0, qFcf1);
-    if (qGrowth != null) fcfGrowth = qGrowth;
+  const incomeQuarters = input.incomeQuarter.filter((r) => r && r.__empty !== true);
+  const cashflowQuarters = input.cashflowQuarter.filter(
+    (r) => r && r.__empty !== true,
+  );
+
+  const resolvedRevenue = resolveTrailingGrowth({
+    quarters: incomeQuarters,
+    annual: incomeAnnual,
+    packageGrowth: pkgRevenueGrowth,
+    keys: ["revenue"],
+  });
+  const resolvedEarnings = resolveTrailingGrowth({
+    quarters: incomeQuarters,
+    annual: incomeAnnual,
+    packageGrowth: pkgEarningsGrowth,
+    keys: ["epsdiluted", "eps", "netIncome"],
+  });
+  const resolvedFcf = resolveTrailingGrowth({
+    quarters: cashflowQuarters,
+    annual: cashflowAnnual,
+    packageGrowth: pkgFcfGrowth,
+    keys: ["freeCashFlow"],
+  });
+  const resolvedOp = resolveTrailingGrowth({
+    quarters: incomeQuarters,
+    annual: incomeAnnual,
+    packageGrowth: pkgOpIncomeGrowth,
+    keys: ["operatingIncome", "ebit"],
+  });
+
+  const revenueGrowthMrq = mrqYoyGrowth(incomeQuarters, "revenue");
+  const earningsGrowthMrq = mrqYoyGrowth(
+    incomeQuarters,
+    "epsdiluted",
+    "eps",
+    "netIncome",
+  );
+  const fcfGrowthMrq = mrqYoyGrowth(cashflowQuarters, "freeCashFlow");
+  const operatingIncomeGrowthMrq = mrqYoyGrowth(
+    incomeQuarters,
+    "operatingIncome",
+    "ebit",
+  );
+
+  let revenueGrowth: number | null;
+  let earningsGrowth: number | null;
+  let operatingIncomeGrowth: number | null;
+  let growthPeriod: GrowthPeriodTag | null = null;
+
+  if (period === "quarter") {
+    revenueGrowth = statementRevenueGrowth ?? revenueGrowthMrq ?? pkgRevenueGrowth;
+    earningsGrowth =
+      statementEarningsGrowth ??
+      earningsGrowthMrq ??
+      pkgEarningsGrowth ??
+      pkgOpIncomeGrowth;
+    operatingIncomeGrowth =
+      mrqYoyGrowth(incomeQuarters, "operatingIncome", "ebit") ?? pkgOpIncomeGrowth;
+    const qFcf = mrqYoyGrowth(cashflowQuarters, "freeCashFlow");
+    if (qFcf != null) fcfGrowth = qFcf;
+    else if (resolvedFcf.value != null) fcfGrowth = resolvedFcf.value;
+    growthPeriod = "mrq";
+  } else {
+    revenueGrowth = resolvedRevenue.value ?? statementRevenueGrowth;
+    earningsGrowth =
+      resolvedEarnings.value ?? statementEarningsGrowth ?? pkgOpIncomeGrowth;
+    operatingIncomeGrowth = resolvedOp.value ?? pkgOpIncomeGrowth;
+    fcfGrowth = resolvedFcf.value;
+    if (fcfGrowth == null) {
+      const latestFcf = ttmFreeCashFlow(cashflowQuarters);
+      const priorFcf =
+        cashflowQuarters.length >= 8
+          ? ttmFreeCashFlow(cashflowQuarters.slice(4, 8))
+          : null;
+      const ttmFcfGrowth = yoyGrowth(latestFcf, priorFcf);
+      if (ttmFcfGrowth != null) {
+        fcfGrowth = ttmFcfGrowth;
+        if (!growthPeriod) growthPeriod = "ttm";
+      } else if (fcfSeries.length >= 2 && fcfSeries[1] !== 0) {
+        fcfGrowth =
+          (fcfSeries[0]! - fcfSeries[1]!) / Math.abs(fcfSeries[1]!);
+        if (!growthPeriod) growthPeriod = "fy";
+      }
+    }
+    growthPeriod =
+      resolvedRevenue.period ??
+      resolvedEarnings.period ??
+      resolvedFcf.period ??
+      growthPeriod ??
+      (period === "annual" ? "fy" : null);
   }
 
   // True geometric 3Y CAGR only (≥4 annual points, both ends > 0).
@@ -1661,40 +1759,41 @@ export function buildFundamentalInputsFromPackage(input: {
   const revenueGrowth3y = geometricCagr3y(annualRevSeries);
   const earningsGrowth3y = geometricCagr3y(annualEpsSeries);
   const operatingGrowth3y = geometricCagr3y(annualOpSeries);
-  const operatingIncomeGrowth = pkgOpIncomeGrowth;
-
   const growthSourceParts: string[] = [];
+  if (growthPeriod) {
+    growthSourceParts.push(growthPeriodLabel(growthPeriod));
+  }
+  if (revenueGrowthMrq != null) {
+    growthSourceParts.push("MRQ YoY also computed");
+  }
   if (
-    period !== "quarter" &&
+    growthPeriod === "fy" &&
     (pkgRevenueGrowth != null || pkgEarningsGrowth != null || pkgFcfGrowth != null)
   ) {
-    growthSourceParts.push("FMP growth package");
-  }
-  if (statementRevenueGrowth != null || statementEarningsGrowth != null) {
-    growthSourceParts.push(`${period} statement YoY`);
+    growthSourceParts.push("FMP growth package fallback");
   }
   const growthSourceNote =
     growthSourceParts.length > 0
       ? `Growth sourced from ${growthSourceParts.join(" + ")} (Fundamental Period: ${period.toUpperCase()}).`
       : revenueGrowth == null && earningsGrowth == null
-        ? "Growth rates unavailable — package growth and statement YoY both empty."
+        ? "Growth rates unavailable — quarterly TTM, FY statements, and package growth were empty."
         : null;
 
-  const fy1 =
-    nearestFutureEstimate(input.estimates ?? [], "annual") ??
-    nearestFutureEstimate(input.estimates ?? [], "quarter");
-  const estRevenueAvg = fy1?.revenueAvg ?? null;
-  const revenueEstimateGrowth =
-    estRevenueAvg != null && rev0 != null && rev0 !== 0
-      ? (estRevenueAvg - rev0) / Math.abs(rev0)
-      : null;
+  const fy1 = nearestFutureEstimate(input.estimates ?? [], "annual");
+  const lastFyRevenue = lastCompletedFiscalActual(incomeAnnual, "revenue");
+  const lastFyEps = lastCompletedFiscalActual(
+    incomeAnnual,
+    "epsdiluted",
+    "eps",
+  );
+  const revenueEstimateGrowth = likeForLikeForwardGrowth(
+    fy1?.revenueAvg ?? null,
+    lastFyRevenue,
+  );
   const forwardEps = fy1?.epsAvg ?? null;
   const earningsEstimateGrowth =
-    forwardEps != null &&
-    forwardEps > 0 &&
-    eps0 != null &&
-    eps0 !== 0
-      ? (forwardEps - eps0) / Math.abs(eps0)
+    forwardEps != null && forwardEps > 0
+      ? likeForLikeForwardGrowth(forwardEps, lastFyEps)
       : null;
 
   /**
@@ -1891,6 +1990,11 @@ export function buildFundamentalInputsFromPackage(input: {
     earningsGrowth,
     fcfGrowth,
     operatingIncomeGrowth,
+    revenueGrowthMrq,
+    earningsGrowthMrq,
+    fcfGrowthMrq,
+    operatingIncomeGrowthMrq,
+    growthPeriod,
     revenueGrowth3y,
     earningsGrowth3y,
     operatingGrowth3y,
