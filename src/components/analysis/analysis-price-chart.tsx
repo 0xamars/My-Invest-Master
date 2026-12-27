@@ -66,10 +66,10 @@ export function AnalysisPriceChart({
   return (
     <ChartContainer
       config={chartConfig}
-      className="aspect-[16/7] h-[240px] w-full min-w-0 sm:h-[260px]"
+      className="aspect-[16/7] h-[240px] w-full min-w-0 overflow-visible sm:h-[260px]"
       initialDimension={{ width: 640, height: 260 }}
     >
-      <AreaChart data={data} margin={{ left: 4, right: 8, top: 8, bottom: 4 }}>
+      <AreaChart data={data} margin={{ left: 8, right: 36, top: 8, bottom: 4 }}>
         <defs>
           <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={stroke} stopOpacity={0.32} />

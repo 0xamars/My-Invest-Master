@@ -167,7 +167,7 @@ export function StockPriceCard({ symbol }: { symbol: string }) {
       {showSkeleton ? (
         <Skeleton className="mt-4 h-60 w-full" />
       ) : (
-        <div className="mt-3 min-w-0">
+        <div className="mt-3 min-w-0 overflow-visible">
           {loading ? (
             <p className="mb-2 text-xs text-muted-foreground">Updating chart…</p>
           ) : null}
