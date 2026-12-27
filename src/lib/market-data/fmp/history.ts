@@ -18,6 +18,56 @@ export function normalizeOhlcTime(time: number): number {
   return time;
 }
 
+function tzOffsetMs(utcMs: number, timeZone: string): number {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(new Date(utcMs))
+      .map((part) => [part.type, part.value]),
+  );
+  const asIfUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  return asIfUtc - utcMs;
+}
+
+function zonedLocalToUtcMs(localIso: string, timeZone: string): number {
+  const asUtc = Date.parse(`${localIso}Z`);
+  if (!Number.isFinite(asUtc)) return asUtc;
+  const first = asUtc - tzOffsetMs(asUtc, timeZone);
+  return asUtc - tzOffsetMs(first, timeZone);
+}
+
+/**
+ * FMP daily dates are calendar days. Intraday stamps are exchange-local
+ * without a zone, so treat naive datetimes as America/New_York.
+ */
+export function parseFmpMarketTime(raw: string): number {
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return Date.parse(`${trimmed}T00:00:00Z`);
+  }
+  const match = trimmed.match(
+    /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)$/,
+  );
+  if (!match) return normalizeOhlcTime(Date.parse(trimmed));
+  const clock = match[2]!.length === 5 ? `${match[2]}:00` : match[2]!;
+  return zonedLocalToUtcMs(`${match[1]}T${clock}`, "America/New_York");
+}
+
 function toBar(row: {
   date?: string;
   open?: number | null;
@@ -27,7 +77,7 @@ function toBar(row: {
   volume?: number | null;
 }): OhlcBar | null {
   if (!row.date) return null;
-  const time = normalizeOhlcTime(Date.parse(row.date));
+  const time = normalizeOhlcTime(parseFmpMarketTime(row.date));
   const close = num(row.close) ?? num((row as { price?: unknown }).price);
   const open = num(row.open) ?? close;
   const high = num(row.high) ?? close;

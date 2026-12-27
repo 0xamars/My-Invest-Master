@@ -195,6 +195,23 @@ export function historyCoversRange(
   return points[0]!.time <= start + 21 * DAY_MS;
 }
 
+/** Evenly spaced real timestamps so axis labels stay unique and uncrowded. */
+export function pickPriceChartTicks(
+  points: PriceChartPoint[],
+  maxTicks = 5,
+): number[] {
+  if (points.length === 0) return [];
+  const cap = Math.max(2, maxTicks);
+  if (points.length <= cap) return points.map((point) => point.time);
+  const ticks: number[] = [];
+  for (let i = 0; i < cap; i += 1) {
+    const index = Math.round((i * (points.length - 1)) / (cap - 1));
+    const time = points[index]!.time;
+    if (ticks[ticks.length - 1] !== time) ticks.push(time);
+  }
+  return ticks;
+}
+
 export function formatPriceChartAxisTick(
   time: number,
   range: PriceChartRange,

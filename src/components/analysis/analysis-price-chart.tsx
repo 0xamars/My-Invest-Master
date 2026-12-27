@@ -13,6 +13,7 @@ import {
   formatPriceChartAxisTick,
   formatPriceChartTooltipTime,
   periodDelta,
+  pickPriceChartTicks,
   type PriceChartRange,
 } from "@/lib/analysis/price-chart";
 import { formatPrice } from "@/lib/portfolio/format";
@@ -54,12 +55,13 @@ export function AnalysisPriceChart({
     );
   }
 
+  const chartRange = range as PriceChartRange;
   const data = points.map((p) => ({
     time: p.time,
     close: p.close,
-    label: formatPriceChartAxisTick(p.time, range as PriceChartRange),
-    tooltipTime: formatPriceChartTooltipTime(p.time, range as PriceChartRange),
+    tooltipTime: formatPriceChartTooltipTime(p.time, chartRange),
   }));
+  const ticks = pickPriceChartTicks(points, chartRange === "1D" ? 4 : 5);
 
   return (
     <ChartContainer
@@ -67,7 +69,7 @@ export function AnalysisPriceChart({
       className="aspect-[16/7] h-[240px] w-full min-w-0 sm:h-[260px]"
       initialDimension={{ width: 640, height: 260 }}
     >
-      <AreaChart data={data} margin={{ left: 0, right: 4, top: 8, bottom: 0 }}>
+      <AreaChart data={data} margin={{ left: 4, right: 8, top: 8, bottom: 4 }}>
         <defs>
           <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={stroke} stopOpacity={0.32} />
@@ -76,12 +78,18 @@ export function AnalysisPriceChart({
         </defs>
         <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
         <XAxis
-          dataKey="label"
+          dataKey="time"
+          type="number"
+          domain={["dataMin", "dataMax"]}
+          ticks={ticks}
           tickLine={false}
           axisLine={false}
-          minTickGap={range === "1D" ? 36 : 28}
-          interval="preserveStartEnd"
+          minTickGap={24}
+          interval={0}
           tick={{ fill: "var(--chart-axis)", fontSize: 10 }}
+          tickFormatter={(value: number) =>
+            formatPriceChartAxisTick(value, chartRange)
+          }
         />
         <YAxis
           domain={["auto", "auto"]}

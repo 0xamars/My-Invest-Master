@@ -2,12 +2,14 @@
  * Company Price chart ranges: slice, delta, downsample, latest session.
  *   npx tsx --tsconfig tsconfig.json scripts/test-price-chart-unit.mts
  */
+import { parseFmpMarketTime } from "../src/lib/market-data/fmp/history.ts";
 import {
   DEFAULT_PRICE_CHART_RANGE,
   downsampleWeekly,
   historyCoversRange,
   latestSessionPoints,
   parsePriceChartRange,
+  pickPriceChartTicks,
   periodDelta,
   prepareChartPoints,
   priceChartPeriodLabel,
@@ -32,6 +34,19 @@ function dailySeries(count: number, startClose = 100, step = 0.25) {
   }
   return points;
 }
+
+assert(
+  parseFmpMarketTime("2026-12-25") === Date.parse("2026-12-25T00:00:00Z"),
+  "daily FMP dates stay UTC midnight",
+);
+assert(
+  new Date(parseFmpMarketTime("2026-12-25 09:30:00")).toLocaleTimeString("en-US", {
+    timeZone: "America/New_York",
+    hour: "numeric",
+    minute: "2-digit",
+  }) === "9:30 AM",
+  "naive FMP intraday stamps are America/New_York",
+);
 
 assert(parsePriceChartRange(null) === "1Y", "missing range defaults to 1Y");
 assert(parsePriceChartRange("MAX") === "MAX", "MAX is a valid range");
@@ -156,6 +171,20 @@ assert(
 assert(
   historyCoversRange(dailySeries(400), "MAX", now) === false,
   "about a year of bars does not cover MAX",
+);
+
+const tickSource = dailySeries(285, 180, 0.03);
+const ticks = pickPriceChartTicks(tickSource, 5);
+assert(ticks.length === 5, "axis keeps five ticks on a long series");
+assert(ticks[0] === tickSource[0]!.time, "axis ticks start at the first point");
+assert(
+  ticks[ticks.length - 1] === tickSource[tickSource.length - 1]!.time,
+  "axis ticks end at the last point",
+);
+assert(new Set(ticks).size === ticks.length, "axis ticks stay unique");
+assert(
+  pickPriceChartTicks(tickSource.slice(0, 3), 5).length === 3,
+  "short series keeps every timestamp as a tick",
 );
 
 console.log("price chart unit tests passed");
