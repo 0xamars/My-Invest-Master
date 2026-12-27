@@ -233,6 +233,16 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await expect(page.locator("[data-past-chart='grossMargin'] svg")).toBeVisible();
   const price = page.getByRole("region", { name: "AAPL price" });
   await expect(price.locator("svg")).toBeVisible();
+  await expect(price.getByRole("tab", { name: "1Y" })).toHaveAttribute("aria-selected", "true");
+  await expect(price.locator("[data-price-period-delta='true']")).toBeVisible();
+  await price.getByRole("tab", { name: "1M" }).click();
+  await expect(price.getByRole("tab", { name: "1M" })).toHaveAttribute("aria-selected", "true");
+  await expect(price.locator("svg")).toBeVisible();
+  await price.getByRole("tab", { name: "1D" }).click();
+  await expect(price.getByRole("tab", { name: "1D" })).toHaveAttribute("aria-selected", "true");
+  await expect(price.getByText("Latest session")).toBeVisible();
+  await expect(price.locator("svg")).toBeVisible();
+  await price.getByRole("tab", { name: "1Y" }).click();
   await expect(price.getByText("Price history unavailable")).toHaveCount(0);
   await expect(page.getByText("NO FMP PRICE HISTORY")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Score", exact: true })).toHaveCount(0);
