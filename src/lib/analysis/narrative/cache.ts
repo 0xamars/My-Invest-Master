@@ -46,6 +46,17 @@ export function narrativeCacheKey(ctx: NarrativeContext): string {
       ctx.streetTarget?.average != null
         ? Math.round(ctx.streetTarget.average)
         : null,
+    fresh: ctx.datedFacts?.dataThrough ?? ctx.period,
+    growth: ctx.datedFacts?.revenueGrowthTtm ?? null,
+    mrq: ctx.datedFacts?.revenueGrowthMrq ?? null,
+    fwd: ctx.datedFacts?.forwardRevenueGrowth ?? null,
+    gm: ctx.datedFacts?.grossMargin ?? null,
+    om: ctx.datedFacts?.operatingMargin ?? null,
+    fcf: ctx.datedFacts?.freeCashFlow ?? null,
+    ocf: ctx.datedFacts?.operatingCashFlow ?? null,
+    pe: ctx.datedFacts?.trailingPe ?? null,
+    cashClass: ctx.datedFacts?.cashClass ?? null,
+    facts: (ctx.packageFacts ?? []).map((f) => `${f.id}:${f.display}`).join("|"),
   };
   const hash = createHash("sha256")
     .update(JSON.stringify(payload))

@@ -615,7 +615,13 @@ export function computeFundamentalScore(
   const growthMetrics: MetricScore[] = [
     metric(
       "revenue_growth",
-      "Revenue growth",
+      inputs.growthPeriod === "ttm"
+        ? "Revenue growth (TTM YoY)"
+        : inputs.growthPeriod === "mrq"
+          ? "Revenue growth (MRQ YoY)"
+          : inputs.growthPeriod === "fy"
+            ? "Revenue growth (FY YoY)"
+            : "Revenue growth",
       inputs.revenueGrowth,
       formatPercentDecimal(inputs.revenueGrowth),
       revScore,
@@ -687,7 +693,7 @@ export function computeFundamentalScore(
       formatPercentDecimal(revEst),
       revEstScore,
       revEstScore != null
-        ? "Optional forward sleeve — FY1 revenue consensus vs trailing"
+        ? "Optional forward sleeve — FY1 revenue consensus vs last completed FY"
         : null,
     ),
     metric(

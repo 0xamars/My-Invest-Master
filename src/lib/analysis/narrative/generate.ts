@@ -21,6 +21,7 @@ import {
   fallbackNarrativeBundle,
   hasTradeAdvice,
   hasInaccurateValuationLanguage,
+  hasSignOrValuationContradiction,
   inventsUnlistedEvents,
   isGenericTemplate,
   isJargonHeavy,
@@ -68,7 +69,7 @@ function sanitizeCopyLanguage(raw: unknown): NarrativeCopyLanguage {
       : "unknown";
   return {
     earnings: pick(o.earnings, ["unprofitable", "profitable", "treasury_marks"]),
-    cash: pick(o.cash, ["burning", "converting"]),
+    cash: pick(o.cash, ["burning", "converting", "heavy_capex"]),
     margins: pick(o.margins, ["strong", "compressed"]),
     growth: pick(o.growth, ["elite", "solid", "slow"]),
     balanceSheet: pick(o.balanceSheet, ["fortress", "adequate", "weak"]),
@@ -137,6 +138,7 @@ function needsRewrite(
     return true;
   }
   if (isOutlookShallow(bundle, ctx)) return true;
+  if (hasSignOrValuationContradiction(bundle, ctx)) return true;
   return false;
 }
 
@@ -235,6 +237,17 @@ async function generateFresh(
       };
     }
     parsed = ensureOutlookCoverage(parsed, ctx);
+    if (needsRewrite(parsed, ctx)) {
+      logAiFallback("analysis.narrative_bundle", "validation");
+      return {
+        ok: false,
+        error: "validation",
+        bundle: fallbackNarrativeBundle(
+          "Narrative text failed a consistency check. Scores above are unchanged.",
+          ctx,
+        ),
+      };
+    }
     return { ok: true, bundle: parsed, error: null };
   } catch (error) {
     if (isTimeoutError(error)) {
@@ -314,6 +327,7 @@ export async function getNarrativeBundle(
           }
         : null,
     copyLanguage: sanitizeCopyLanguage(raw.copyLanguage),
+    datedFacts: raw.datedFacts ?? null,
   };
   const resolved = resolveAiFeature("analysis.narrative_bundle");
   const model = resolved.config.model;
@@ -331,6 +345,7 @@ export async function getNarrativeBundle(
     configured,
     model: usedModel,
     error,
+    periodLabel: ctx.datedFacts?.periodLabel ?? null,
   });
 
   const mem = readNarrativeMemory(key);

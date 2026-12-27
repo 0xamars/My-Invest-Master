@@ -44,10 +44,68 @@ export function buildFallbackOutlook(
 ): NarrativeFutureOutlook {
   const name = nameOf(ctx);
   const family = inferOutlookBusinessType(ctx);
+  const facts = ctx.datedFacts ?? null;
   const rich =
-    ctx.valuationLanguage?.basis === "includes_forward"
-      ? "The stock already prices a fair amount of expected growth from those platforms."
-      : "The stock already looks full versus today’s earnings, so those platforms have to show up.";
+    ctx.copyLanguage?.valuationConstraint === "expensive"
+      ? "The multiple is high versus current growth and cash generation."
+      : "The next leg still has to show up in reported results.";
+
+  if (facts?.companyKind === "unprofitable") {
+    const runway =
+      facts.runwayYears != null
+        ? `Cash runway is about ${facts.runwayYears.toFixed(1)} years at the current burn.`
+        : "Liquidity and the burn rate decide how long the plan can run.";
+    const dilution =
+      facts.shareCountDilutionYoy != null
+        ? `Share count changed ${((facts.shareCountDilutionYoy ?? 0) * 100).toFixed(1)}% year over year.`
+        : "Watch share-count dilution if the company funds itself with equity.";
+    const top = facts.segments[0]?.name;
+    return {
+      opportunities: [
+        item(
+          "Revenue scaling",
+          `${name} needs reported sales to keep scaling${top ? `, led by ${top}` : ""}. ${runway}`,
+        ),
+        item(
+          "Milestone conversion",
+          `Named programs and customer ramps matter only if they turn into recurring revenue.`,
+        ),
+      ],
+      risks: [
+        item("Cash runway", runway),
+        item("Dilution", dilution),
+        item(
+          "Burn stays high",
+          `If operating cash stays negative, funding risk rises even if the product story holds.`,
+        ),
+      ],
+    };
+  }
+
+  if (facts?.companyKind === "cyclical") {
+    return {
+      opportunities: [
+        item(
+          "Cycle recovery",
+          `${name} can earn more if margins move back toward its own better years, not a generic industry rebound.`,
+        ),
+        item(
+          "Mix and cost",
+          `A better mix or cost position versus its own history can lift profits faster than sales.`,
+        ),
+      ],
+      risks: [
+        item(
+          "Cycle downswing",
+          `If margins sit near the weak end of ${name}’s own cycle, earnings can fall faster than revenue.`,
+        ),
+        item(
+          "Capex timing",
+          `Spending into a downcycle can keep free cash flow weak even if volumes stabilize.`,
+        ),
+      ],
+    };
+  }
 
   if (family === "ev_energy") {
     return {

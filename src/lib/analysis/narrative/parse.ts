@@ -238,7 +238,6 @@ export function isSummaryShallow(bundle: AnalysisNarrativeBundle): boolean {
       ? bundle.summaryBullets
       : splitSummarySentences(bundle.summary);
   if (bullets.length < 4) return true;
-  if (!LOCATION_RE.test(bullets.join(" "))) return true;
   return false;
 }
 
@@ -690,7 +689,7 @@ export function isGenericTemplate(
 
 export function isRecitationHeavy(bundle: AnalysisNarrativeBundle): boolean {
   const summary = bundle.summary;
-  if (countNumericMentions(summary) >= 3) return true;
+  if (countNumericMentions(summary) >= 5) return true;
   if (PILLAR_WALK_RE.test(summary)) return true;
   const pillars = [
     bundle.pillars.financialStrength,
@@ -741,6 +740,134 @@ export function polishNarrativeBundle(
     summaryBullets,
     summary: summaryBullets.length > 0 ? summaryBullets.join(" ") : bundle.summary,
   };
+}
+
+const RICH_ON_EARNINGS_RE =
+  /\b(rich|expensive|full price|prices a lot).{0,40}(earnings|cash flow|profits)\b|\brich on (current |today'?s )?(earnings|cash flow)\b/i;
+const CASH_BURN_RE =
+  /\b(cash[- ]burn(?:ing)?|burning cash|cash[- ]flow negative|still burning)\b/i;
+const MARGIN_FELL_RE =
+  /\b(gross|operating|net) margins? (fell|declined|dropped|compressed|shrank)\b/i;
+const MARGIN_ROSE_RE =
+  /\b(gross|operating|net) margins? (rose|increased|expanded|improved)\b/i;
+const PRICES_SUCCESS_RE =
+  /\b(prices a lot of (expected )?success|already prices (in )?a lot)\b/i;
+
+function bundleBlob(bundle: AnalysisNarrativeBundle): string {
+  return [
+    bundle.fundamentalOverview,
+    bundle.summary,
+    ...bundle.summaryBullets,
+    bundle.pillars.financialStrength,
+    bundle.pillars.profitability,
+    bundle.pillars.growth,
+    bundle.pillars.valuation,
+    outlookListText(bundle.futureOutlook.opportunities),
+    outlookListText(bundle.futureOutlook.risks),
+  ].join(" ");
+}
+
+function mentionedPercents(text: string): number[] {
+  return [...text.matchAll(/([+-]?\d+(?:\.\d+)?)\s*%/g)]
+    .map((m) => Number(m[1]))
+    .filter((n) => Number.isFinite(n));
+}
+
+function allowedPercents(ctx: NarrativeContext): number[] {
+  const f = ctx.datedFacts;
+  const raw = [
+    f?.revenueGrowthTtm,
+    f?.revenueGrowthMrq,
+    f?.earningsGrowthTtm,
+    f?.earningsGrowthMrq,
+    f?.fcfGrowthTtm,
+    f?.fcfGrowthMrq,
+    f?.forwardRevenueGrowth,
+    f?.forwardEpsGrowth,
+    f?.grossMargin,
+    f?.operatingMargin,
+    f?.netMargin,
+    f?.priorGrossMargin,
+    f?.priorOperatingMargin,
+    f?.priorNetMargin,
+    f?.shareCountDilutionYoy,
+    f?.pctOff52wHigh,
+    ...(f?.segments ?? []).map((s) => s.share),
+  ];
+  return raw
+    .filter((v): v is number => v != null && Number.isFinite(v))
+    .map((v) => v * 100);
+}
+
+function hasUngroundedPercent(
+  bundle: AnalysisNarrativeBundle,
+  ctx: NarrativeContext,
+): boolean {
+  const allowed = allowedPercents(ctx);
+  if (allowed.length === 0) return false;
+  const mentioned = mentionedPercents(
+    `${bundle.summary} ${bundle.summaryBullets.join(" ")}`,
+  );
+  return mentioned.some(
+    (n) => !allowed.some((a) => Math.abs(a - n) <= 1.6 || Math.abs(Math.abs(a) - Math.abs(n)) <= 1.6),
+  );
+}
+
+/** Deterministic sign / valuation / cash-class contradictions vs server facts. */
+export function hasSignOrValuationContradiction(
+  bundle: AnalysisNarrativeBundle,
+  ctx: NarrativeContext,
+): boolean {
+  const blob = bundleBlob(bundle);
+  const facts = ctx.datedFacts;
+  const earningsNeg =
+    ctx.copyLanguage?.earnings === "unprofitable" ||
+    (facts?.netMargin != null && facts.netMargin < 0) ||
+    (facts?.operatingMargin != null && facts.operatingMargin < 0);
+  const fcfNeg = facts?.freeCashFlow != null && facts.freeCashFlow < 0;
+  if ((earningsNeg || fcfNeg) && RICH_ON_EARNINGS_RE.test(blob)) return true;
+  if (
+    facts?.trailingPe != null &&
+    facts.trailingPe > 0 &&
+    facts.trailingPe <= 18 &&
+    (facts.revenueGrowthTtm ?? 0) >= 0.2 &&
+    PRICES_SUCCESS_RE.test(blob)
+  ) {
+    return true;
+  }
+  if (facts?.cashClass === "heavy_capex_generator" && CASH_BURN_RE.test(blob)) {
+    return true;
+  }
+  if (
+    facts?.grossMargin != null &&
+    facts.priorGrossMargin != null &&
+    facts.grossMargin > facts.priorGrossMargin + 0.005 &&
+    /\bgross margins? (fell|declined|dropped|compressed|shrank)\b/i.test(blob)
+  ) {
+    return true;
+  }
+  if (
+    facts?.operatingMargin != null &&
+    facts.priorOperatingMargin != null &&
+    facts.operatingMargin > facts.priorOperatingMargin + 0.005 &&
+    /\boperating margins? (fell|declined|dropped|compressed|shrank)\b/i.test(blob)
+  ) {
+    return true;
+  }
+  if (
+    facts?.grossMargin != null &&
+    facts.priorGrossMargin != null &&
+    facts.grossMargin < facts.priorGrossMargin - 0.005 &&
+    /\bgross margins? (rose|increased|expanded|improved)\b/i.test(blob)
+  ) {
+    return true;
+  }
+  if (MARGIN_FELL_RE.test(blob) && MARGIN_ROSE_RE.test(blob)) {
+    // mixed direction is allowed when different margin lines moved differently
+  }
+  if (hasUngroundedPercent(bundle, ctx)) return true;
+  if (/\b(YNAB|Simply Wall St)\b/i.test(blob)) return true;
+  return false;
 }
 
 export function parseNarrativeBundle(

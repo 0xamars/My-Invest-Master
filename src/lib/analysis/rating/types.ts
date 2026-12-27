@@ -323,6 +323,13 @@ export type FundamentalInputs = {
   fcfGrowth: number | null;
   /** Same-period operating income / EBIT growth when available from growth package. */
   operatingIncomeGrowth: number | null;
+  /** Latest quarter vs year-ago quarter. Null when quarterly history is short. */
+  revenueGrowthMrq?: number | null;
+  earningsGrowthMrq?: number | null;
+  fcfGrowthMrq?: number | null;
+  operatingIncomeGrowthMrq?: number | null;
+  /** Period tag for the primary trailing growth rates. */
+  growthPeriod?: "ttm" | "mrq" | "fy" | null;
   /**
    * True geometric ~3Y CAGR from annual series (≥4 points, both ends > 0).
    * Null when not reliably computable — never filled with avg-YoY / capped fallbacks.

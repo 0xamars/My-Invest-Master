@@ -1,7 +1,7 @@
 import type { AiFeatureId } from "@/lib/ai/types";
 
 export type AiLogStatus = "ok" | "error" | "fallback" | "cache_hit";
-export type AiFallbackReason = "no_key" | "error" | "empty";
+export type AiFallbackReason = "no_key" | "error" | "empty" | "validation";
 
 function sanitizeReason(raw: string): string {
   return raw

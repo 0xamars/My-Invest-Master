@@ -115,15 +115,68 @@ export type NarrativeContext = {
   } | null;
   /** Copy-only hints from existing metrics/scores — not a new score. */
   copyLanguage: NarrativeCopyLanguage;
+  /** Server-built dated facts. Never taken from the browser. */
+  datedFacts?: NarrativeDatedFacts | null;
 };
 
 export type NarrativeCopyLanguage = {
   earnings: "unprofitable" | "profitable" | "treasury_marks" | "unknown";
-  cash: "burning" | "converting" | "unknown";
+  cash: "burning" | "converting" | "heavy_capex" | "unknown";
   margins: "strong" | "compressed" | "unknown";
   growth: "elite" | "solid" | "slow" | "unknown";
   balanceSheet: "fortress" | "adequate" | "weak" | "unknown";
   valuationConstraint: "expensive" | "full" | "not_the_story" | "unknown";
+};
+
+export type NarrativeCashClass =
+  | "heavy_capex_generator"
+  | "cash_burner"
+  | "converting"
+  | "unknown";
+
+export type NarrativeSegmentFact = {
+  name: string;
+  revenue: number;
+  share: number;
+  kind: "product" | "geographic";
+};
+
+export type NarrativeDatedFacts = {
+  currency: string | null;
+  dataThrough: string | null;
+  updatedAt: string | null;
+  periodLabel: string | null;
+  growthPeriod: "ttm" | "mrq" | "fy" | null;
+  revenueGrowthTtm: number | null;
+  revenueGrowthMrq: number | null;
+  earningsGrowthTtm: number | null;
+  earningsGrowthMrq: number | null;
+  fcfGrowthTtm: number | null;
+  fcfGrowthMrq: number | null;
+  forwardRevenueGrowth: number | null;
+  forwardEpsGrowth: number | null;
+  grossMargin: number | null;
+  operatingMargin: number | null;
+  netMargin: number | null;
+  priorGrossMargin: number | null;
+  priorOperatingMargin: number | null;
+  priorNetMargin: number | null;
+  operatingCashFlow: number | null;
+  capitalExpenditure: number | null;
+  freeCashFlow: number | null;
+  cashClass: NarrativeCashClass;
+  trailingPe: number | null;
+  forwardPe: number | null;
+  priceToSales: number | null;
+  evToSales: number | null;
+  pctOff52wHigh: number | null;
+  cashAndShortTermInvestments: number | null;
+  totalDebt: number | null;
+  shareCountDilutionYoy: number | null;
+  runwayYears: number | null;
+  nextEarningsDate: string | null;
+  segments: NarrativeSegmentFact[];
+  companyKind: "unprofitable" | "cyclical" | "standard";
 };
 
 export type NarrativeResponse = {
@@ -133,4 +186,6 @@ export type NarrativeResponse = {
   model: string | null;
   /** Present when source is fallback after timeout or a failed generate. */
   error?: string | null;
+  /** Data/period label for Summary and Future Outlook cards. */
+  periodLabel?: string | null;
 };

@@ -33,7 +33,7 @@ const OUTLOOK_METRIC_IDS = [
   "sbc_to_revenue",
 ] as const;
 
-const MAX_FACTS = 14;
+const MAX_FACTS = 20;
 
 function displayOf(m: MetricScore): string | null {
   const d = m.display?.replace(/\s+/g, " ").trim();

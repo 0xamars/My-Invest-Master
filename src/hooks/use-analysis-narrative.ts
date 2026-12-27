@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { buildNarrativeContext } from "@/lib/analysis/narrative/context";
 import type {
   AnalysisNarrativeBundle,
   NarrativeResponse,
@@ -39,7 +38,7 @@ function writeClientCache(key: string, data: NarrativeResponse): void {
 
 function subscribeNarrative(
   key: string,
-  context: unknown,
+  symbol: string,
   force: boolean,
 ): { promise: Promise<NarrativeResponse | null>; unsubscribe: () => void } {
   if (force) {
@@ -63,7 +62,7 @@ function subscribeNarrative(
     const promise = fetch("/api/analysis/narrative", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ context }),
+      body: JSON.stringify({ symbol }),
       signal: abort.signal,
     })
       .then(async (res) => {
@@ -115,6 +114,7 @@ export function useAnalysisNarrative(input: {
   loading: boolean;
   source: NarrativeResponse["source"] | null;
   error: string | null;
+  periodLabel: string | null;
   retry: () => void;
 } {
   const [bundle, setBundle] = useState<AnalysisNarrativeBundle | null>(null);
@@ -123,6 +123,7 @@ export function useAnalysisNarrative(input: {
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [periodLabel, setPeriodLabel] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const forceRef = useRef(false);
 
@@ -132,7 +133,6 @@ export function useAnalysisNarrative(input: {
   const description = input.description ?? null;
   const recentEvents = input.recentEvents ?? [];
   const forecast = input.forecast ?? null;
-  const price = input.price ?? null;
   const fingerprint = rating
     ? [
         symbol,
@@ -158,6 +158,7 @@ export function useAnalysisNarrative(input: {
       setBundle(null);
       setSource(null);
       setError(null);
+      setPeriodLabel(null);
       setLoading(false);
       return;
     }
@@ -171,6 +172,7 @@ export function useAnalysisNarrative(input: {
         setBundle(cached.bundle ?? null);
         setSource(cached.source ?? "cache");
         setError(cached.error ?? null);
+        setPeriodLabel(cached.periodLabel ?? null);
         setLoading(false);
         return;
       }
@@ -179,19 +181,9 @@ export function useAnalysisNarrative(input: {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    const context = buildNarrativeContext({
-      symbol,
-      name,
-      description,
-      rating,
-      recentEvents,
-      forecast,
-      price,
-    });
-
     const { promise, unsubscribe } = subscribeNarrative(
       fingerprint,
-      context,
+      symbol,
       force,
     );
 
@@ -201,13 +193,15 @@ export function useAnalysisNarrative(input: {
         setBundle(null);
         setSource(null);
         setError("Narrative unavailable. Retry to generate copy.");
+        setPeriodLabel(null);
         setLoading(false);
         return;
       }
       setBundle(data.bundle ?? null);
       setSource(data.source ?? null);
+      setPeriodLabel(data.periodLabel ?? null);
       setError(
-        data.source === "fallback" && data.error
+        !data.bundle && data.source === "fallback" && data.error
           ? data.error === "timeout"
             ? "Narrative timed out. Scores above are unchanged."
             : "Narrative unavailable. Scores above are unchanged."
@@ -225,5 +219,5 @@ export function useAnalysisNarrative(input: {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fingerprint covers inputs
   }, [fingerprint, retryTick]);
 
-  return { bundle, loading, source, error, retry };
+  return { bundle, loading, source, error, periodLabel, retry };
 }

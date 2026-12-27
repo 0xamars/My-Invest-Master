@@ -1303,16 +1303,11 @@ async function buildAnalysisPackage(
     : null;
   const fundamentals = resolved?.inputs ?? null;
 
-  const inc0 =
-    statements.income.ttm[0] ??
-    statements.income.annual[0] ??
-    statements.income.quarter[0] ??
-    null;
+  const lastFy = statements.income.annual[0] ?? null;
   const estimateOutlook = buildEstimateOutlook(estimatesLoad.value, {
     price: quoteLoad.value?.price ?? null,
-    trailingRevenue:
-      num(inc0?.revenue) ?? fundamentals?.totalRevenue ?? null,
-    trailingEps: num(inc0?.epsdiluted) ?? num(inc0?.eps),
+    trailingRevenue: num(lastFy?.revenue) ?? null,
+    trailingEps: num(lastFy?.epsdiluted) ?? num(lastFy?.eps),
   });
   const forecast = buildAnalysisForecast({
     street: streetLoad.value,

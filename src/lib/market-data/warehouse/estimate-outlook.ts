@@ -130,7 +130,9 @@ export function buildEstimateOutlook(
   rows: JsonRow[],
   opts?: {
     price?: number | null;
+    /** Last completed fiscal-year revenue — like-for-like vs FY1, never TTM. */
     trailingRevenue?: number | null;
+    /** Last completed fiscal-year EPS — like-for-like vs FY1, never TTM. */
     trailingEps?: number | null;
     asOf?: Date;
   },

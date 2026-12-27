@@ -185,6 +185,7 @@ export function AnalysisRatingSection({
     bundle: narrative,
     loading: narrativeLoading,
     error: narrativeError,
+    periodLabel: narrativePeriodLabel,
     retry: retryNarrative,
   } = useAnalysisNarrative({
     symbol: includeNarrative ? symbol : undefined,
@@ -345,6 +346,11 @@ export function AnalysisRatingSection({
                 <CardDescription>
                   Generated from FMP and rating context — not part of the score.
                 </CardDescription>
+                {narrativePeriodLabel ? (
+                  <p className="text-[11px] leading-snug text-muted-foreground/80">
+                    {narrativePeriodLabel}
+                  </p>
+                ) : null}
               </CardHeader>
               <CardContent className="space-y-3">
                 {narrativeLoading && summaryBullets.length === 0 ? (
@@ -380,6 +386,9 @@ export function AnalysisRatingSection({
                     Filing context — not part of the InvestSalsa score.
                   </p>
                 ) : null}
+                <p className="text-[11px] leading-snug text-muted-foreground/80">
+                  Cached figures. Educational, not advice.
+                </p>
               </CardContent>
             </Card>
             <Card className="surface-card shadow-none">
@@ -388,6 +397,11 @@ export function AnalysisRatingSection({
                 <CardDescription>
                   Generated opportunities and risks — not part of the score.
                 </CardDescription>
+                {narrativePeriodLabel ? (
+                  <p className="text-[11px] leading-snug text-muted-foreground/80">
+                    {narrativePeriodLabel}
+                  </p>
+                ) : null}
               </CardHeader>
               <CardContent className="space-y-4">
                 {narrativeLoading && !narrative ? (
@@ -436,6 +450,9 @@ export function AnalysisRatingSection({
                     ) : null}
                   </>
                 )}
+                <p className="text-[11px] leading-snug text-muted-foreground/80">
+                  Cached figures. Educational, not advice.
+                </p>
               </CardContent>
             </Card>
           </div>
