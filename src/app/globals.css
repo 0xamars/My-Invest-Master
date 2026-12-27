@@ -161,20 +161,13 @@
   --chart-series-10: #6a8fbf;
   --chart-series-11: #d2b39a;
   --chart-series-12: #5aa0b4;
-  --wl-scale-red-bg: #dc2626;
-  --wl-scale-red-fg: #ffffff;
-  --wl-scale-red-orange-bg: #c2410c;
-  --wl-scale-red-orange-fg: #ffffff;
-  --wl-scale-orange-bg: #f59e0b;
-  --wl-scale-orange-fg: #1c120c;
-  --wl-scale-yellow-bg: #facc15;
-  --wl-scale-yellow-fg: #1c120c;
-  --wl-scale-yellow-green-bg: #a3e635;
-  --wl-scale-yellow-green-fg: #1c120c;
-  --wl-scale-light-green-bg: #4ade80;
-  --wl-scale-light-green-fg: #1c120c;
-  --wl-scale-green-bg: #16a34a;
-  --wl-scale-green-fg: #1c120c;
+  --wl-scale-red: #f87171;
+  --wl-scale-red-orange: #fb923c;
+  --wl-scale-orange: #fbbf24;
+  --wl-scale-yellow: #f5e36a;
+  --wl-scale-yellow-green: #a3e635;
+  --wl-scale-light-green: #4ade80;
+  --wl-scale-green: #34d399;
 }
 
 .light {
@@ -195,20 +188,13 @@
   --secondary-foreground: #1c120c;
   --muted: #f3ebe3;
   --muted-foreground: #6b4632;
-  --wl-scale-red-bg: #dc2626;
-  --wl-scale-red-fg: #ffffff;
-  --wl-scale-red-orange-bg: #c2410c;
-  --wl-scale-red-orange-fg: #ffffff;
-  --wl-scale-orange-bg: #f59e0b;
-  --wl-scale-orange-fg: #1c120c;
-  --wl-scale-yellow-bg: #facc15;
-  --wl-scale-yellow-fg: #1c120c;
-  --wl-scale-yellow-green-bg: #a3e635;
-  --wl-scale-yellow-green-fg: #1c120c;
-  --wl-scale-light-green-bg: #4ade80;
-  --wl-scale-light-green-fg: #1c120c;
-  --wl-scale-green-bg: #16a34a;
-  --wl-scale-green-fg: #1c120c;
+  --wl-scale-red: #b42318;
+  --wl-scale-red-orange: #9a3412;
+  --wl-scale-orange: #8a4a08;
+  --wl-scale-yellow: #7a5b00;
+  --wl-scale-yellow-green: #3f6212;
+  --wl-scale-light-green: #0f6b3c;
+  --wl-scale-green: #0b4f32;
   --accent: #f3ebe3;
   --accent-foreground: #1c120c;
   --destructive: #b42318;

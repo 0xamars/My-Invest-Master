@@ -16,13 +16,18 @@ export function ColorScaleNote() {
       <p className="text-xs leading-snug text-muted-foreground">{COLOR_SCALE_LEGEND}</p>
       <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
         <span>weaker</span>
-        <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+        <span
+          className="inline-flex items-center gap-0.5 font-semibold tabular-nums"
+          aria-hidden="true"
+        >
           {SCALE_STEPS.map((step) => (
             <span
               key={step}
-              className="size-2.5 rounded-[2px]"
-              style={{ backgroundColor: `var(--wl-scale-${step}-bg)` }}
-            />
+              className="text-[13px] leading-none"
+              style={{ color: `var(--wl-scale-${step})` }}
+            >
+              ●
+            </span>
           ))}
         </span>
         <span>better</span>
@@ -36,17 +41,13 @@ export function scaleStepStyle(
 ): CSSProperties | undefined {
   if (!step) return undefined;
   return {
-    backgroundColor: `var(--wl-scale-${step}-bg)`,
-    color: `var(--wl-scale-${step}-fg)`,
+    color: `var(--wl-scale-${step})`,
   };
 }
 
 export function scaleStepClass(step: ScaleStep | null | undefined): string {
   if (!step) return "";
-  if (step === "red" || step === "red-orange" || step === "green") {
-    return "font-semibold [&_*]:text-inherit";
-  }
-  return "[&_*]:text-inherit";
+  return "font-medium";
 }
 
 export function MatchBadge({ score }: { score: number | null }) {
