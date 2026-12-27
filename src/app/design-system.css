@@ -176,7 +176,13 @@
 [data-slot="chart"].projection-chart {
   animation: none;
   clip-path: none;
-  min-height: 300px;
+  min-height: 260px;
+}
+
+@media (min-width: 640px) {
+  [data-slot="chart"].projection-chart {
+    min-height: 400px;
+  }
 }
 
 .budget-panel.holdings-scroll {

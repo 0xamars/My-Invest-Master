@@ -139,6 +139,11 @@
   --chart-positive: #6ee7a0;
   --chart-negative: #ff9a9a;
   --chart-neutral: #d2b39a;
+  --chart-projection-good: #6ee7a0;
+  --chart-projection-typical: #7eb6e0;
+  --chart-projection-bad: #ff9a9a;
+  --chart-projection-baseline: #f6f1e8;
+  --chart-projection-band: #7eb6e0;
   --chart-cost: #d2b39a;
   --chart-current: #ff7a62;
   --chart-type-stock: #ff7a62;
@@ -240,6 +245,11 @@
   --chart-positive: #246b38;
   --chart-negative: #b42318;
   --chart-neutral: #6b4632;
+  --chart-projection-good: #246b38;
+  --chart-projection-typical: #2f6ea8;
+  --chart-projection-bad: #b42318;
+  --chart-projection-baseline: #1c120c;
+  --chart-projection-band: #2f6ea8;
   --chart-cost: #6b4632;
   --chart-current: #c42b18;
   --chart-type-stock: #c42b18;
