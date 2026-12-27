@@ -754,8 +754,9 @@ export function polishNarrativeBundle(
   };
 }
 
+/** Flag only a direct claim that the stock is valued on earnings, cash flow, or profits. */
 const RICH_ON_EARNINGS_RE =
-  /\b(rich|expensive|full price|prices a lot).{0,40}(earnings|cash flow|profits)\b|\brich on (current |today'?s )?(earnings|cash flow)\b/i;
+  /\b(?:rich|expensive|full price|prices a lot|high multiple) on (?:(?:current|today['\u2019]?s|trailing) )?(?:earnings|cash flow|profits)\b/i;
 const CASH_BURN_RE =
   /\b(cash[- ]burn(?:ing|er)?|burning cash|still burning|unprofitable cash burn)\b/gi;
 const CASH_BURN_NEGATION_RE =

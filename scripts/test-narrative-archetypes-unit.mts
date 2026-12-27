@@ -597,6 +597,59 @@ assert(
   narrativeHardFailureReasons(rklbBundle, rklbCtx).length === 0,
   "realistic RKLB bundle passes narrativeHardFailureReasons",
 );
+const rklbRichOnSales = bundle(
+  "Rocket Lab is unprofitable and still burning cash while it scales launch and space systems.",
+  {
+    fundamentalOverview:
+      "Rocket Lab is unprofitable, with operating losses and cash burn.",
+    pillars: {
+      financialStrength: "Cash and short-term investments are USD 4.6B.",
+      profitability: "Operating losses continued.",
+      growth: "Trailing sales grew 48.0%.",
+      valuation:
+        "Valuation looks rich on sales at about 35.5x EV/Sales given negative earnings and negative cash flow.",
+    },
+    summaryBullets: [
+      "Rocket Lab is unprofitable and still burning cash.",
+      "Valuation looks rich on sales at about 35.5x EV/Sales given negative earnings and negative cash flow.",
+      "Cash and short-term investments are USD 4.6B and share count rose 23.4%.",
+      "Watch whether launch cadence can shrink the burn.",
+    ],
+    futureOutlook: rklbBundle.futureOutlook,
+  },
+);
+assert(
+  !narrativeHardFailureReasons(rklbRichOnSales, rklbCtx).includes(
+    "rich_on_negative_earnings",
+  ),
+  "RKLB rich-on-sales prose with negative earnings does not trigger rich_on_negative_earnings",
+);
+const rklbRichOnEarnings = bundle(
+  "Rocket Lab is unprofitable and still burning cash while it scales launch and space systems.",
+  {
+    fundamentalOverview:
+      "Rocket Lab is unprofitable, with operating losses and cash burn.",
+    pillars: {
+      financialStrength: "Cash and short-term investments are USD 4.6B.",
+      profitability: "Operating losses continued.",
+      growth: "Trailing sales grew 48.0%.",
+      valuation: "Valuation looks rich on current earnings and cash flow.",
+    },
+    summaryBullets: [
+      "Rocket Lab is unprofitable and still burning cash.",
+      "Valuation looks rich on current earnings and cash flow.",
+      "Cash and short-term investments are USD 4.6B and share count rose 23.4%.",
+      "Watch whether launch cadence can shrink the burn.",
+    ],
+    futureOutlook: rklbBundle.futureOutlook,
+  },
+);
+assert(
+  narrativeHardFailureReasons(rklbRichOnEarnings, rklbCtx).includes(
+    "rich_on_negative_earnings",
+  ),
+  "RKLB rich-on-current-earnings prose still triggers rich_on_negative_earnings",
+);
 assert(
   !isOutlookShallow(rklbBundle, rklbCtx),
   "RKLB launch and cash-burn outlook is not shallow",
