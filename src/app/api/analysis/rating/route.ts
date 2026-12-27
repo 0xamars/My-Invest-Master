@@ -19,6 +19,7 @@ import {
 } from "@/lib/market-data/fmp/client";
 import { EMPTY_ESTIMATE_OUTLOOK } from "@/lib/analysis/street-outlook";
 import { EMPTY_FORECAST } from "@/lib/analysis/forecast";
+import { downsampleForecastHistory } from "@/lib/analysis/forecast-chart";
 import {
   getAnalysisPackage,
   packageNetworkSummary,
@@ -174,6 +175,7 @@ export async function GET(request: Request) {
             rating,
             estimateOutlook: pkg.estimateOutlook ?? EMPTY_ESTIMATE_OUTLOOK,
             forecast: pkg.forecast ?? EMPTY_FORECAST,
+            forecastHistory: downsampleForecastHistory(pkg.dailyBars),
             recentEvents: pkg.recentEvents ?? [],
             chart: {
               range,
@@ -234,6 +236,7 @@ export async function GET(request: Request) {
           rating,
           estimateOutlook: EMPTY_ESTIMATE_OUTLOOK,
           forecast: EMPTY_FORECAST,
+          forecastHistory: downsampleForecastHistory(techSeries.dailyBars),
           chart: {
             range,
             points: chartPointsFromBars(chartBars, range),

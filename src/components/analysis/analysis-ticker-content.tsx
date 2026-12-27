@@ -26,6 +26,10 @@ import { buildAnalysisQuoteStats } from "@/lib/analysis/format-stats";
 import { readFailureMessage, uiErrorMessage } from "@/lib/market-data/display-gate";
 import type { InvestSalsaRating } from "@/lib/analysis/rating/types";
 import type { AnalysisForecast } from "@/lib/analysis/forecast";
+import {
+  normalizeForecastHistory,
+  type ForecastHistoryPoint,
+} from "@/lib/analysis/forecast-chart";
 import type { AnalysisRecentEvent } from "@/lib/analysis/recent-events";
 import type { AnalysisChartPoint } from "@/lib/analysis/history";
 import {
@@ -143,6 +147,9 @@ export function AnalysisTickerContent({
   const [quote, setQuote] = useState<AnalysisQuote | null>(null);
   const [rating, setRating] = useState<InvestSalsaRating | null>(null);
   const [forecast, setForecast] = useState<AnalysisForecast | null>(null);
+  const [forecastHistory, setForecastHistory] = useState<ForecastHistoryPoint[]>(
+    [],
+  );
   const [recentEvents, setRecentEvents] = useState<AnalysisRecentEvent[]>([]);
   const [chartPoints, setChartPoints] = useState<AnalysisChartPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -181,6 +188,7 @@ export function AnalysisTickerContent({
           setQuote(payload.quote);
           setRating(payload.rating);
           setForecast(payload.forecast ?? null);
+          setForecastHistory(normalizeForecastHistory(payload.forecastHistory));
           setRecentEvents(payload.recentEvents ?? []);
           setChartPoints(payload.chart.points);
           hasLoadedRef.current = true;
@@ -193,6 +201,7 @@ export function AnalysisTickerContent({
           setQuote(null);
           setRating(null);
           setForecast(null);
+          setForecastHistory([]);
           setRecentEvents([]);
           setChartPoints([]);
           setError(
@@ -413,7 +422,9 @@ export function AnalysisTickerContent({
         description={quote.description ?? null}
         recentEvents={recentEvents}
         forecast={forecast}
+        forecastHistory={forecastHistory}
         price={quote.price}
+        currency={quote.currency}
         isLoading={isLoading}
       />
 

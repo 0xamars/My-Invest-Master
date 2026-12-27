@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { AnalysisForecast } from "@/lib/analysis/forecast";
+import {
+  normalizeForecastHistory,
+  type ForecastHistoryPoint,
+} from "@/lib/analysis/forecast-chart";
 import type { AnalysisRecentEvent } from "@/lib/analysis/recent-events";
 import type { InvestSalsaRating } from "@/lib/analysis/rating/types";
 import { readFailureMessage, uiErrorMessage } from "@/lib/market-data/display-gate";
@@ -10,7 +14,9 @@ import type { AnalysisRatingPayload } from "@/lib/analysis/types";
 type RatingLoad = {
   rating: InvestSalsaRating;
   forecast: AnalysisForecast | null;
+  forecastHistory: ForecastHistoryPoint[];
   price: number | null;
+  currency: string | null;
   name: string | null;
   description: string | null;
   recentEvents: AnalysisRecentEvent[];
@@ -53,7 +59,9 @@ async function fetchRatingPayload(symbol: string, force?: boolean): Promise<Rati
   const loaded: RatingLoad = {
     rating: payload.rating,
     forecast: payload.forecast ?? null,
+    forecastHistory: normalizeForecastHistory(payload.forecastHistory),
     price: payload.quote?.price ?? null,
+    currency: payload.quote?.currency ?? null,
     name: payload.quote?.name ?? null,
     description: payload.quote?.description ?? null,
     recentEvents: payload.recentEvents ?? [],
@@ -73,7 +81,11 @@ export function useAnalysisRating(symbol: string) {
   const upper = symbol.toUpperCase();
   const [rating, setRating] = useState<InvestSalsaRating | null>(null);
   const [forecast, setForecast] = useState<AnalysisForecast | null>(null);
+  const [forecastHistory, setForecastHistory] = useState<ForecastHistoryPoint[]>(
+    [],
+  );
   const [price, setPrice] = useState<number | null>(null);
+  const [currency, setCurrency] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [description, setDescription] = useState<string | null>(null);
   const [recentEvents, setRecentEvents] = useState<AnalysisRecentEvent[]>([]);
@@ -87,14 +99,18 @@ export function useAnalysisRating(symbol: string) {
       const payload = await fetchRatingPayload(upper, opts?.force);
       setRating(payload.rating);
       setForecast(payload.forecast);
+      setForecastHistory(payload.forecastHistory);
       setPrice(payload.price);
+      setCurrency(payload.currency);
       setName(payload.name);
       setDescription(payload.description);
       setRecentEvents(payload.recentEvents);
     } catch (err) {
       setRating(null);
       setForecast(null);
+      setForecastHistory([]);
       setPrice(null);
+      setCurrency(null);
       setName(null);
       setDescription(null);
       setRecentEvents([]);
@@ -111,7 +127,9 @@ export function useAnalysisRating(symbol: string) {
   return {
     rating,
     forecast,
+    forecastHistory,
     price,
+    currency,
     name,
     description,
     recentEvents,

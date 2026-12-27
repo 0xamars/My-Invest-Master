@@ -493,6 +493,22 @@ assert(
   "Rating Engine still mounts street forecast",
 );
 assert(
+  ratingSection.includes("data-forecast-card"),
+  "Forecast card is full width under the score row",
+);
+const forecastPanel = readFileSync(
+  join(process.cwd(), "src/components/analysis/analysis-forecast-panel.tsx"),
+  "utf8",
+);
+assert(
+  !forecastPanel.includes("Street consensus is not part of the InvestSalsa score."),
+  "Forecast panel drops the stale Score-card footer",
+);
+assert(
+  forecastPanel.includes("Price target") && forecastPanel.includes("Analyst rating"),
+  "Forecast panel uses the two-column price target and analyst rating layout",
+);
+assert(
   ratingSection.includes("Profitability"),
   "Rating Engine still names Profitability",
 );

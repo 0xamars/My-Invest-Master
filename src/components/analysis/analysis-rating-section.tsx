@@ -20,6 +20,7 @@ import { useAnalysisNarrative } from "@/hooks/use-analysis-narrative";
 import type { InvestSalsaRating } from "@/lib/analysis/rating/types";
 import { isFilingContextBullet } from "@/lib/analysis/narrative/parse";
 import type { AnalysisForecast } from "@/lib/analysis/forecast";
+import type { ForecastHistoryPoint } from "@/lib/analysis/forecast-chart";
 import type { AnalysisRecentEvent } from "@/lib/analysis/recent-events";
 import type { NarrativeOutlookItem } from "@/lib/analysis/narrative/types";
 import { formatScore10 } from "@/lib/analysis/rating/score-display";
@@ -161,7 +162,9 @@ export function AnalysisRatingSection({
   description,
   recentEvents,
   forecast,
+  forecastHistory,
   price,
+  currency,
   isLoading,
   includeNarrative = true,
 }: {
@@ -171,7 +174,9 @@ export function AnalysisRatingSection({
   description?: string | null;
   recentEvents?: AnalysisRecentEvent[];
   forecast?: AnalysisForecast | null;
+  forecastHistory?: ForecastHistoryPoint[] | null;
   price?: number | null;
+  currency?: string | null;
   isLoading?: boolean;
   /** AI summary/outlook grounded in FMP/rating context. */
   includeNarrative?: boolean;
@@ -230,7 +235,7 @@ export function AnalysisRatingSection({
   return (
     <TooltipProvider>
       <div className="space-y-4">
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           <Card className="surface-card overflow-visible border-primary/25 shadow-none">
             <CardHeader className="pb-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -314,17 +319,22 @@ export function AnalysisRatingSection({
               <AnalysisRatingRadar axes={rating.radar} />
             </CardContent>
           </Card>
-
-          <Card className="surface-card shadow-none">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Forecast</CardTitle>
-              <CardDescription>Street consensus</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <AnalysisForecastPanel forecast={forecast} price={price} />
-            </CardContent>
-          </Card>
         </div>
+
+        <Card className="surface-card min-w-0 overflow-x-hidden shadow-none" data-forecast-card="1">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Forecast</CardTitle>
+            <CardDescription>Street consensus</CardDescription>
+          </CardHeader>
+          <CardContent className="min-w-0">
+            <AnalysisForecastPanel
+              forecast={forecast}
+              price={price}
+              history={forecastHistory}
+              currency={currency}
+            />
+          </CardContent>
+        </Card>
 
         <div className={includeNarrative ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
           {includeNarrative ? (
