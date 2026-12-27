@@ -1,5 +1,4 @@
 import {
-  BRAND_GREEN,
   BRAND_GREEN_DEEP,
   BRAND_ORANGE,
   getProjectionAssetColor,
@@ -29,6 +28,54 @@ export const PROJECTION_CHART_VIEWS: {
   { id: "net-change", label: "Net Change (Close - Open)" },
   { id: "post-growth-vs-close", label: "Post-Growth vs Close" },
 ];
+
+/** Monte Carlo bands plotted as Bad / Typical / Good. Matches monte-carlo.ts. */
+export const MONTE_CARLO_BAD_PERCENTILE = 10;
+export const MONTE_CARLO_TYPICAL_PERCENTILE = 50;
+export const MONTE_CARLO_GOOD_PERCENTILE = 90;
+
+export const PROJECTION_GOOD_LINE = "var(--chart-projection-good)";
+export const PROJECTION_TYPICAL_LINE = "var(--chart-projection-typical)";
+export const PROJECTION_BAD_LINE = "var(--chart-projection-bad)";
+export const PROJECTION_BASELINE_LINE = "var(--chart-projection-baseline)";
+export const PROJECTION_BAND_FILL = "var(--chart-projection-band)";
+export const PROJECTION_WITHDRAWAL_BAR = BRAND_ORANGE;
+export const PROJECTION_RETIREMENT_LINE_COLOR = BRAND_ORANGE;
+export const PROJECTION_DEPLETION_LINE_COLOR = "var(--chart-negative)";
+export const PROJECTION_PRIMARY_LINE = "var(--chart-positive)";
+export const PROJECTION_SECONDARY_LINE = BRAND_ORANGE;
+export const PROJECTION_POSITIVE = "var(--chart-positive)";
+export const PROJECTION_NEGATIVE = "var(--chart-negative)";
+export const PROJECTION_ACCENT_DEEP = BRAND_GREEN_DEEP;
+
+export const PROJECTION_MONTE_CARLO_LABELS = {
+  bad: `Bad (${MONTE_CARLO_BAD_PERCENTILE}th pct)`,
+  typical: `Typical (${MONTE_CARLO_TYPICAL_PERCENTILE}th pct)`,
+  good: `Good (${MONTE_CARLO_GOOD_PERCENTILE}th pct)`,
+  closingBalance: "Closing balance (steady rate)",
+} as const;
+
+export function projectionChartViewLabel(
+  id: ProjectionChartView,
+  showMonteCarloBand: boolean,
+): string {
+  if (id === "total-closing" && showMonteCarloBand) {
+    return "Bad, typical, good";
+  }
+  return PROJECTION_CHART_VIEWS.find((option) => option.id === id)?.label ?? id;
+}
+
+/** Base UI Select.Value needs this map; otherwise the trigger prints the raw id. */
+export function projectionChartViewSelectItems(
+  showMonteCarloBand: boolean,
+): Record<ProjectionChartView, string> {
+  return Object.fromEntries(
+    PROJECTION_CHART_VIEWS.map((option) => [
+      option.id,
+      projectionChartViewLabel(option.id, showMonteCarloBand),
+    ]),
+  ) as Record<ProjectionChartView, string>;
+}
 
 export interface ProjectionChartRow {
   year: number;
@@ -128,36 +175,45 @@ export function buildProjectionChartData(
 export function buildProjectionChartConfig(
   view: ProjectionChartView,
   assets: RetirementPlanAsset[],
+  options: { monteCarlo?: boolean } = {},
 ): Record<string, { label: string; color: string }> {
   switch (view) {
     case "total-closing":
+      if (options.monteCarlo) {
+        return {
+          bad: {
+            label: PROJECTION_MONTE_CARLO_LABELS.bad,
+            color: PROJECTION_BAD_LINE,
+          },
+          typical: {
+            label: PROJECTION_MONTE_CARLO_LABELS.typical,
+            color: PROJECTION_TYPICAL_LINE,
+          },
+          good: {
+            label: PROJECTION_MONTE_CARLO_LABELS.good,
+            color: PROJECTION_GOOD_LINE,
+          },
+          closingBalance: {
+            label: PROJECTION_MONTE_CARLO_LABELS.closingBalance,
+            color: PROJECTION_BASELINE_LINE,
+          },
+        };
+      }
       return {
         closingBalance: {
           label: "Closing balance",
-          color: BRAND_GREEN,
-        },
-        bad: {
-          label: "Bad",
-          color: BRAND_ORANGE,
-        },
-        typical: {
-          label: "Typical",
-          color: BRAND_GREEN,
-        },
-        good: {
-          label: "Good",
-          color: BRAND_GREEN_DEEP,
+          color: PROJECTION_PRIMARY_LINE,
         },
       };
     case "opening-vs-closing":
       return {
         openingBalance: {
           label: "Opening balance",
-          color: BRAND_ORANGE,
+          color: PROJECTION_SECONDARY_LINE,
         },
         closingBalance: {
           label: "Closing balance",
-          color: BRAND_GREEN,
+          color: PROJECTION_PRIMARY_LINE,
         },
       };
     case "composition": {
@@ -174,58 +230,50 @@ export function buildProjectionChartConfig(
       return {
         assetAppreciation: {
           label: "Asset appreciation",
-          color: BRAND_GREEN,
+          color: PROJECTION_POSITIVE,
         },
         lifestyleSpending: {
           label: "Lifestyle spending",
-          color: BRAND_ORANGE,
+          color: PROJECTION_NEGATIVE,
         },
       };
     case "income-vs-spend":
       return {
         income: {
           label: "Income",
-          color: BRAND_GREEN,
+          color: PROJECTION_POSITIVE,
         },
         lifestyleSpending: {
           label: "Lifestyle spending",
-          color: BRAND_ORANGE,
+          color: PROJECTION_NEGATIVE,
         },
         portfolioWithdrawal: {
           label: "Portfolio withdrawal",
-          color: "var(--chart-negative)",
+          color: PROJECTION_WITHDRAWAL_BAR,
         },
       };
     case "net-change":
       return {
         netChange: {
           label: "Net change",
-          color: BRAND_GREEN,
+          color: PROJECTION_POSITIVE,
         },
       };
     case "post-growth-vs-close":
       return {
         balanceAfterAppreciation: {
           label: "After appreciation",
-          color: BRAND_ORANGE,
+          color: PROJECTION_SECONDARY_LINE,
         },
         closingBalance: {
           label: "Closing balance",
-          color: BRAND_GREEN,
+          color: PROJECTION_PRIMARY_LINE,
         },
       };
     default:
       return {};
   }
 }
-
-export const PROJECTION_RETIREMENT_LINE_COLOR = BRAND_ORANGE;
-export const PROJECTION_DEPLETION_LINE_COLOR = "var(--chart-negative)";
-export const PROJECTION_PRIMARY_LINE = "var(--chart-positive)";
-export const PROJECTION_SECONDARY_LINE = BRAND_ORANGE;
-export const PROJECTION_POSITIVE = "var(--chart-positive)";
-export const PROJECTION_NEGATIVE = "var(--chart-negative)";
-export const PROJECTION_ACCENT_DEEP = BRAND_GREEN_DEEP;
 
 /** First year the portfolio closing balance reaches zero (within projections). */
 export function findDepletionYear(

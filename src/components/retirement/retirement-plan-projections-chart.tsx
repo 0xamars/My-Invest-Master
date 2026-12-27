@@ -19,7 +19,6 @@ import {
 import {
   ChartContainer,
   ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   type ChartConfig,
 } from "@/components/ui/chart";
@@ -37,15 +36,23 @@ import {
   computeProjectionYDomain,
   projectionYTicks,
   findDepletionYear,
+  projectionChartViewLabel,
+  projectionChartViewSelectItems,
   sortAssetsForCompositionStack,
+  PROJECTION_BAD_LINE,
+  PROJECTION_BAND_FILL,
+  PROJECTION_BASELINE_LINE,
   PROJECTION_CHART_VIEWS,
   PROJECTION_DEPLETION_LINE_COLOR,
+  PROJECTION_GOOD_LINE,
   PROJECTION_NEGATIVE,
   PROJECTION_POSITIVE,
   PROJECTION_PRIMARY_LINE,
   PROJECTION_RETIREMENT_LINE_COLOR,
   PROJECTION_SECONDARY_LINE,
   PROJECTION_TOOLTIP_HIDDEN_KEYS,
+  PROJECTION_TYPICAL_LINE,
+  PROJECTION_WITHDRAWAL_BAR,
   type ProjectionChartView,
 } from "@/lib/retirement/chart-data";
 import { ProjectionXAxisLabels } from "@/components/retirement/projection-x-axis-labels";
@@ -79,6 +86,7 @@ interface RetirementPlanProjectionsChartProps {
 }
 
 const AXIS_TICK = { fill: CHART_AXIS_COLOR, fontSize: 11, fontWeight: 500 };
+const MONTE_CARLO_DASHED_KEYS = new Set(["closingBalance"]);
 
 function ProjectionChartTooltip({
   active,
@@ -87,6 +95,7 @@ function ProjectionChartTooltip({
   currency,
   rates,
   chartConfig,
+  dashedKeys,
 }: {
   active?: boolean;
   payload?: Array<{
@@ -100,6 +109,7 @@ function ProjectionChartTooltip({
   currency: DisplayCurrency;
   rates: FxRates;
   chartConfig: ChartConfig;
+  dashedKeys?: ReadonlySet<string>;
 }) {
   if (!active || !payload?.length) return null;
 
@@ -130,14 +140,23 @@ function ProjectionChartTooltip({
           const color =
             (configEntry && "color" in configEntry && configEntry.color) ||
             (typeof item.color === "string" ? item.color : PROJECTION_PRIMARY_LINE);
+          const dashed = dashedKeys?.has(key) ?? false;
 
           return (
             <div key={key} className="flex items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className="size-2.5 shrink-0 rounded-full ring-1 ring-white/10"
-                  style={{ backgroundColor: String(color) }}
-                />
+                {dashed ? (
+                  <span
+                    className="h-0 w-3.5 shrink-0 border-t-2 border-dashed"
+                    style={{ borderColor: String(color) }}
+                    aria-hidden
+                  />
+                ) : (
+                  <span
+                    className="size-2.5 shrink-0 rounded-full ring-1 ring-white/10"
+                    style={{ backgroundColor: String(color) }}
+                  />
+                )}
                 <span className="truncate text-xs text-muted-foreground">
                   {configEntry?.label ?? key}
                 </span>
@@ -155,6 +174,60 @@ function ProjectionChartTooltip({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function ProjectionChartLegend({
+  payload,
+  chartConfig,
+  dashedKeys,
+}: {
+  payload?: Array<{
+    type?: string;
+    dataKey?: string | number;
+    value?: string | number;
+    color?: string;
+  }>;
+  chartConfig: ChartConfig;
+  dashedKeys?: ReadonlySet<string>;
+}) {
+  if (!payload?.length) return null;
+
+  const items = payload.filter((item) => item.type !== "none");
+  if (items.length === 0) return null;
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-1 pt-3">
+      {items.map((item) => {
+        const key = String(item.dataKey ?? item.value ?? "value");
+        const configEntry = chartConfig[key as keyof typeof chartConfig];
+        const color =
+          (configEntry && "color" in configEntry && configEntry.color) ||
+          (typeof item.color === "string" ? item.color : PROJECTION_PRIMARY_LINE);
+        const dashed = dashedKeys?.has(key) ?? false;
+
+        return (
+          <div key={key} className="flex min-w-0 items-center gap-1.5">
+            {dashed ? (
+              <span
+                className="h-0 w-4 shrink-0 border-t-2 border-dashed"
+                style={{ borderColor: String(color) }}
+                aria-hidden
+              />
+            ) : (
+              <span
+                className="h-2 w-2 shrink-0 rounded-[2px]"
+                style={{ backgroundColor: String(color) }}
+                aria-hidden
+              />
+            )}
+            <span className="text-xs leading-snug text-muted-foreground">
+              {configEntry?.label ?? key}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -208,9 +281,11 @@ export function RetirementPlanProjectionsChart({
 
   const chartConfig = useMemo(() => {
     const configAssets = view === "composition" ? assets : chartAssets;
-    const raw = buildProjectionChartConfig(view, configAssets);
+    const raw = buildProjectionChartConfig(view, configAssets, {
+      monteCarlo: view === "total-closing" && showMonteCarloBand,
+    });
     return raw satisfies ChartConfig;
-  }, [view, chartAssets, assets]);
+  }, [view, chartAssets, assets, showMonteCarloBand]);
 
   const assetKeys = useMemo(
     () => chartAssets.map((asset) => `asset_${asset.id}`),
@@ -309,6 +384,14 @@ export function RetirementPlanProjectionsChart({
 
   const chartRevision = projectionChartRevision(projections, assets);
   const lastClose = projections[projections.length - 1]?.closingBalance ?? 0;
+  const viewSelectItems = useMemo(
+    () => projectionChartViewSelectItems(showMonteCarloBand),
+    [showMonteCarloBand],
+  );
+  const monteCarloDashedKeys =
+    view === "total-closing" && showMonteCarloBand
+      ? MONTE_CARLO_DASHED_KEYS
+      : undefined;
 
   return (
     <AnalyticsChartCard
@@ -337,17 +420,23 @@ export function RetirementPlanProjectionsChart({
         </p>
         <Select
           value={view}
+          items={viewSelectItems}
           onValueChange={(value) => setView(value as ProjectionChartView)}
         >
           <SelectTrigger className="w-full sm:w-[260px]">
-            <SelectValue placeholder="Chart view" />
+            <SelectValue placeholder="Chart view">
+              {(value) =>
+                projectionChartViewLabel(
+                  (value as ProjectionChartView) ?? "total-closing",
+                  showMonteCarloBand,
+                )
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {PROJECTION_CHART_VIEWS.map((option) => (
               <SelectItem key={option.id} value={option.id}>
-                {option.id === "total-closing" && showMonteCarloBand
-                  ? "Bad, typical, good"
-                  : option.label}
+                {projectionChartViewLabel(option.id, showMonteCarloBand)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -462,6 +551,7 @@ export function RetirementPlanProjectionsChart({
                   currency={currency}
                   rates={rates}
                   chartConfig={chartConfig}
+                  dashedKeys={monteCarloDashedKeys}
                 />
               }
             />
@@ -523,29 +613,29 @@ export function RetirementPlanProjectionsChart({
                       dataKey="spread"
                       stackId="mc"
                       stroke="none"
-                      fill={PROJECTION_PRIMARY_LINE}
-                      fillOpacity={0.12}
+                      fill={PROJECTION_BAND_FILL}
+                      fillOpacity={0.16}
                       isAnimationActive={false}
                       legendType="none"
                     />
                     <Line
                       type="monotone"
                       dataKey="bad"
-                      stroke="var(--brand-orange)"
-                      strokeWidth={1.75}
+                      stroke={PROJECTION_BAD_LINE}
+                      strokeWidth={1.85}
                       dot={false}
                       isAnimationActive={false}
                     />
                     <Line
                       type="monotone"
                       dataKey="typical"
-                      stroke={PROJECTION_PRIMARY_LINE}
+                      stroke={PROJECTION_TYPICAL_LINE}
                       strokeWidth={2.5}
                       dot={false}
                       activeDot={{
                         r: 5,
                         strokeWidth: 2,
-                        stroke: PROJECTION_PRIMARY_LINE,
+                        stroke: PROJECTION_TYPICAL_LINE,
                         fill: "var(--background)",
                       }}
                       isAnimationActive={false}
@@ -553,21 +643,22 @@ export function RetirementPlanProjectionsChart({
                     <Line
                       type="monotone"
                       dataKey="good"
-                      stroke="var(--brand-green-deep)"
-                      strokeWidth={1.75}
+                      stroke={PROJECTION_GOOD_LINE}
+                      strokeWidth={1.85}
                       dot={false}
                       isAnimationActive={false}
                     />
                     <Line
                       type="monotone"
                       dataKey="closingBalance"
-                      stroke={PROJECTION_PRIMARY_LINE}
-                      strokeWidth={2.75}
+                      stroke={PROJECTION_BASELINE_LINE}
+                      strokeWidth={2.25}
+                      strokeDasharray="6 4"
                       dot={false}
                       activeDot={{
                         r: 5,
                         strokeWidth: 2,
-                        stroke: PROJECTION_PRIMARY_LINE,
+                        stroke: PROJECTION_BASELINE_LINE,
                         fill: "var(--background)",
                       }}
                       isAnimationActive={false}
@@ -676,8 +767,8 @@ export function RetirementPlanProjectionsChart({
                 />
                 <Bar
                   dataKey="portfolioWithdrawal"
-                  fill={PROJECTION_DEPLETION_LINE_COLOR}
-                  fillOpacity={0.8}
+                  fill={PROJECTION_WITHDRAWAL_BAR}
+                  fillOpacity={0.88}
                   radius={[0, 0, 5, 5]}
                   maxBarSize={12}
                   isAnimationActive={false}
@@ -763,7 +854,12 @@ export function RetirementPlanProjectionsChart({
             )}
 
             <ChartLegend
-              content={<ChartLegendContent className="pt-3" />}
+              content={
+                <ProjectionChartLegend
+                  chartConfig={chartConfig}
+                  dashedKeys={monteCarloDashedKeys}
+                />
+              }
               wrapperStyle={{ paddingTop: 8 }}
             />
           </ComposedChart>
