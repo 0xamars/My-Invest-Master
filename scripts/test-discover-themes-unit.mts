@@ -415,8 +415,8 @@ assert(
 );
 
 assert(
-  DISCOVER_SEARCH_DEBOUNCE_MS >= 200 && DISCOVER_SEARCH_DEBOUNCE_MS <= 300,
-  "search debounce stays around 200–300 ms",
+  DISCOVER_SEARCH_DEBOUNCE_MS >= 180 && DISCOVER_SEARCH_DEBOUNCE_MS <= 250,
+  "search debounce stays around 180–250 ms",
 );
 assert(cycleTypeaheadIndex(0, 3, "down") === 1, "down moves to the next result");
 assert(cycleTypeaheadIndex(2, 3, "down") === 0, "down wraps");
@@ -468,9 +468,10 @@ assert(table.includes("getKey="), "getKey stays next to the client table");
 assert(table.includes("<Link"), "a ticker row is a link");
 assert(table.includes("DiscoverWatchlistButton"), "a row can be added to the watchlist");
 assert(stocks.includes("investTickerPath"), "search opens the stock page");
-assert(stocks.includes("<Link"), "a search result is a link");
-assert(stocks.includes("href={investTickerPath"), "a search result has a stock href");
-assert(!stocks.includes("onPointerDown"), "pointer down does not swallow the click");
+assert(stocks.includes("TickerAutocomplete"), "Discover search uses the shared ticker autocomplete");
+const autocomplete = source("src/components/ticker/ticker-autocomplete.tsx");
+assert(autocomplete.includes('role="option"'), "a search result is an option");
+assert(autocomplete.includes("onMouseDown"), "option presses stay pointer-safe");
 assert(discoverLoad.includes("omitted: true"), "an AI failure drops the summary");
 assert(source("src/app/invest/discover/error.tsx").includes('"use client"'), "Discover has an error boundary");
 assert(source("src/app/error.tsx").includes('"use client"'), "the app has an error boundary");
@@ -483,10 +484,18 @@ assert(button.includes("Add to Watchlist"), "the add control uses the watchlist 
 assert(button.includes("On watchlist"), "a saved ticker reads On watchlist");
 assert(button.includes("addTicker"), "add uses the existing watchlist path");
 assert(button.includes("Sign in"), "adding needs sign-in");
-assert(stocks.includes("ArrowDown") && stocks.includes("ArrowUp"), "typeahead handles arrows");
-assert(stocks.includes("Enter") && stocks.includes("Escape"), "typeahead handles Enter and Escape");
-assert(stocks.includes("searchAssetsFromApi"), "typeahead uses the existing search endpoint");
+assert(autocomplete.includes("ArrowDown") && autocomplete.includes("ArrowUp"), "typeahead handles arrows");
+assert(autocomplete.includes("Enter") && autocomplete.includes("Escape"), "typeahead handles Enter and Escape");
+assert(
+  source("src/hooks/use-asset-search.ts").includes("searchAssetsFromApi"),
+  "typeahead uses the existing search endpoint",
+);
 assert(stocks.includes("DISCOVER_SEARCH_DEBOUNCE_MS"), "typeahead uses the shared debounce");
+assert(
+  autocomplete.includes("TICKER_AUTOCOMPLETE") ||
+    source("src/hooks/use-asset-search.ts").includes("TICKER_AUTOCOMPLETE_DEBOUNCE_MS"),
+  "shared autocomplete uses the live debounce",
+);
 assert(
   category.includes("Discover Category") &&
     source("src/components/invest/discover-stocks.tsx").includes("Discover Stocks"),

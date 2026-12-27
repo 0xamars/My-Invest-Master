@@ -1,5 +1,5 @@
 /** Live search waits this long after the last keystroke. */
-export const DISCOVER_SEARCH_DEBOUNCE_MS = 250;
+export const DISCOVER_SEARCH_DEBOUNCE_MS = 200;
 
 export function cycleTypeaheadIndex(
   current: number,
