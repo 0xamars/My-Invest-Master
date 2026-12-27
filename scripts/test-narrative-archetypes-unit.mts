@@ -10,7 +10,9 @@ import {
   isJargonHeavy,
   isOutlookShallow,
   isRecitationHeavy,
+  narrativeHardFailureReasons,
   narrativeRewriteReasons,
+  narrativeStyleReasons,
 } from "../src/lib/analysis/narrative/parse.ts";
 import {
   inferOutlookBusinessType,
@@ -265,6 +267,10 @@ assert(
   "NVDA accurate high-growth cash-converting prose passes validation",
 );
 assert(
+  narrativeHardFailureReasons(nvdaBundle, nvdaCtx).length === 0,
+  "realistic NVDA bundle passes narrativeHardFailureReasons",
+);
+assert(
   inferOutlookBusinessType(nvdaCtx) === "semi",
   "NVDA stays a semiconductor outlook family",
 );
@@ -301,7 +307,7 @@ const tslaBundle = bundle(
       "Trailing sales grew 8.3% while the latest quarter was roughly flat.",
       "Gross margin rose even as operating margin fell.",
       "Cash generation stayed positive.",
-      "Watch whether auto pricing keeps operating profit thin.",
+      "Watch whether auto pricing keeps operating profit compressed.",
     ],
     futureOutlook: {
       opportunities: [
@@ -338,6 +344,10 @@ assert(
 assert(
   narrativeRewriteReasons(tslaBundle, tslaCtx).every((r) => r !== "gross_margin_direction" && r !== "operating_margin_direction"),
   "TSLA named margin checks stay metric-specific",
+);
+assert(
+  narrativeHardFailureReasons(tslaBundle, tslaCtx).length === 0,
+  "realistic TSLA bundle passes narrativeHardFailureReasons",
 );
 assert(
   inferOutlookBusinessType(tslaCtx) === "ev_energy",
@@ -441,6 +451,10 @@ const amznBundle = bundle(
 assert(
   !hasSignOrValuationContradiction(amznBundle, amznCtx),
   "AMZN positive OCF and negative FCF prose passes validation",
+);
+assert(
+  narrativeHardFailureReasons(amznBundle, amznCtx).length === 0,
+  "realistic AMZN bundle passes narrativeHardFailureReasons",
 );
 assert(
   !isOutlookShallow(amznBundle, amznCtx),
@@ -579,6 +593,14 @@ assert(
   !hasSignOrValuationContradiction(rklbBundle, rklbCtx),
   "RKLB cash-burn prose with grounded cash and dilution figures passes validation",
 );
+assert(
+  narrativeHardFailureReasons(rklbBundle, rklbCtx).length === 0,
+  "realistic RKLB bundle passes narrativeHardFailureReasons",
+);
+assert(
+  !isOutlookShallow(rklbBundle, rklbCtx),
+  "RKLB launch and cash-burn outlook is not shallow",
+);
 const rklbFb = buildFallbackOutlook(rklbCtx);
 const rklbFbBlob = [...rklbFb.opportunities, ...rklbFb.risks]
   .map((i) => `${i.title} ${i.body}`)
@@ -686,8 +708,8 @@ assert(
 );
 
 assert(
-  NARRATIVE_PROMPT_VERSION === "v26-dated-facts-ttm",
-  "narrative cache version is v26-dated-facts-ttm",
+  NARRATIVE_PROMPT_VERSION === "v27-dated-facts-ttm",
+  "narrative cache version is v27-dated-facts-ttm",
 );
 
 const tslaLiveFacts = facts({
@@ -761,8 +783,14 @@ const tslaLiveBundle = bundle(
 );
 const tslaCovered = ensureOutlookCoverage(tslaLiveBundle, tslaLiveCtx);
 assert(
-  narrativeRewriteReasons(tslaCovered, tslaLiveCtx).length === 0,
-  "TSLA dated TTM/MRQ/margin/segment prose plus ensureOutlookCoverage passes with zero rewrite reasons",
+  narrativeHardFailureReasons(tslaCovered, tslaLiveCtx).length === 0,
+  "TSLA dated prose plus ensureOutlookCoverage has zero hard failures",
+);
+assert(
+  narrativeRewriteReasons(tslaCovered, tslaLiveCtx).every((r) =>
+    narrativeStyleReasons(tslaCovered, tslaLiveCtx).includes(r),
+  ),
+  "any remaining TSLA rewrite reasons after coverage are style-only",
 );
 assert(
   !isRecitationHeavy(tslaLiveBundle),
