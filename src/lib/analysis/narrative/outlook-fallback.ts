@@ -3,6 +3,7 @@
  * Public product/strategy themes for THIS issuer’s business type — not a ratio dump.
  */
 import { inferOutlookBusinessType } from "@/lib/analysis/narrative/outlook-lock";
+import { formatFactMoney, formatFactPct } from "@/lib/analysis/narrative/server-facts";
 import type {
   NarrativeContext,
   NarrativeFutureOutlook,
@@ -51,13 +52,22 @@ export function buildFallbackOutlook(
       : "The next leg still has to show up in reported results.";
 
   if (facts?.companyKind === "unprofitable") {
+    const cashLabel = formatFactMoney(
+      facts.cashAndShortTermInvestments,
+      facts.currency,
+    );
+    const dilutionPct = formatFactPct(facts.shareCountDilutionYoy);
     const runway =
       facts.runwayYears != null
-        ? `Cash runway is about ${facts.runwayYears.toFixed(1)} years at the current burn.`
-        : "Liquidity and the burn rate decide how long the plan can run.";
+        ? cashLabel
+          ? `Cash and short-term investments are ${cashLabel}. Cash runway is about ${facts.runwayYears.toFixed(1)} years at the current burn.`
+          : `Cash runway is about ${facts.runwayYears.toFixed(1)} years at the current burn.`
+        : cashLabel
+          ? `Cash and short-term investments are ${cashLabel}; the burn rate decides how long the plan can run.`
+          : "Liquidity and the burn rate decide how long the plan can run.";
     const dilution =
-      facts.shareCountDilutionYoy != null
-        ? `Share count changed ${((facts.shareCountDilutionYoy ?? 0) * 100).toFixed(1)}% year over year.`
+      dilutionPct != null
+        ? `Share count changed ${dilutionPct} year over year.`
         : "Watch share-count dilution if the company funds itself with equity.";
     const top = facts.segments[0]?.name;
     return {
@@ -77,31 +87,6 @@ export function buildFallbackOutlook(
         item(
           "Burn stays high",
           `If operating cash stays negative, funding risk rises even if the product story holds.`,
-        ),
-      ],
-    };
-  }
-
-  if (facts?.companyKind === "cyclical") {
-    return {
-      opportunities: [
-        item(
-          "Cycle recovery",
-          `${name} can earn more if margins move back toward its own better years, not a generic industry rebound.`,
-        ),
-        item(
-          "Mix and cost",
-          `A better mix or cost position versus its own history can lift profits faster than sales.`,
-        ),
-      ],
-      risks: [
-        item(
-          "Cycle downswing",
-          `If margins sit near the weak end of ${name}’s own cycle, earnings can fall faster than revenue.`,
-        ),
-        item(
-          "Capex timing",
-          `Spending into a downcycle can keep free cash flow weak even if volumes stabilize.`,
         ),
       ],
     };
@@ -184,6 +169,46 @@ export function buildFallbackOutlook(
         item(
           "AI and cloud spend cycle",
           rich + " A digestion phase in cluster capex cools this end market quickly.",
+        ),
+      ],
+    };
+  }
+
+  if (family === "platform") {
+    const blob = `${ctx.description ?? ""} ${ctx.industry ?? ""}`.toLowerCase();
+    const cloud = /\b(aws|cloud)\b/.test(blob);
+    const ads = /\badvertis/.test(blob);
+    return {
+      opportunities: [
+        item(
+          cloud ? "Cloud and infrastructure" : "Core commerce demand",
+          cloud
+            ? `${name}’s cloud line is the profit engine if enterprise demand and utilization hold.`
+            : `${name}’s main commerce lines still have to win repeat demand.`,
+        ),
+        item(
+          ads ? "Advertising mix" : "Mix and operating leverage",
+          ads
+            ? `Ads can lift margins if sellers and brands keep buying placements on ${name}’s traffic.`
+            : `A better mix can lift profits faster than sales if costs stay in line.`,
+        ),
+        item(
+          "Reinvestment that earns its keep",
+          `Heavy capex only helps if it supports the largest segments and operating cash stays positive.`,
+        ),
+      ],
+      risks: [
+        item(
+          "Capex versus operating cash",
+          `If capital spending stays ahead of operating cash, free cash flow can stay negative even while the business funds itself.`,
+        ),
+        item(
+          "Cloud and retail rivalry",
+          `Rivals can pressure cloud pricing or retail volumes, which hits the lines that carry the case.`,
+        ),
+        item(
+          "Margin mix",
+          `If lower-margin retail grows faster than cloud or ads, profits can lag sales.`,
         ),
       ],
     };
@@ -316,6 +341,31 @@ export function buildFallbackOutlook(
         item(
           "Commissioning delays",
           `Slipped commissioning on the existing book is a cash and margin miss, not a sector-policy headline.`,
+        ),
+      ],
+    };
+  }
+
+  if (facts?.companyKind === "cyclical") {
+    return {
+      opportunities: [
+        item(
+          "Cycle recovery",
+          `${name} can earn more if margins move back toward its own better years, not a generic industry rebound.`,
+        ),
+        item(
+          "Mix and cost",
+          `A better mix or cost position versus its own history can lift profits faster than sales.`,
+        ),
+      ],
+      risks: [
+        item(
+          "Cycle downswing",
+          `If margins sit near the weak end of ${name}’s own cycle, earnings can fall faster than revenue.`,
+        ),
+        item(
+          "Capex timing",
+          `Spending into a downcycle can keep free cash flow weak even if volumes stabilize.`,
         ),
       ],
     };

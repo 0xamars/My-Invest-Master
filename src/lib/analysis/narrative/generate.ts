@@ -4,7 +4,7 @@ import { getNarrativeTimeoutMs, resolveAiFeature } from "@/lib/ai/config";
 import { logAiEvent, logAiFallback } from "@/lib/ai/log";
 import {
   buildNarrativeUserMessage,
-  NARRATIVE_BUNDLE_RETRY_SYSTEM,
+  narrativeRetrySystem,
   NARRATIVE_BUNDLE_SYSTEM,
 } from "@/lib/ai/prompts/narrative-bundle";
 import { toNarrativePromptSnapshot } from "@/lib/analysis/narrative/context";
@@ -20,17 +20,8 @@ import {
 import {
   fallbackNarrativeBundle,
   hasTradeAdvice,
-  hasInaccurateValuationLanguage,
-  hasSignOrValuationContradiction,
-  inventsUnlistedEvents,
   isGenericTemplate,
-  isJargonHeavy,
-  isOutlookShallow,
-  isRecitationHeavy,
-  isSummaryShallow,
-  isWikiOverview,
-  hasBannedProfitWording,
-  hasSoftenedLosses,
+  narrativeRewriteReasons,
   parseNarrativeBundle,
   stripUnhookedSectorGenericItems,
 } from "@/lib/analysis/narrative/parse";
@@ -112,34 +103,19 @@ function needsRewrite(
   bundle: AnalysisNarrativeBundle,
   ctx: NarrativeContext,
 ): boolean {
-  if (isRecitationHeavy(bundle)) return true;
-  if (isJargonHeavy(bundle)) return true;
-  if (hasTradeAdvice(bundle)) return true;
-  if (isSummaryShallow(bundle)) return true;
-  if (
-    isGenericTemplate(bundle, {
-      name: ctx.name,
-      industry: ctx.industry,
-      symbol: ctx.symbol,
-    })
-  ) {
-    return true;
-  }
-  if (inventsUnlistedEvents(bundle, ctx.recentEvents ?? [])) return true;
-  if (isWikiOverview(bundle.fundamentalOverview)) return true;
-  if (hasBannedProfitWording(bundle)) return true;
-  if (hasSoftenedLosses(bundle, ctx.copyLanguage)) return true;
-  if (
-    hasInaccurateValuationLanguage(
-      bundle,
-      ctx.valuationLanguage?.basis ?? "current",
-    )
-  ) {
-    return true;
-  }
-  if (isOutlookShallow(bundle, ctx)) return true;
-  if (hasSignOrValuationContradiction(bundle, ctx)) return true;
-  return false;
+  return narrativeRewriteReasons(bundle, ctx).length > 0;
+}
+
+function logValidationFailure(
+  ctx: NarrativeContext,
+  reasons: string[],
+  stage: "first" | "retry" | "final",
+): void {
+  logAiEvent({
+    feature: "analysis.narrative_bundle",
+    status: stage === "final" ? "fallback" : "error",
+    reason: `validation:${stage}:${ctx.symbol}:${reasons.join(",") || "unknown"}`,
+  });
 }
 
 async function callBundle(
@@ -195,15 +171,17 @@ async function generateFresh(
 
   try {
     let parsed = await callBundle(ctx, NARRATIVE_BUNDLE_SYSTEM, remaining());
-    // Same-model copy rewrite only. Never switch models. Skip if the budget
-    // cannot finish another flagship call; keep the first draft on retry timeout.
-    if (parsed && needsRewrite(parsed, ctx) && remaining() >= 45_000) {
+    // Same-model copy rewrite only. Never switch models. One targeted retry
+    // carries the named validation failures so phrasing slips can self-correct.
+    if (parsed && needsRewrite(parsed, ctx) && remaining() >= 15_000) {
+      const firstReasons = narrativeRewriteReasons(parsed, ctx);
+      logValidationFailure(ctx, firstReasons, "first");
       const retryBudget = await narrativeGenerationBudget();
       if (retryBudget.allow) {
         try {
           const retry = await callBundle(
             ctx,
-            NARRATIVE_BUNDLE_RETRY_SYSTEM,
+            narrativeRetrySystem(firstReasons),
             remaining(),
           );
           const ident = {
@@ -219,6 +197,12 @@ async function generateFresh(
             !hasTradeAdvice(retry)
           ) {
             parsed = retry;
+          } else if (retry) {
+            logValidationFailure(
+              ctx,
+              narrativeRewriteReasons(retry, ctx),
+              "retry",
+            );
           }
         } catch (error) {
           if (!isTimeoutError(error)) throw error;
@@ -238,6 +222,8 @@ async function generateFresh(
     }
     parsed = ensureOutlookCoverage(parsed, ctx);
     if (needsRewrite(parsed, ctx)) {
+      const reasons = narrativeRewriteReasons(parsed, ctx);
+      logValidationFailure(ctx, reasons, "final");
       logAiFallback("analysis.narrative_bundle", "validation");
       return {
         ok: false,

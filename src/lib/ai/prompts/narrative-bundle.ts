@@ -1,5 +1,5 @@
 /** Bump when copy rules change so cached recitation blobs are skipped. */
-export const NARRATIVE_PROMPT_VERSION = "v24-dated-facts-ttm";
+export const NARRATIVE_PROMPT_VERSION = "v25-dated-facts-ttm";
 
 export const NARRATIVE_BUNDLE_SYSTEM = [
   "You write InvestSalsa Analysis copy for regular investors (teens to 30s welcome), not sell-side jargon.",
@@ -66,7 +66,7 @@ export const NARRATIVE_BUNDLE_SYSTEM = [
   "- JSON: opportunities and risks are {title, body}. title = 2–6 words. body = 1–2 short sentences.",
   "- Typically 2–5 per side. 1–2 if thin. Never pad. Cap 6.",
   "- Each opportunity = upside path + ONE condition. Each risk = how the thesis breaks.",
-  "- If companyKind=unprofitable: emphasize cash/liquidity runway, burn rate, YoY dilution, revenue scaling, and key milestones.",
+  "- If companyKind=unprofitable: emphasize cash/liquidity runway, burn rate, YoY dilution, revenue scaling, and key milestones. When datedFacts.balanceSheet.cashAndShortTermInvestments or shareCountDilutionYoy is present, cite those figures. Never invent a cash pile or dilution rate.",
   "- If companyKind=cyclical: emphasize margin/earnings vs THIS company’s own cycle, not generic industry mood.",
   "- Street consensus belongs in Forecast only. No street target as the main Outlook point.",
   "- Forbidden filler: “growth opportunities”, “competitive pressures”, “execution risk”, “macro headwinds”, “industry tailwinds”.",
@@ -77,13 +77,23 @@ export const NARRATIVE_BUNDLE_SYSTEM = [
   "GROUNDING: do not invent financials or change InvestSalsa scores. Educational, not advice. Never mention competitor products.",
 ].join("\n");
 
-export const NARRATIVE_BUNDLE_RETRY_SYSTEM = [
-  NARRATIVE_BUNDLE_SYSTEM,
-  "",
-  "The previous draft contradicted the dated facts, called a cash generator a cash burner, called negative earnings rich, used a Wikipedia bio, or failed Future Outlook structure.",
-  "Rewrite from datedFacts only. Summary: 4–6 bullets; 2–3 grounded numbers max; no technical stretch line; no analyst target; valuation only if rich.",
-  "Future Outlook: ONLY this issuer. Rank by segment materiality, forward estimates, next earnings date, and material M&A. Unprofitable → runway/dilution. Cyclical → own-cycle margins.",
-].join("\n");
+export function narrativeRetrySystem(reasons: string[]): string {
+  const named = reasons.filter(Boolean).slice(0, 8).join(", ") || "consistency";
+  return [
+    NARRATIVE_BUNDLE_SYSTEM,
+    "",
+    `The previous draft failed these checks: ${named}.`,
+    "Rewrite from datedFacts only. Fix those named issues. Do not call a heavy-capex cash generator a cash burner.",
+    "If gross margin and operating margin moved in different directions, say so separately.",
+    "If trailing growth and latest-quarter growth differ, name the window. Do not treat negative free cash flow as cash burn when operating cash is positive.",
+    "Summary: 4–6 bullets; 2–3 grounded numbers max; no technical stretch line; no analyst target; valuation only if rich.",
+    "Future Outlook: ONLY this issuer. Rank by segment materiality, forward estimates, next earnings date, and material M&A. Unprofitable → runway/dilution. Cyclical → own-cycle margins.",
+  ].join("\n");
+}
+
+export const NARRATIVE_BUNDLE_RETRY_SYSTEM = narrativeRetrySystem([
+  "consistency",
+]);
 
 export function buildNarrativeUserMessage(snapshot: unknown): string {
   return [
@@ -94,9 +104,10 @@ export function buildNarrativeUserMessage(snapshot: unknown): string {
     "cashClass=cash_burner → unprofitable cash burn; discuss runway if datedFacts.runwayYears is present.",
     "Valuation: flag rich only when copyLanguage.valuationConstraint=expensive. Never call negative earnings/FCF rich on earnings. Use P/S for unprofitable names.",
     "Summary: 4–6 bullets, 2–3 grounded numbers, no technical-analysis sentence, no analyst target, no boilerplate insider-count closer.",
-    "Use TTM YoY for trailing growth and FY-vs-FY for forward growth so Summary matches the Forecast card.",
-    "If MRQ YoY differs sharply from TTM YoY, you may mention the latest-quarter inflection once.",
-    "Margin direction: compare datedFacts.margins to priorGross/priorOperating/priorNet. Do not say a margin fell if it rose.",
+    "Use trailing 12-month YoY for trailing growth and FY-vs-FY for forward growth so Summary matches the Forecast card.",
+    "If latest-quarter YoY differs sharply from trailing growth, you may mention the latest-quarter inflection once.",
+    "Margin direction: compare datedFacts.margins to priorGross/priorOperating/priorNet. Name gross vs operating vs net. Do not say a margin fell if it rose.",
+    "If datedFacts.balanceSheet cash or share-count dilution is present, cite those figures instead of vague phrases.",
     "Segments: lead with the largest revenue-share lines.",
     "futureOutlook: company-specific {title,body} arrays ranked by materiality. Unprofitable and cyclical branches in the system prompt apply.",
     "recentEvents: at most ONE Summary bullet if non-empty; never invent; never repeat in Outlook.",

@@ -177,6 +177,19 @@ assert(
   amznFacts.cashClass === "heavy_capex_generator",
   "positive OCF with larger capex is not classified as a cash burner",
 );
+assert(
+  amznFacts.runwayYears == null,
+  "positive operating cash does not invent a cash-burn runway from negative FCF",
+);
+assert(amznFacts.revenue === 600, "dated facts keep trailing/annual revenue for scale guards");
+assert(
+  facts.cashAndShortTermInvestments === 520,
+  "RKLB-like cash figure is kept when the balance sheet has it",
+);
+assert(
+  facts.shareCountDilutionYoy != null && facts.shareCountDilutionYoy > 0.1,
+  "RKLB-like dilution percent is kept when share counts exist",
+);
 
 const route = readFileSync(
   join(process.cwd(), "src/app/api/analysis/narrative/route.ts"),
@@ -186,6 +199,28 @@ assert(route.includes("buildServerNarrativeContext"), "narrative route builds co
 assert(!route.includes("isContext(body.context)"), "narrative route no longer trusts browser context");
 assert(route.includes("fmpDisplayDeniedResponse"), "narrative route keeps FMP display gating");
 assert(route.includes("requireAssistantAuth"), "narrative route keeps auth");
+
+const serverCtx = readFileSync(
+  join(process.cwd(), "src/lib/analysis/narrative/server-context.ts"),
+  "utf8",
+);
+assert(
+  serverCtx.includes("datedFacts,") && serverCtx.includes("buildNarrativeContext"),
+  "server context builds dated facts before narrative copy language",
+);
+
+const generateSrc = readFileSync(
+  join(process.cwd(), "src/lib/analysis/narrative/generate.ts"),
+  "utf8",
+);
+assert(
+  generateSrc.includes("narrativeRetrySystem(firstReasons)"),
+  "validation retry receives the named failure reasons",
+);
+assert(
+  generateSrc.includes("validation:${stage}:${ctx.symbol}"),
+  "server logs the named validation rule and ticker",
+);
 
 const hook = readFileSync(
   join(process.cwd(), "src/hooks/use-analysis-narrative.ts"),

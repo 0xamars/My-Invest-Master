@@ -106,16 +106,6 @@ export async function buildServerNarrativeContext(
     }),
   ]);
 
-  const ctx = buildNarrativeContext({
-    symbol,
-    name: quote?.name ?? pkg.profile?.name ?? null,
-    description: pkg.profile?.description ?? quote?.description ?? null,
-    rating,
-    recentEvents: pkg.recentEvents ?? [],
-    forecast: pkg.forecast,
-    price,
-  });
-
   const datedFacts = buildDatedFacts({
     currency: pkg.profile?.currency ?? quote?.currency ?? null,
     updatedAt: pkg.asOf,
@@ -134,6 +124,17 @@ export async function buildServerNarrativeContext(
     productSegments,
     geoSegments,
     earningsRows,
+  });
+
+  const ctx = buildNarrativeContext({
+    symbol,
+    name: quote?.name ?? pkg.profile?.name ?? null,
+    description: pkg.profile?.description ?? quote?.description ?? null,
+    rating,
+    recentEvents: pkg.recentEvents ?? [],
+    forecast: pkg.forecast,
+    price,
+    datedFacts,
   });
 
   return {

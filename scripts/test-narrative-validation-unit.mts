@@ -73,6 +73,7 @@ function facts(partial: Partial<NarrativeDatedFacts>): NarrativeDatedFacts {
     capitalExpenditure: -10,
     freeCashFlow: 70,
     cashClass: "converting",
+    revenue: 100,
     trailingPe: 15,
     forwardPe: 14,
     priceToSales: 12,
@@ -151,7 +152,7 @@ function ctx(dated: NarrativeDatedFacts, earnings: NarrativeContext["copyLanguag
   };
 }
 
-assert(NARRATIVE_PROMPT_VERSION.startsWith("v24"), "prompt version bumped so old cache keys miss");
+assert(NARRATIVE_PROMPT_VERSION.startsWith("v25"), "prompt version bumped so old cache keys miss");
 
 assert(
   hasSignOrValuationContradiction(

@@ -112,11 +112,13 @@ export function cashRunwayYears(input: {
   operatingCashFlow: number | null;
 }): number | null {
   if (input.cash == null || input.cash <= 0) return null;
+  // Runway is a cash-burn concept. Positive operating cash funding capex is not burn.
+  if (input.operatingCashFlow != null && input.operatingCashFlow > 0) return null;
   const burn =
-    input.freeCashFlow != null && input.freeCashFlow < 0
-      ? Math.abs(input.freeCashFlow)
-      : input.operatingCashFlow != null && input.operatingCashFlow < 0
-        ? Math.abs(input.operatingCashFlow)
+    input.operatingCashFlow != null && input.operatingCashFlow < 0
+      ? Math.abs(input.operatingCashFlow)
+      : input.freeCashFlow != null && input.freeCashFlow < 0
+        ? Math.abs(input.freeCashFlow)
         : null;
   if (burn == null || burn === 0) return null;
   const years = input.cash / burn;
@@ -416,6 +418,7 @@ export function buildDatedFacts(input: {
     capitalExpenditure: capex,
     freeCashFlow: fcf,
     cashClass,
+    revenue: ttmSum(incomeQ, "revenue") ?? f?.totalRevenue ?? lastFyRevenue,
     trailingPe: f?.trailingPE ?? null,
     forwardPe: f?.forwardPE ?? null,
     priceToSales: f?.priceToSales ?? null,
