@@ -18,6 +18,7 @@ import {
   PROJECTION_CHART_VIEWS,
   PROJECTION_GOOD_LINE,
   PROJECTION_MONTE_CARLO_LABELS,
+  PROJECTION_MONTE_CARLO_SERIES_ORDER,
   PROJECTION_NEGATIVE,
   PROJECTION_POSITIVE,
   PROJECTION_PRIMARY_LINE,
@@ -66,8 +67,7 @@ assert(
   "Good legend label includes the 90th percentile",
 );
 assert(
-  PROJECTION_MONTE_CARLO_LABELS.closingBalance ===
-    "Closing balance (steady rate)",
+  PROJECTION_MONTE_CARLO_LABELS.closingBalance === "Steady-rate baseline",
   "Closing balance legend label names the steady-rate baseline",
 );
 
@@ -114,7 +114,7 @@ assert(
   "Bad config uses the 10th-percentile label and coral series color",
 );
 assert(
-  monteCarloConfig.closingBalance?.label === "Closing balance (steady rate)" &&
+  monteCarloConfig.closingBalance?.label === "Steady-rate baseline" &&
     monteCarloConfig.closingBalance?.color === PROJECTION_BASELINE_LINE,
   "Closing balance config uses the steady-rate label and baseline color",
 );
@@ -269,8 +269,37 @@ assert(
   "the legend wraps so percentile labels stay readable on a narrow chart",
 );
 assert(
+  PROJECTION_MONTE_CARLO_SERIES_ORDER.join(",") ===
+    "bad,typical,good,closingBalance",
+  "legend order is Bad, Typical, Good, then Closing balance",
+);
+assert(
+  chartUi.includes("PROJECTION_MONTE_CARLO_SERIES_ORDER"),
+  "the chart sorts legend and tooltip items into the Monte Carlo order",
+);
+assert(
+  chartUi.includes("calc(100vw-3.5rem)"),
+  "the hover tooltip stays within a 390px viewport",
+);
+assert(
   chartUi.includes("buildProjectionXAxisTicks(yearValues, narrow"),
   "mobile year-tick spacing stays wired",
+);
+assert(
+  chartUi.includes("<ProjectionChartLegend items={legendItems} />"),
+  "the legend renders below the chart so it cannot cover year ticks",
+);
+const designCss = readFileSync(
+  join(process.cwd(), "src/app/design-system.css"),
+  "utf8",
+);
+assert(
+  designCss.includes("min-height: 260px"),
+  "projection chart min-height no longer reserves the old in-chart legend band",
+);
+assert(
+  chartUi.includes("bottom: narrow ? 44 : 40"),
+  "axis bottom margin leaves room for year labels without a leftover legend band",
 );
 assert(
   chartUi.includes('caption: "Target year"') &&

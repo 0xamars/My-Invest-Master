@@ -52,8 +52,16 @@ export const PROJECTION_MONTE_CARLO_LABELS = {
   bad: `Bad (${MONTE_CARLO_BAD_PERCENTILE}th pct)`,
   typical: `Typical (${MONTE_CARLO_TYPICAL_PERCENTILE}th pct)`,
   good: `Good (${MONTE_CARLO_GOOD_PERCENTILE}th pct)`,
-  closingBalance: "Closing balance (steady rate)",
+  closingBalance: "Steady-rate baseline",
 } as const;
+
+/** Legend and tooltip order: Bad → Typical → Good → steady-rate baseline. */
+export const PROJECTION_MONTE_CARLO_SERIES_ORDER = [
+  "bad",
+  "typical",
+  "good",
+  "closingBalance",
+] as const;
 
 export function projectionChartViewLabel(
   id: ProjectionChartView,

@@ -18,7 +18,6 @@ import {
 } from "@/components/analytics/analytics-chart-card";
 import {
   ChartContainer,
-  ChartLegend,
   ChartTooltip,
   type ChartConfig,
 } from "@/components/ui/chart";
@@ -50,6 +49,7 @@ import {
   PROJECTION_PRIMARY_LINE,
   PROJECTION_RETIREMENT_LINE_COLOR,
   PROJECTION_SECONDARY_LINE,
+  PROJECTION_MONTE_CARLO_SERIES_ORDER,
   PROJECTION_TOOLTIP_HIDDEN_KEYS,
   PROJECTION_TYPICAL_LINE,
   PROJECTION_WITHDRAWAL_BAR,
@@ -88,6 +88,33 @@ interface RetirementPlanProjectionsChartProps {
 const AXIS_TICK = { fill: CHART_AXIS_COLOR, fontSize: 11, fontWeight: 500 };
 const MONTE_CARLO_DASHED_KEYS = new Set(["closingBalance"]);
 
+function monteCarloSeriesRank(item: {
+  dataKey?: string | number;
+  name?: string | number;
+  value?: string | number;
+}): number {
+  const candidates = [item.dataKey, item.name, item.value].map((value) =>
+    String(value ?? ""),
+  );
+  for (const [index, key] of PROJECTION_MONTE_CARLO_SERIES_ORDER.entries()) {
+    if (candidates.includes(key)) return index;
+  }
+  return 99;
+}
+
+function sortMonteCarloItems<
+  T extends {
+    dataKey?: string | number;
+    name?: string | number;
+    value?: string | number;
+  },
+>(items: T[], enabled: boolean): T[] {
+  if (!enabled) return items;
+  return [...items].sort(
+    (left, right) => monteCarloSeriesRank(left) - monteCarloSeriesRank(right),
+  );
+}
+
 function ProjectionChartTooltip({
   active,
   payload,
@@ -96,6 +123,7 @@ function ProjectionChartTooltip({
   rates,
   chartConfig,
   dashedKeys,
+  sortMonteCarlo,
 }: {
   active?: boolean;
   payload?: Array<{
@@ -110,26 +138,30 @@ function ProjectionChartTooltip({
   rates: FxRates;
   chartConfig: ChartConfig;
   dashedKeys?: ReadonlySet<string>;
+  sortMonteCarlo?: boolean;
 }) {
   if (!active || !payload?.length) return null;
 
   const seen = new Set<string>();
-  const items = payload.filter((item) => {
-    const key = String(item.dataKey ?? item.name ?? "value");
-    if (
-      item.type === "none" ||
-      item.value == null ||
-      PROJECTION_TOOLTIP_HIDDEN_KEYS.has(key) ||
-      seen.has(key)
-    ) {
-      return false;
-    }
-    seen.add(key);
-    return true;
-  });
+  const items = sortMonteCarloItems(
+    payload.filter((item) => {
+      const key = String(item.dataKey ?? item.name ?? "value");
+      if (
+        item.type === "none" ||
+        item.value == null ||
+        PROJECTION_TOOLTIP_HIDDEN_KEYS.has(key) ||
+        seen.has(key)
+      ) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    }),
+    Boolean(sortMonteCarlo),
+  );
 
   return (
-    <div className="min-w-[210px] rounded-xl border border-border/40 bg-card/96 px-4 py-3 shadow-2xl">
+    <div className="w-[min(16.5rem,calc(100vw-3.5rem))] max-w-[calc(100vw-3.5rem)] rounded-xl border border-border/40 bg-card px-3 py-3 shadow-2xl sm:min-w-[210px] sm:px-4">
       <p className="mb-2.5 border-b border-border/35 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         Year {label}
       </p>
@@ -157,7 +189,7 @@ function ProjectionChartTooltip({
                     style={{ backgroundColor: String(color) }}
                   />
                 )}
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="text-xs leading-snug text-muted-foreground">
                   {configEntry?.label ?? key}
                 </span>
               </div>
@@ -179,55 +211,39 @@ function ProjectionChartTooltip({
 }
 
 function ProjectionChartLegend({
-  payload,
-  chartConfig,
-  dashedKeys,
+  items,
 }: {
-  payload?: Array<{
-    type?: string;
-    dataKey?: string | number;
-    value?: string | number;
-    color?: string;
+  items: Array<{
+    key: string;
+    label: string;
+    color: string;
+    dashed?: boolean;
   }>;
-  chartConfig: ChartConfig;
-  dashedKeys?: ReadonlySet<string>;
 }) {
-  if (!payload?.length) return null;
-
-  const items = payload.filter((item) => item.type !== "none");
   if (items.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-1 pt-3">
-      {items.map((item) => {
-        const key = String(item.dataKey ?? item.value ?? "value");
-        const configEntry = chartConfig[key as keyof typeof chartConfig];
-        const color =
-          (configEntry && "color" in configEntry && configEntry.color) ||
-          (typeof item.color === "string" ? item.color : PROJECTION_PRIMARY_LINE);
-        const dashed = dashedKeys?.has(key) ?? false;
-
-        return (
-          <div key={key} className="flex min-w-0 items-center gap-1.5">
-            {dashed ? (
-              <span
-                className="h-0 w-4 shrink-0 border-t-2 border-dashed"
-                style={{ borderColor: String(color) }}
-                aria-hidden
-              />
-            ) : (
-              <span
-                className="h-2 w-2 shrink-0 rounded-[2px]"
-                style={{ backgroundColor: String(color) }}
-                aria-hidden
-              />
-            )}
-            <span className="text-xs leading-snug text-muted-foreground">
-              {configEntry?.label ?? key}
-            </span>
-          </div>
-        );
-      })}
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-1 pt-1">
+      {items.map((item) => (
+        <div key={item.key} className="flex min-w-0 items-center gap-1.5">
+          {item.dashed ? (
+            <span
+              className="h-0 w-4 shrink-0 border-t-2 border-dashed"
+              style={{ borderColor: item.color }}
+              aria-hidden
+            />
+          ) : (
+            <span
+              className="h-2 w-2 shrink-0 rounded-[2px]"
+              style={{ backgroundColor: item.color }}
+              aria-hidden
+            />
+          )}
+          <span className="text-xs leading-snug text-muted-foreground">
+            {item.label}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -392,6 +408,29 @@ export function RetirementPlanProjectionsChart({
     view === "total-closing" && showMonteCarloBand
       ? MONTE_CARLO_DASHED_KEYS
       : undefined;
+  const legendItems = useMemo(() => {
+    if (view === "total-closing" && showMonteCarloBand) {
+      return PROJECTION_MONTE_CARLO_SERIES_ORDER.map((key) => ({
+        key,
+        label: String(chartConfig[key]?.label ?? key),
+        color: String(
+          (chartConfig[key] && "color" in chartConfig[key]
+            ? chartConfig[key].color
+            : PROJECTION_PRIMARY_LINE) ?? PROJECTION_PRIMARY_LINE,
+        ),
+        dashed: key === "closingBalance",
+      }));
+    }
+    return Object.entries(chartConfig).map(([key, entry]) => ({
+      key,
+      label: String(entry.label ?? key),
+      color: String(
+        ("color" in entry ? entry.color : PROJECTION_PRIMARY_LINE) ??
+          PROJECTION_PRIMARY_LINE,
+      ),
+      dashed: false,
+    }));
+  }, [view, showMonteCarloBand, chartConfig]);
 
   return (
     <AnalyticsChartCard
@@ -452,15 +491,15 @@ export function RetirementPlanProjectionsChart({
           data-projection-close={lastClose}
           data-projection-revision={chartRevision}
           className={cn(
-            "projection-chart aspect-[16/9] h-[300px] min-h-[300px] w-full min-w-0 sm:h-[440px]",
+            "projection-chart aspect-auto h-[260px] min-h-[260px] w-full min-w-0 sm:h-[400px]",
             "[&_.recharts-cartesian-grid_horizontal_line]:opacity-50",
             "[&_.recharts-reference-line-line]:opacity-95",
           )}
         >
           <ComposedChart
-            key={`${view}-${chartRevision}`}
+            key={`${view}-${chartRevision}-${narrow ? "narrow" : "wide"}-${viewportWidth}`}
             data={chartData}
-            margin={{ top: 12, right: 16, left: 4, bottom: narrow ? 96 : 72 }}
+            margin={{ top: 12, right: 16, left: 4, bottom: narrow ? 44 : 40 }}
             barCategoryGap={isBarView ? "18%" : undefined}
           >
             <defs>
@@ -552,6 +591,7 @@ export function RetirementPlanProjectionsChart({
                   rates={rates}
                   chartConfig={chartConfig}
                   dashedKeys={monteCarloDashedKeys}
+                  sortMonteCarlo={Boolean(monteCarloDashedKeys)}
                 />
               }
             />
@@ -614,7 +654,7 @@ export function RetirementPlanProjectionsChart({
                       stackId="mc"
                       stroke="none"
                       fill={PROJECTION_BAND_FILL}
-                      fillOpacity={0.16}
+                      fillOpacity={0.2}
                       isAnimationActive={false}
                       legendType="none"
                     />
@@ -853,18 +893,10 @@ export function RetirementPlanProjectionsChart({
               </>
             )}
 
-            <ChartLegend
-              content={
-                <ProjectionChartLegend
-                  chartConfig={chartConfig}
-                  dashedKeys={monteCarloDashedKeys}
-                />
-              }
-              wrapperStyle={{ paddingTop: 8 }}
-            />
           </ComposedChart>
         </ChartContainer>
       )}
+      {chartData.length > 0 ? <ProjectionChartLegend items={legendItems} /> : null}
     </AnalyticsChartCard>
   );
 }
