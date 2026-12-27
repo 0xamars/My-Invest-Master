@@ -7,13 +7,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   DEFAULT_PRICE_CHART_RANGE,
   PRICE_CHART_RANGES,
+  formatPriceChartChangePercent,
   periodDelta,
   priceChartPeriodLabel,
   type PriceChartDelta,
   type PriceChartPoint,
   type PriceChartRange,
 } from "@/lib/analysis/price-chart";
-import { formatSignedMoney, formatSignedPercent } from "@/lib/format/numbers";
+import { formatSignedMoney } from "@/lib/format/numbers";
 import { profitLossClass } from "@/lib/portfolio/format";
 import { DEFAULT_FX_RATES } from "@/types/currency";
 import { cn } from "@/lib/utils";
@@ -131,7 +132,7 @@ export function StockPriceCard({ symbol }: { symbol: string }) {
             )}
             data-price-period-delta="true"
           >
-            {formatSignedMoney(delta.change)} ({formatSignedPercent(delta.changePercent, 1)})
+            {formatSignedMoney(delta.change)} ({formatPriceChartChangePercent(delta.changePercent)})
             <span className="ml-1.5 text-muted-foreground">{periodLabel}</span>
           </p>
         ) : null}

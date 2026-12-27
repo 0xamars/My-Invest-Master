@@ -212,35 +212,41 @@ export function pickPriceChartTicks(
   return ticks;
 }
 
+/** 1D bars are real clock times. Daily/weekly EOD bars are calendar dates at midnight UTC. */
+function priceChartTimeZone(range: PriceChartRange): string {
+  return range === "1D" ? "America/New_York" : "UTC";
+}
+
 export function formatPriceChartAxisTick(
   time: number,
   range: PriceChartRange,
 ): string {
   const date = new Date(normalizeOhlcTime(time));
+  const timeZone = priceChartTimeZone(range);
   if (range === "1D") {
     return date.toLocaleTimeString("en-US", {
-      timeZone: "America/New_York",
+      timeZone,
       hour: "numeric",
       minute: "2-digit",
     });
   }
-  if (range === "1W" || range === "1M") {
+  if (range === "1W" || range === "1M" || range === "3M") {
     return date.toLocaleDateString("en-US", {
-      timeZone: "America/New_York",
+      timeZone,
       month: "short",
       day: "numeric",
     });
   }
   if (range === "5Y" || range === "MAX") {
     return date.toLocaleDateString("en-US", {
-      timeZone: "America/New_York",
+      timeZone,
       year: "numeric",
     });
   }
   return date.toLocaleDateString("en-US", {
-    timeZone: "America/New_York",
+    timeZone,
     month: "short",
-    year: range === "1Y" || range === "YTD" || range === "3M" ? "2-digit" : undefined,
+    year: range === "1Y" || range === "YTD" ? "2-digit" : undefined,
   });
 }
 
@@ -249,9 +255,10 @@ export function formatPriceChartTooltipTime(
   range: PriceChartRange,
 ): string {
   const date = new Date(normalizeOhlcTime(time));
+  const timeZone = priceChartTimeZone(range);
   if (range === "1D") {
     return date.toLocaleString("en-US", {
-      timeZone: "America/New_York",
+      timeZone,
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -260,9 +267,23 @@ export function formatPriceChartTooltipTime(
     });
   }
   return date.toLocaleDateString("en-US", {
-    timeZone: "America/New_York",
+    timeZone,
     month: "short",
     day: "numeric",
     year: "numeric",
   });
+}
+
+/**
+ * Period-delta percent. Keep 1 decimal for ordinary moves; use 2 decimals
+ * when a nonzero change would otherwise round to signed 0.0%.
+ */
+export function formatPriceChartChangePercent(value: number): string {
+  const safe = Number.isFinite(value) ? value : 0;
+  if (safe === 0 || Object.is(safe, -0)) return "0.0%";
+  const digits = Math.abs(safe) < 0.1 ? 2 : 1;
+  const rounded = Number(safe.toFixed(digits));
+  if (rounded === 0) return "0.0%";
+  const sign = rounded > 0 ? "+" : "";
+  return `${sign}${rounded.toFixed(digits)}%`;
 }
