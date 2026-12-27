@@ -177,7 +177,11 @@ export function OptionsTransactionDialog({
               onValueChange={(next) => {
                 if (isEditing) return;
                 setQuery(next);
-                setSelectedAsset(null);
+                setSelectedAsset((current) =>
+                  current && current.symbol === next.trim().toUpperCase()
+                    ? current
+                    : null,
+                );
               }}
               onSelect={handleSelectAsset}
               onSubmitTyped={async (raw) => {

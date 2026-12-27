@@ -1,3 +1,4 @@
+import { tickerSearchExchange } from "@/lib/ticker/autocomplete";
 import type { AssetCatalogItem, AssetType } from "@/types/portfolio";
 
 /** Dropdown options for sector classification (pie charts, table). */
@@ -117,7 +118,12 @@ export function mapSearchHintToSector(hint?: string): string {
 export function suggestSectorFromCatalog(asset: AssetCatalogItem): string {
   if (asset.type === "crypto") return SECTOR_CRYPTO;
   if (asset.category === "ETF") return "ETFs & Index";
-  return mapSearchHintToSector(asset.subCategory || asset.category);
+  const exchange = tickerSearchExchange(asset);
+  const hint = asset.subCategory || asset.category;
+  if (exchange && hint.trim().toLowerCase() === exchange.toLowerCase()) {
+    return getDefaultSectorForType(asset.type);
+  }
+  return mapSearchHintToSector(hint);
 }
 
 export function resolveSectorChoice(

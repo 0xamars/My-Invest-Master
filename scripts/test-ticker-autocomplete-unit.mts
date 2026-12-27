@@ -19,6 +19,7 @@ import {
   TICKER_AUTOCOMPLETE_NO_HIGHLIGHT,
 } from "../src/lib/ticker/autocomplete.ts";
 import { mapFmpSearchHit } from "../src/lib/market-data/fmp/search.ts";
+import { suggestSectorFromCatalog } from "../src/lib/portfolio/sectors.ts";
 import type { AssetCatalogItem } from "../src/types/portfolio.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -59,6 +60,10 @@ const etfHit = mapFmpSearchHit({
   type: "etf",
 });
 assert(appleHit && broadcomHit && etfHit, "FMP search hits map");
+assert(
+  suggestSectorFromCatalog(broadcomHit!) !== "NASDAQ",
+  "an exchange name is not used as the holding sector",
+);
 
 const shaped = shapeAssetSearchApiResults([appleHit!, broadcomHit!, etfHit!, broadcomHit!]);
 assert(shaped.length === 3, "API shaping dedupes symbols");
@@ -203,6 +208,11 @@ assert(autocomplete.includes("createPortal"), "dropdown portals out of overflow 
 assert(autocomplete.includes("ArrowDown") && autocomplete.includes("ArrowUp"), "keyboard arrows");
 assert(autocomplete.includes("Escape") && autocomplete.includes("Enter"), "Enter and Escape");
 assert(autocomplete.includes("onMouseDown"), "mouse selection is pointer-safe");
+assert(
+  autocomplete.indexOf("onValueChange(clearOnSelect") <
+    autocomplete.indexOf("onSelect(hit.item)"),
+  "a pick fills the field before notifying the parent",
+);
 assert(autocomplete.includes("No matches"), "empty state copy");
 assert(autocomplete.includes("/api/") === false, "the component talks to the shared search hook");
 

@@ -374,7 +374,11 @@ export function AddTransactionDialog({
                   value={query}
                   onValueChange={(next) => {
                     setQuery(next);
-                    setSelectedAsset(null);
+                    setSelectedAsset((current) =>
+                      current && current.symbol === next.trim().toUpperCase()
+                        ? current
+                        : null,
+                    );
                   }}
                   onSelect={handleSelectAsset}
                   onSubmitTyped={async (raw) => {

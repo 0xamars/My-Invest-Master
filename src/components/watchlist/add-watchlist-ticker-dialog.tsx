@@ -142,7 +142,11 @@ export function AddWatchlistTickerDialog({
               value={query}
               onValueChange={(next) => {
                 setQuery(next);
-                setSelectedAsset(null);
+                setSelectedAsset((current) =>
+                  current && current.symbol === next.trim().toUpperCase()
+                    ? current
+                    : null,
+                );
                 if (submitError) setSubmitError(null);
               }}
               onSelect={handleSelectAsset}

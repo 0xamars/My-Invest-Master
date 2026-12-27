@@ -170,8 +170,10 @@ export function TickerAutocomplete({
 
   function choose(hit: TickerSearchHit) {
     if (isOptionDisabled?.(hit.item)) return;
-    onSelect(hit.item);
+    // Fill the field first. Parents clear a prior pick when the query changes,
+    // so the selection has to land after that query update.
     onValueChange(clearOnSelect ? "" : hit.symbol);
+    onSelect(hit.item);
     setOpen(false);
     setHighlight(TICKER_AUTOCOMPLETE_NO_HIGHLIGHT);
   }
