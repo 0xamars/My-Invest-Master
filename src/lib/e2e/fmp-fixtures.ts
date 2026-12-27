@@ -81,7 +81,7 @@ function history(symbol: string) {
   const bars = [];
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
-  for (let i = 260; i >= 0; i -= 1) {
+  for (let i = 740; i >= 0; i -= 1) {
     const date = new Date(today);
     date.setUTCDate(today.getUTCDate() - i);
     if (date.getUTCDay() === 0 || date.getUTCDay() === 6) continue;
@@ -269,5 +269,88 @@ export function e2eFmpFixture(options: FixtureOptions): unknown {
   }
   if (path === "/cash-flow-statement") return annualCashflow(symbol);
   if (path === "/balance-sheet-statement") return annualBalance(symbol);
+  if (path === "/price-target-consensus") return priceTargetConsensus(symbol);
+  if (path === "/price-target-summary") return priceTargetSummary(symbol);
+  if (path === "/grades-consensus") return gradesConsensus(symbol);
+  if (path === "/financial-estimates" || path === "/analyst-estimates") {
+    return analystEstimates(symbol, options.query?.period);
+  }
   return [];
+}
+
+function streetScale(symbol: string): {
+  low: number;
+  average: number;
+  high: number;
+  analysts: number;
+} | null {
+  const row = KNOWN[symbol];
+  if (!row || symbol === "SPY") return null;
+  return {
+    low: Number((row.price * 0.72).toFixed(2)),
+    average: Number((row.price * 1.28).toFixed(2)),
+    high: Number((row.price * 1.85).toFixed(2)),
+    analysts: symbol === "NVDA" ? 42 : 28,
+  };
+}
+
+function priceTargetConsensus(symbol: string) {
+  const street = streetScale(symbol);
+  if (!street) return [];
+  return [
+    {
+      symbol,
+      targetHigh: street.high,
+      targetLow: street.low,
+      targetConsensus: street.average,
+      targetMedian: street.average,
+    },
+  ];
+}
+
+function priceTargetSummary(symbol: string) {
+  const street = streetScale(symbol);
+  if (!street) return [];
+  return [
+    {
+      symbol,
+      lastYearCount: street.analysts,
+      lastQuarterCount: Math.max(1, Math.round(street.analysts * 0.4)),
+      lastMonthCount: 2,
+    },
+  ];
+}
+
+function gradesConsensus(symbol: string) {
+  if (!KNOWN[symbol] || symbol === "SPY") return [];
+  return [
+    {
+      symbol,
+      strongBuy: 6,
+      buy: 18,
+      hold: 9,
+      sell: 2,
+      strongSell: 1,
+      consensus: "Buy",
+    },
+  ];
+}
+
+function analystEstimates(
+  symbol: string,
+  period: string | number | undefined | null,
+) {
+  const row = KNOWN[symbol];
+  if (!row || symbol === "SPY") return [];
+  const annual = period !== "quarter";
+  return [
+    {
+      symbol,
+      date: annual ? "2027-12-31" : "2027-03-31",
+      epsAvg: Number((row.price / 28).toFixed(2)),
+      revenueAvg: 80_000_000_000,
+      numAnalystsEps: 18,
+      numAnalystsRevenue: 16,
+    },
+  ];
 }

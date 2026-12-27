@@ -17,7 +17,9 @@ export function TickerRatingEngine({
   const {
     rating,
     forecast,
+    forecastHistory,
     price: ratedPrice,
+    currency,
     name: ratedName,
     description: ratedDescription,
     recentEvents,
@@ -45,7 +47,9 @@ export function TickerRatingEngine({
           description={ratedDescription ?? description}
           recentEvents={recentEvents}
           forecast={forecast}
+          forecastHistory={forecastHistory}
           price={ratedPrice ?? price}
+          currency={currency}
           isLoading={isLoading}
           includeNarrative
         />

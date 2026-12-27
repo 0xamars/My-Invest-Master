@@ -239,6 +239,13 @@ test("signed-in nav, budget, retire, settings, and a stock page", async ({ page 
   await expect(page.getByText("A large Score is not a buy.")).toHaveCount(0);
   await expect(page.getByText(/inputs ·/i)).toHaveCount(0);
   await expect(page.getByText("InvestSalsa Summary")).toBeVisible();
+  await expect(page.locator("[data-forecast-card='1']")).toBeVisible();
+  await expect(page.getByText("Price target", { exact: true })).toBeVisible();
+  await expect(page.getByText("Analyst rating", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Street consensus is not part of the InvestSalsa score."),
+  ).toHaveCount(0);
+  await expect(page.locator("[data-forecast-chart='1'] svg")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Past" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Now" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Future" })).toBeVisible();

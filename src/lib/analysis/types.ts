@@ -46,6 +46,8 @@ export type AnalysisRatingPayload = {
   estimateOutlook?: EstimateOutlook | null;
   /** Street ratings + price targets + estimate summary — Forecast panel. */
   forecast?: AnalysisForecast | null;
+  /** Downsampled 2Y daily closes from cached FMP history — Forecast chart. */
+  forecastHistory?: Array<{ time: number; close: number }>;
   /** Structured insider / M&A context — omit when empty. */
   recentEvents?: AnalysisRecentEvent[];
   chart: {
