@@ -14,6 +14,7 @@ import {
   ttmSum,
   ttmYoyGrowth,
 } from "@/lib/market-data/warehouse/growth-math";
+import type { AnalysisRecentEvent } from "@/lib/analysis/recent-events";
 import type {
   NarrativeCashClass,
   NarrativeDatedFacts,
@@ -476,6 +477,27 @@ export function formatFactMoney(
     return `${sign}${unit} ${(abs / 1_000_000).toFixed(1)}M`;
   }
   return `${sign}${unit} ${abs.toFixed(0)}`;
+}
+
+const ROUTINE_INSIDER_COUNT_RE =
+  /\b(net insider|insider open-market|open-market (sales?|purchases?|selling|buying)|insiders?\b[\s\S]{0,48}\b(sales?|purchases?|selling|buying))\b/i;
+
+/** Routine Form-4 sale/purchase counts are Summary filler, not a material event. */
+export function isRoutineInsiderCountEvent(event: {
+  type?: string | null;
+  summary?: string | null;
+}): boolean {
+  if ((event.type ?? "") !== "insider") return false;
+  const summary = event.summary ?? "";
+  if (!summary.trim()) return true;
+  return ROUTINE_INSIDER_COUNT_RE.test(summary);
+}
+
+/** Narrative Summary facts keep M&A and drop routine insider transaction counts. */
+export function narrativeRecentEvents(
+  events: AnalysisRecentEvent[] | null | undefined,
+): AnalysisRecentEvent[] {
+  return (events ?? []).filter((event) => !isRoutineInsiderCountEvent(event));
 }
 
 /** Keep ttmFcfMargin referenced for alignment tests. */

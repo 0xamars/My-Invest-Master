@@ -4,7 +4,10 @@
  */
 import { buildInvestSalsaRating } from "@/lib/analysis/rating";
 import { buildNarrativeContext } from "@/lib/analysis/narrative/context";
-import { buildDatedFacts } from "@/lib/analysis/narrative/server-facts";
+import {
+  buildDatedFacts,
+  narrativeRecentEvents,
+} from "@/lib/analysis/narrative/server-facts";
 import type { NarrativeContext } from "@/lib/analysis/narrative/types";
 import { isE2eTestMode } from "@/lib/e2e/mode";
 import { isFmpConfigured } from "@/lib/market-data/config";
@@ -131,7 +134,7 @@ export async function buildServerNarrativeContext(
     name: quote?.name ?? pkg.profile?.name ?? null,
     description: pkg.profile?.description ?? quote?.description ?? null,
     rating,
-    recentEvents: pkg.recentEvents ?? [],
+    recentEvents: narrativeRecentEvents(pkg.recentEvents),
     forecast: pkg.forecast,
     price,
     datedFacts,

@@ -114,7 +114,7 @@ export function buildFallbackOutlook(
       ],
       risks: [
         item(
-          "Capex and cash-burn regime",
+          "Heavy capex load",
           `Factory, energy, and autonomy spend can keep free cash flow weak even when deliveries look fine.`,
         ),
         item(

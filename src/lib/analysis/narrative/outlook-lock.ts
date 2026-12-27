@@ -220,9 +220,9 @@ export function outlookPlaybook(type: OutlookBusinessType): string {
       return [
         "Integrated EV + energy (this profile mentions vehicles AND energy). 1–2 short sentences per bullet.",
         depth,
-        "Opportunities: the material platforms only — FSD/software annuity; robotaxi/Cybercab if that is this issuer’s public line; energy storage; humanoid/Optimus as early option if it actually moves the case. Skip lesser adjacent lines.",
-        "Optional scale when confident: fleet/attach, capex regime, latest-quarter FCF sign. Never dump TTM ratios. Energy-storage bullets must be THIS issuer’s energy line, not “renewables need storage.”",
-        "Risks: capex/FCF regime; multiple on unproven autonomy cash; rivals, NHTSA/city permits (not bare “regulators”); thinner auto margins; dilution if it is a real break.",
+        "Opportunities: rank datedFacts.segments first — automotive deliveries and vehicle margins; energy generation/storage or Megapack; FSD/software annuity; robotaxi/Cybercab if that is this issuer’s public line; humanoid/Optimus as early option if it actually moves the case.",
+        "Optional scale when confident: fleet/attach, capex regime, latest-quarter FCF sign. Cite dated trailing/quarter figures in plain words. Energy-storage bullets must be THIS issuer’s energy line, not “renewables need storage.”",
+        "Risks: capex/FCF regime; thinner auto margins or delivery misses; multiple on unproven autonomy cash; rivals, NHTSA/city permits (not bare “regulators”); dilution if it is a real break.",
       ].join(" ");
     case "scaled_operator":
       return [

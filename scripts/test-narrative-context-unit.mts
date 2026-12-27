@@ -208,6 +208,10 @@ assert(
   serverCtx.includes("datedFacts,") && serverCtx.includes("buildNarrativeContext"),
   "server context builds dated facts before narrative copy language",
 );
+assert(
+  serverCtx.includes("narrativeRecentEvents"),
+  "server narrative context drops routine insider sale-count events",
+);
 
 const generateSrc = readFileSync(
   join(process.cwd(), "src/lib/analysis/narrative/generate.ts"),

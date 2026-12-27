@@ -152,7 +152,7 @@ function ctx(dated: NarrativeDatedFacts, earnings: NarrativeContext["copyLanguag
   };
 }
 
-assert(NARRATIVE_PROMPT_VERSION.startsWith("v25"), "prompt version bumped so old cache keys miss");
+assert(NARRATIVE_PROMPT_VERSION.startsWith("v26"), "prompt version bumped so old cache keys miss");
 
 assert(
   hasSignOrValuationContradiction(

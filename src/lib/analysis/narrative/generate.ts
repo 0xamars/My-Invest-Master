@@ -8,6 +8,7 @@ import {
   NARRATIVE_BUNDLE_SYSTEM,
 } from "@/lib/ai/prompts/narrative-bundle";
 import { toNarrativePromptSnapshot } from "@/lib/analysis/narrative/context";
+import { narrativeRecentEvents } from "@/lib/analysis/narrative/server-facts";
 import {
   getNarrativeInflight,
   narrativeCacheKey,
@@ -23,10 +24,11 @@ import {
   isGenericTemplate,
   narrativeRewriteReasons,
   parseNarrativeBundle,
-  stripUnhookedSectorGenericItems,
 } from "@/lib/analysis/narrative/parse";
-import { fillMissingOutlookThemes } from "@/lib/analysis/narrative/outlook-fallback";
-import { stripForeignOutlookItems } from "@/lib/analysis/narrative/outlook-lock";
+import {
+  ensureOutlookCoverage,
+  sanitizeOutlook,
+} from "@/lib/analysis/narrative/outlook-coverage";
 import {
   narrativeGenerationBudget,
   recordNarrativeGenerationSpend,
@@ -250,31 +252,6 @@ async function generateFresh(
   }
 }
 
-function sanitizeOutlook(
-  outlook: AnalysisNarrativeBundle["futureOutlook"],
-  ctx: NarrativeContext,
-): AnalysisNarrativeBundle["futureOutlook"] {
-  const stripped = stripUnhookedSectorGenericItems(
-    stripForeignOutlookItems(outlook, ctx),
-    ctx,
-  );
-  const filled = fillMissingOutlookThemes(stripped, ctx);
-  return {
-    opportunities: filled.opportunities,
-    risks: filled.risks,
-  };
-}
-
-function ensureOutlookCoverage(
-  bundle: AnalysisNarrativeBundle,
-  ctx: NarrativeContext,
-): AnalysisNarrativeBundle {
-  return {
-    ...bundle,
-    futureOutlook: sanitizeOutlook(bundle.futureOutlook, ctx),
-  };
-}
-
 function coverBundle(
   bundle: AnalysisNarrativeBundle,
   ctx: NarrativeContext,
@@ -290,7 +267,7 @@ export async function getNarrativeBundle(
 ): Promise<NarrativeResponse> {
   const ctx: NarrativeContext = {
     ...raw,
-    recentEvents: Array.isArray(raw.recentEvents) ? raw.recentEvents : [],
+    recentEvents: narrativeRecentEvents(raw.recentEvents),
     packageFacts: sanitizePackageFacts(raw.packageFacts),
     sbcBurden: raw.sbcBurden ?? null,
     valuationLanguage: {
